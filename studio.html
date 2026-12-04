@@ -1267,21 +1267,6 @@ function audioBufferToWavBlob(buffer) {
   return new Blob([arrayBuffer], { type: 'audio/wav' });
 }
 
-function makeSaturationCurve(amount) {
-  const n = 1024;
-  const curve = new Float32Array(n);
-  // "amount" is 0-1 (DRIVE/100). k used to reach ~18 at amount=1, which is a
-  // hard clip, not glue — capped much lower now so even full DRIVE only
-  // rounds the tips of peaks.
-  const k = Math.max(0.05, amount * 1.5 + 0.15);
-  const norm = Math.tanh(k) || 1;
-  for (let i = 0; i < n; i++) {
-    const x = (i * 2) / n - 1;
-    curve[i] = Math.tanh(k * x) / norm;
-  }
-  return curve;
-}
-
 // AI-generated vocals tend to sound "too clean": no sibilance control, no
 // natural micro-doubling between takes, no room around the voice. These three
 // stages chase exactly that, each a parallel wet/dry blend so they can be
@@ -1417,58 +1402,56 @@ function computeAudibleMap(tracksState) {
   return map;
 }
 
-// A clean, fully SERIAL mastering bus. An earlier version split the signal
-// into three parallel bands, compressed each one with different attack/
-// release timing, and summed them back together — independent per-band gain
-// reduction at the 150Hz/2500Hz crossover points reintroduces level and phase
-// mismatches right at the band edges, which is what was reading as added
-// harshness. A single straight-through path can't develop that kind of
-// crossover artifact. Signal order: 30Hz rumble highpass -> fixed 280Hz "mud"
-// cut -> fixed ~4kHz "harsh" cut -> small ~11kHz air shelf -> one gentle bus
-// compressor (COMP) -> very subtle oversampled soft-clip saturation (DRIVE)
-// -> mid/side stereo width that only touches content above 120Hz, bass stays
-// folded to mono (WIDTH) -> a fixed -1.0dB-ceiling limiter that LIMIT drives
-// harder into rather than lowers (LIMIT). Works identically on a live
-// AudioContext and an OfflineAudioContext (same BaseAudioContext API), so the
-// exact same chain can render a "mastered preview" waveform offline.
+// A transparent, "can't-clip" mastering bus. Real Suno exports already sit
+// close to 0dBFS, so the previous design's remaining gain stages (a
+// saturation stage, and a limiter driven hard via its own gain-push) still
+// had room to distort or pump on that kind of hot source. This version removes
+// saturation entirely and, critically, trims headroom FIRST — before any EQ
+// or compression touches the signal — rather than trying to catch clipping
+// after the fact. Signal order: input trim (DRIVE, -2.5~-3.5dB headroom) ->
+// 35Hz rumble highpass -> fixed 220Hz "mud" cut -> fixed 3.5kHz "harsh" cut ->
+// small 10kHz air shelf (every band capped to ±3dB) -> one gentle, fixed-
+// timing bus compressor (COMP) -> mid/side stereo width above 120Hz only,
+// bass stays folded to mono (WIDTH) -> a fixed -1.0dB-ceiling limiter that
+// LIMIT drives mildly into rather than lowers (LIMIT). Works identically on a
+// live AudioContext and an OfflineAudioContext (same BaseAudioContext API),
+// so the exact same chain can render a "mastered preview" waveform offline.
 function buildMasterChain(ctx) {
   const busInput = ctx.createGain(); busInput.gain.value = 1;
   const directInput = ctx.createGain(); directInput.gain.value = 1;
   directInput.connect(busInput);
 
-  const rumbleHp = ctx.createBiquadFilter(); rumbleHp.type = 'highpass'; rumbleHp.frequency.value = 30; rumbleHp.Q.value = 0.7071;
-  const mudCut = ctx.createBiquadFilter(); mudCut.type = 'peaking'; mudCut.frequency.value = 280; mudCut.Q.value = 1.2; mudCut.gain.value = -2.5;
-  const harshCut = ctx.createBiquadFilter(); harshCut.type = 'peaking'; harshCut.frequency.value = 4000; harshCut.Q.value = 1.1; harshCut.gain.value = -2;
-  const airShelf = ctx.createBiquadFilter(); airShelf.type = 'highshelf'; airShelf.frequency.value = 11000; airShelf.gain.value = 1;
-  busInput.connect(rumbleHp); rumbleHp.connect(mudCut); mudCut.connect(harshCut); harshCut.connect(airShelf);
+  // Headroom first: an already-hot input is what causes internal clipping
+  // through EQ/compression, so it's trimmed down before anything else touches it.
+  const inputTrimGain = ctx.createGain(); inputTrimGain.gain.value = 1;
+  busInput.connect(inputTrimGain);
 
+  // Minimal serial EQ, every band clamped to ±3dB.
+  const rumbleHp = ctx.createBiquadFilter(); rumbleHp.type = 'highpass'; rumbleHp.frequency.value = 35; rumbleHp.Q.value = 0.7071;
+  const mudCut = ctx.createBiquadFilter(); mudCut.type = 'peaking'; mudCut.frequency.value = 220; mudCut.Q.value = 1.0; mudCut.gain.value = clamp(-2.0, -3, 3);
+  const harshCut = ctx.createBiquadFilter(); harshCut.type = 'peaking'; harshCut.frequency.value = 3500; harshCut.Q.value = 1.4; harshCut.gain.value = clamp(-1.0, -3, 3);
+  const airShelf = ctx.createBiquadFilter(); airShelf.type = 'highshelf'; airShelf.frequency.value = 10000; airShelf.gain.value = clamp(1.2, -3, 3);
+  inputTrimGain.connect(rumbleHp); rumbleHp.connect(mudCut); mudCut.connect(harshCut); harshCut.connect(airShelf);
+
+  // One gentle bus compressor with FIXED, conservative timing — only
+  // threshold/ratio move with COMP, and even at full COMP they stay in mild
+  // "glue" territory rather than squeezing hard enough to pump on bass.
   const busComp = ctx.createDynamicsCompressor();
-  busComp.attack.value = 0.015; busComp.release.value = 0.22; busComp.knee.value = 24;
+  busComp.attack.value = 0.03; busComp.release.value = 0.25; busComp.knee.value = 15;
   airShelf.connect(busComp);
 
-  // Gentle, oversampled soft-clip for analog-style "glue" — not distortion.
-  // The previous curve ranged up to a tanh "k" of ~18 (effectively a hard
-  // clip); this one tops out well under 2, which only rounds the very tips
-  // of transient peaks.
-  const satShaper = ctx.createWaveShaper();
-  satShaper.curve = makeSaturationCurve(0);
-  satShaper.oversample = '4x';
-  const satDry = ctx.createGain(); satDry.gain.value = 1;
-  const satWet = ctx.createGain(); satWet.gain.value = 0;
-  busComp.connect(satDry);
-  busComp.connect(satShaper);
-  satShaper.connect(satWet);
-  const satSum = ctx.createGain();
-  satDry.connect(satSum); satWet.connect(satSum);
+  // No saturation stage. On material that's already close to 0dBFS, any
+  // added harmonic distortion reads as audible crunch, not "glue" — so
+  // there's nothing here that can add distortion of its own.
 
   // Stereo width: only content ABOVE ~120Hz is mid/side-widened. Bass is
   // split off, folded to mono, and summed back in untouched — widening
-  // full-range bass is exactly what causes the smeared, boomy "headphone
-  // bass" effect, since the two channels' low end ends up out of phase.
+  // full-range bass is what causes the smeared, boomy "headphone bass"
+  // effect, since the two channels' low end ends up out of phase.
   const bassSplit = ctx.createBiquadFilter(); bassSplit.type = 'lowpass'; bassSplit.frequency.value = 120; bassSplit.Q.value = 0.7071;
   const widenSplit = ctx.createBiquadFilter(); widenSplit.type = 'highpass'; widenSplit.frequency.value = 120; widenSplit.Q.value = 0.7071;
-  satSum.connect(bassSplit);
-  satSum.connect(widenSplit);
+  busComp.connect(bassSplit);
+  busComp.connect(widenSplit);
 
   const bassSplitter = ctx.createChannelSplitter(2);
   const bassMono = ctx.createGain(); bassMono.gain.value = 0.5;
@@ -1495,24 +1478,24 @@ function buildMasterChain(ctx) {
   widthGain.connect(merger, 0, 0); negSide.connect(merger, 0, 1);
   bassMono.connect(merger, 0, 0); bassMono.connect(merger, 0, 1);
 
-  // True-peak-style limiter: the ceiling is a FIXED -1.0dB and never moves.
-  // The old design let LIMIT drag the threshold itself down (effectively
-  // moving the ceiling); now LIMIT only controls limiterDrive — how hard the
-  // signal is pushed into that fixed ceiling — so density goes up without the
-  // peak ever being allowed past -1dB.
+  // True-peak-style limiter: the ceiling is a FIXED -1.0dB and never moves —
+  // this is what guarantees the output never exceeds 0dBFS. LIMIT only
+  // controls limiterDrive, how mildly the signal is pushed into that fixed
+  // ceiling, never the ceiling itself, and that push is kept small (see
+  // applyMasterChainParams) rather than used to force extra loudness.
   const limiterDrive = ctx.createGain(); limiterDrive.gain.value = 1;
   const limiter = ctx.createDynamicsCompressor();
   limiter.threshold.value = -1.0; limiter.knee.value = 1.5; limiter.ratio.value = 20;
   limiter.attack.value = 0.002; limiter.release.value = 0.12;
   merger.connect(limiterDrive); limiterDrive.connect(limiter);
 
-  // Rough, deterministic loudness compensation so A/B isn't just a volume
-  // trick: the bus compressor and the limiter-drive both raise the average
-  // level on their own, and abTrim estimates that rise from the same knob
-  // values and trims it back out of the processed path. It's an estimate
-  // from the knobs, not a measured match — Web Audio has no cheap way to
-  // compare true loudness in real time — but it keeps flipping "원본 ⇄
-  // 마스터링" mostly a change in TONE rather than in overall volume.
+  // Knob-estimated makeup-gain trim so A/B isn't a volume trick: the input
+  // trim, bus compressor and limiter-drive all deterministically add or
+  // remove gain, and abTrim estimates that total from the same knob values
+  // and cancels it back out on the processed path. It's an estimate, not a
+  // measured loudness match — Web Audio has no cheap way to compare true
+  // loudness in real time — but it keeps flipping "원본 ⇄ 마스터링" mostly a
+  // change in clarity/tone, not in overall volume.
   const abTrim = ctx.createGain(); abTrim.gain.value = 1;
   limiter.connect(abTrim);
 
@@ -1529,23 +1512,28 @@ function buildMasterChain(ctx) {
   const masterFinalGain = ctx.createGain();
   preOutSum.connect(masterFinalGain);
 
-  return { busInput, directInput, busComp, satShaper, satWet, widthGain, limiterDrive, limiter, abTrim, processedGain, bypassGain, masterFinalGain, output: masterFinalGain };
+  return { busInput, directInput, inputTrimGain, busComp, widthGain, limiterDrive, limiter, abTrim, processedGain, bypassGain, masterFinalGain, output: masterFinalGain };
 }
 function applyMasterChainParams(mc, masterKnobs, masterVolume, bypass, currentTime) {
-  const comp = masterKnobs.comp;
-  mc.busComp.threshold.value = -10 - (comp / 100) * 20;
-  mc.busComp.ratio.value = 2 + (comp / 100) * 5;
-
+  // DRIVE now controls input headroom trim — there's no saturation stage
+  // left for it to drive. Always -2.5dB to -3.5dB regardless of knob value,
+  // which is what actually stops an already-hot Suno master from clipping
+  // inside the chain, rather than trying to catch it after the fact.
   const drive = masterKnobs.drive;
-  mc.satShaper.curve = makeSaturationCurve(drive / 100);
-  mc.satWet.gain.value = (drive / 100) * 0.22;
+  const trimDb = -(2.5 + drive / 100);
+  mc.inputTrimGain.gain.value = Math.pow(10, trimDb / 20);
+
+  const comp = masterKnobs.comp;
+  mc.busComp.threshold.value = -8 - (comp / 100) * 10;
+  mc.busComp.ratio.value = 1.5 + (comp / 100) * 2.5;
 
   mc.widthGain.gain.value = (masterKnobs.width / 100) * 1.4;
 
   const limit = masterKnobs.limit;
-  mc.limiterDrive.gain.value = 1 + (limit / 100) * 1.0;
+  const limiterDriveValue = 1 + (limit / 100) * 0.5;
+  mc.limiterDrive.gain.value = limiterDriveValue;
 
-  const estGain = (1 + (comp / 100) * 0.15) * (1 + (limit / 100) * 0.35) * (1 + (drive / 100) * 0.05);
+  const estGain = mc.inputTrimGain.gain.value * (1 + (comp / 100) * 0.15) * limiterDriveValue;
   mc.abTrim.gain.value = 1 / estGain;
 
   mc.masterFinalGain.gain.value = faderToGain(masterVolume);
@@ -2200,17 +2188,18 @@ function ChatPanel({ messages, onSend, isTyping, onUndo }) {
 }
 
 /* ---------- App ---------- */
-const MASTER_STEPS = ['멀티밴드 분석 중...', '저·중·고역 컴프레서 조정 중...', '하모닉 새추레이션 적용 중...', '스테레오 폭·리미터 정규화 중...'];
-// Retuned for the clean serial chain: LIMIT now drives into a fixed -1.0dB
-// ceiling instead of moving the ceiling, and DRIVE is a much gentler
-// saturation curve, so these no longer need to be pushed hard to feel
-// "finished". Suno exports tend to already be loud, so 스트리밍 in particular
-// aims for "tight and controlled" rather than forcing extra volume — its vol
-// sits much closer to 다이나믹's than before.
+const MASTER_STEPS = ['헤드룸 트림 적용 중...', '정밀 EQ 보정 중...', '버스 컴프레서 조정 중...', '스테레오 폭·리미터 정규화 중...'];
+// Retuned for the transparent, can't-clip chain: DRIVE now sets input
+// headroom trim (no saturation left to drive), COMP/LIMIT stay in
+// deliberately mild ranges (see applyMasterChainParams for the exact
+// threshold/ratio formulas), and 스트리밍 in particular aims for "tight and
+// controlled" rather than forcing extra volume on material that's already
+// loud — its vol sits much closer to 다이나믹's than before, and 라우드 no
+// longer leans on a loudness-boosting limiter push to get there.
 const TARGET_PRESETS = {
-  dynamic: { label: '다이나믹', lufs: '-16 LUFS', comp: 30, drive: 10, width: 45, limit: 25, vol: 80 },
-  streaming: { label: '스트리밍', lufs: '-14 LUFS', comp: 50, drive: 18, width: 55, limit: 40, vol: 83 },
-  loud: { label: '라우드', lufs: '-9 LUFS', comp: 70, drive: 30, width: 62, limit: 65, vol: 90 },
+  dynamic: { label: '다이나믹', lufs: '-16 LUFS', comp: 20, drive: 20, width: 40, limit: 15, vol: 80 },
+  streaming: { label: '스트리밍', lufs: '-14 LUFS', comp: 40, drive: 50, width: 50, limit: 25, vol: 82 },
+  loud: { label: '라우드', lufs: '-9 LUFS', comp: 60, drive: 80, width: 58, limit: 45, vol: 86 },
 };
 
 function buildInitialTracksState() {
@@ -2664,7 +2653,7 @@ function App() {
         setMessages((prev) => [...prev, {
           id: prev.length + 1,
           role: 'system',
-          text: '마스터링 완료 ✅ (' + preset.label + ' 목표 ' + preset.lufs + ') 저·중·고역 컴프레서, 하모닉 새추레이션, 스테레오 폭, 리미터를 모두 조정했습니다. 현재 출력 — RMS ' + rmsTxt + 'dB · 피크 ' + peakTxt + 'dB. 마스터 채널 파형의 "마스터링 후" 탭에서 전/후를 비교해보세요.',
+          text: '마스터링 완료 ✅ (' + preset.label + ' 목표 ' + preset.lufs + ') 입력 헤드룸 트림·EQ·버스 컴프레서·스테레오 폭·리미터를 모두 조정했습니다. 현재 출력 — RMS ' + rmsTxt + 'dB · 피크 ' + peakTxt + 'dB. 마스터 채널 파형의 "마스터링 후" 탭에서 전/후를 비교해보세요.',
           time,
         }]);
         refreshMasteredPreview(targetVals, targetVol);
@@ -2839,7 +2828,7 @@ function App() {
               <IconSpark width="15" height="15" className="text-[var(--accent)]" />
               <span className="master-card-title">AI 자동 마스터링</span>
             </div>
-            <p className="master-card-desc">저·중·고역 컴프레서, 하모닉 새추레이션, 스테레오 폭, 리미터로 이어지는 멀티밴드 마스터링 체인을 실시간으로 적용합니다.</p>
+            <p className="master-card-desc">입력 헤드룸 트림, 정밀 EQ, 버스 컴프레서, 스테레오 폭, 리미터로 이어지는 투명한(클리핑 방지) 마스터링 체인을 실시간으로 적용합니다.</p>
             <div className="loudness-presets">
               {Object.keys(TARGET_PRESETS).map((key) => (
                 <button
