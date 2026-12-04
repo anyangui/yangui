@@ -208,6 +208,50 @@
   }
   .batch-upload-text { flex: 1; min-width: 0; }
 
+  .stem-banner {
+    flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(140,123,255,0.35);
+    background: linear-gradient(135deg, rgba(140,123,255,0.1), rgba(57,230,192,0.06));
+  }
+  .stem-banner-text { font-size: 12px; color: var(--text-dim); line-height: 1.5; }
+  .stem-banner-text strong { color: var(--text); }
+  .stem-banner-btn {
+    flex: 0 0 auto;
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; white-space: nowrap;
+    padding: 8px 14px; border-radius: 9px; border: none;
+    background: linear-gradient(135deg, var(--accent-2), var(--accent));
+    color: #05120f; cursor: pointer;
+    transition: filter 120ms, transform 120ms;
+  }
+  .stem-banner-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 300;
+    background: rgba(5,6,10,0.7);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-card {
+    width: 100%; max-width: 420px;
+    background: var(--bg-app); border: 1px solid var(--border-strong);
+    border-radius: 16px; padding: 22px;
+    box-shadow: 0 30px 80px -20px rgba(0,0,0,0.7);
+  }
+  .modal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: var(--accent); }
+  .modal-head h3 { font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--text); margin: 0; }
+  .modal-card p { font-size: 12.5px; color: var(--text-dim); line-height: 1.6; margin: 0 0 10px; }
+  .modal-note { color: var(--warn); }
+  .modal-close-btn {
+    width: 100%; margin-top: 6px; padding: 10px; border-radius: 10px;
+    background: var(--bg-raised); border: 1px solid var(--border-strong); color: var(--text);
+    font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .modal-close-btn:hover { border-color: var(--text-dim); }
+
   .mixer-body { display: flex; gap: 12px; flex: 1; min-height: 0; }
   @media (max-width: 900px) {
     .mixer-body { flex-direction: column; }
@@ -601,6 +645,22 @@
   .msg-row.user .msg-bubble { background: var(--accent-soft); border-color: rgba(57,230,192,0.3); }
   .msg-row.system .msg-bubble { border-color: rgba(61,220,132,0.4); background: rgba(61,220,132,0.08); }
   .msg-time { font-family: var(--font-mono); font-size: 9.5px; color: var(--text-faint); margin-top: 4px; display: block; }
+  .action-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .action-badge {
+    font-family: var(--font-mono); font-size: 9.5px;
+    padding: 2px 8px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent);
+    border: 1px solid rgba(57,230,192,0.3);
+  }
+  .undo-btn {
+    display: block;
+    font-size: 10.5px; margin-top: 6px; padding: 3px 11px;
+    border-radius: 7px; border: 1px solid var(--border-strong);
+    background: var(--bg-raised); color: var(--text-dim);
+    cursor: pointer;
+  }
+  .undo-btn:hover:not(:disabled) { border-color: var(--text-dim); color: var(--text); }
+  .undo-btn:disabled { opacity: 0.4; cursor: default; }
 
   .typing-dots { display: inline-flex; gap: 3px; align-items: center; height: 14px; }
   .typing-dots span { width: 5px; height: 5px; border-radius: 50%; background: var(--text-faint); animation: bounce 1.1s infinite; }
@@ -795,6 +855,7 @@ const IconCheck = (p) => (<svg viewBox="0 0 24 24" width="15" height="15" fill="
 const IconUpload = (p) => (<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M12 15V4" /><path d="M7 8l5-5 5 5" /><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3" /></svg>);
 const IconWarn = (p) => (<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9L2.5 18a1.5 1.5 0 001.3 2.2h16.4a1.5 1.5 0 001.3-2.2L13.7 3.9a1.5 1.5 0 00-2.6 0z" /></svg>);
 const IconRefresh = (p) => (<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M3 12a9 9 0 0115-6.7M21 12a9 9 0 01-15 6.7" /><path d="M16 3v5h-5" /><path d="M8 21v-5h5" /></svg>);
+const IconSplit = (p) => (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M6 3v6a3 3 0 003 3h6a3 3 0 003-3V3" /><path d="M12 12v9" /></svg>);
 const IconLoop = (p) => (<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M17 2l4 4-4 4" /><path d="M3 12v-2a4 4 0 014-4h14" /><path d="M7 22l-4-4 4-4" /><path d="M21 12v2a4 4 0 01-4 4H3" /></svg>);
 const IconDownload = (p) => (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M12 4v12" /><path d="M7 11l5 5 5-5" /><path d="M4 19h16" /></svg>);
 
@@ -811,19 +872,19 @@ const ICONS = {
    all of that so batch-matching works against real downloaded filenames, not just the
    dialog's labels. ---------- */
 const TRACKS = [
-  { id: 'leadVocal', name: 'Lead Vocal', aliases: ['vocal', 'vocals'], color: 'var(--track-lead)', icon: 'mic', index: 1, defaultVolume: 80, defaultPan: 0, vocalFocus: true },
-  { id: 'backingVocals', name: 'Backing Vocals', aliases: ['backing vocal', 'backing_vocals'], color: 'var(--track-backing)', icon: 'mic', index: 2, defaultVolume: 58, defaultPan: -15, vocalFocus: true },
-  { id: 'drums', name: 'Drums', aliases: ['drum'], color: 'var(--track-drums)', icon: 'drum', index: 3, defaultVolume: 82, defaultPan: 0 },
-  { id: 'bass', name: 'Bass', aliases: [], color: 'var(--track-bass)', icon: 'bass', index: 4, defaultVolume: 72, defaultPan: 0 },
-  { id: 'guitar', name: 'Guitar', aliases: [], color: 'var(--track-guitar)', icon: 'guitar', index: 5, defaultVolume: 68, defaultPan: -30 },
-  { id: 'keyboards', name: 'Keyboards', aliases: ['keyboard', 'keys'], color: 'var(--track-keys)', icon: 'keys', index: 6, defaultVolume: 60, defaultPan: 28 },
-  { id: 'percussion', name: 'Percussion', aliases: ['perc'], color: 'var(--track-percussion)', icon: 'percussion', index: 7, defaultVolume: 55, defaultPan: 18 },
-  { id: 'strings', name: 'Strings', aliases: ['string'], color: 'var(--track-strings)', icon: 'strings', index: 8, defaultVolume: 45, defaultPan: -42 },
-  { id: 'synth', name: 'Synth', aliases: ['synthesizer'], color: 'var(--track-synth)', icon: 'wave', index: 9, defaultVolume: 50, defaultPan: 22 },
-  { id: 'fx', name: 'FX', aliases: ['effects', 'sfx'], color: 'var(--track-fx)', icon: 'fx', index: 10, defaultVolume: 35, defaultPan: 0 },
-  { id: 'other', name: 'Other', aliases: [], color: 'var(--track-other)', icon: 'other', index: 11, defaultVolume: 42, defaultPan: 0 },
-  { id: 'brass', name: 'Brass', aliases: [], color: 'var(--track-brass)', icon: 'brass', index: 12, defaultVolume: 40, defaultPan: 40 },
-  { id: 'woodwinds', name: 'Woodwinds', aliases: ['woodwind'], color: 'var(--track-woodwinds)', icon: 'woodwinds', index: 13, defaultVolume: 38, defaultPan: -22 },
+  { id: 'leadVocal', name: 'Lead Vocal', shortLabel: 'Vocal', aliases: ['vocal', 'vocals'], koAliases: ['보컬', '메인보컬', '리드보컬', '목소리'], color: 'var(--track-lead)', icon: 'mic', index: 1, defaultVolume: 80, defaultPan: 0, vocalFocus: true },
+  { id: 'backingVocals', name: 'Backing Vocals', shortLabel: 'BGV', aliases: ['backing vocal', 'backing_vocals'], koAliases: ['코러스', '백보컬', '백 보컬', 'bgv'], color: 'var(--track-backing)', icon: 'mic', index: 2, defaultVolume: 58, defaultPan: -15, vocalFocus: true },
+  { id: 'drums', name: 'Drums', shortLabel: 'Drums', aliases: ['drum'], koAliases: ['드럼', '비트'], color: 'var(--track-drums)', icon: 'drum', index: 3, defaultVolume: 82, defaultPan: 0 },
+  { id: 'bass', name: 'Bass', shortLabel: 'Bass', aliases: [], koAliases: ['베이스'], color: 'var(--track-bass)', icon: 'bass', index: 4, defaultVolume: 72, defaultPan: 0 },
+  { id: 'guitar', name: 'Guitar', shortLabel: 'Guitar', aliases: [], koAliases: ['기타'], color: 'var(--track-guitar)', icon: 'guitar', index: 5, defaultVolume: 68, defaultPan: -30 },
+  { id: 'keyboards', name: 'Keyboards', shortLabel: 'Keys', aliases: ['keyboard', 'keys'], koAliases: ['키보드', '건반', '피아노'], color: 'var(--track-keys)', icon: 'keys', index: 6, defaultVolume: 60, defaultPan: 28 },
+  { id: 'percussion', name: 'Percussion', shortLabel: 'Perc', aliases: ['perc'], koAliases: ['퍼커션', '타악기'], color: 'var(--track-percussion)', icon: 'percussion', index: 7, defaultVolume: 55, defaultPan: 18 },
+  { id: 'strings', name: 'Strings', shortLabel: 'Strings', aliases: ['string'], koAliases: ['스트링', '현악'], color: 'var(--track-strings)', icon: 'strings', index: 8, defaultVolume: 45, defaultPan: -42 },
+  { id: 'synth', name: 'Synth', shortLabel: 'Synth', aliases: ['synthesizer'], koAliases: ['신스', '신디'], color: 'var(--track-synth)', icon: 'wave', index: 9, defaultVolume: 50, defaultPan: 22 },
+  { id: 'fx', name: 'FX', shortLabel: 'FX', aliases: ['effects', 'sfx'], koAliases: ['이펙트', '효과음'], color: 'var(--track-fx)', icon: 'fx', index: 10, defaultVolume: 35, defaultPan: 0 },
+  { id: 'other', name: 'Other', shortLabel: 'Other', aliases: [], koAliases: ['기타음', '기타 소리'], color: 'var(--track-other)', icon: 'other', index: 11, defaultVolume: 42, defaultPan: 0 },
+  { id: 'brass', name: 'Brass', shortLabel: 'Brass', aliases: [], koAliases: ['브라스', '금관'], color: 'var(--track-brass)', icon: 'brass', index: 12, defaultVolume: 40, defaultPan: 40 },
+  { id: 'woodwinds', name: 'Woodwinds', shortLabel: 'Winds', aliases: ['woodwind'], koAliases: ['우드윈드', '목관'], color: 'var(--track-woodwinds)', icon: 'woodwinds', index: 13, defaultVolume: 38, defaultPan: -22 },
 ];
 const EQ_KEYS = ['eqHigh', 'eqMid', 'eqLow'];
 const EQ_LABELS = ['HIGH', 'MID', 'LOW'];
@@ -845,6 +906,142 @@ const faderToGain = (v) => {
   const db = -60 + (v / 100) * 66;
   return Math.pow(10, db / 20);
 };
+
+/* ---------- Chat → mixer actions: a bounded Korean keyword/pattern matcher,
+   not a real language model. It recognizes a fixed set of common mixing
+   requests (bring a track up/down, brighten/darken it, nudge pan, mute/solo,
+   reduce the "AI vocal" feel, nudge master dynamics) and turns them into
+   concrete before/after parameter changes the UI can apply, badge, and undo.
+   Anything it doesn't recognize returns no actions, and the caller falls
+   back to an honest "I didn't catch that" reply instead of guessing. ---------- */
+const VOLUME_STEP = 8;
+const EQ_STEP = 12;
+const PAN_STEP = 25;
+const HUMANIZE_STEP = 20;
+const MASTER_KNOB_STEP = 12;
+const MASTER_VOL_STEP = 6;
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const chatLabel = (t) => (t.shortLabel || t.name);
+
+const CHAT_HUMANIZE = /ai\s*(느낌|티)|에이아이\s*(느낌|티)|로봇\s*같|기계음|기계적인|부자연스러운/i;
+const CHAT_MUTE_OFF = /(뮤트|음소거)[\s\S]{0,6}(풀어|해제)/;
+const CHAT_MUTE_ON = /뮤트|음소거/;
+const CHAT_SOLO_ON = /솔로/;
+const CHAT_BASS_UP = /두껍게|묵직하게|저음[\s\S]{0,6}(살려|키워|강조)/;
+const CHAT_BASS_DOWN = /저음[\s\S]{0,6}(줄여|줄이|죽여|빼)|붕붕거|웅웅거/;
+const CHAT_BRIGHT_UP = /선명하|또렷하|명료하|시원하게|밝게/;
+const CHAT_BRIGHT_DOWN = /먹먹하|답답하|어둡게/;
+const CHAT_PAN_LEFT = /왼쪽으로|좌측으로/;
+const CHAT_PAN_RIGHT = /오른쪽으로|우측으로/;
+const CHAT_BURIED = /묻히|안\s*들리|죽어\s*있|잘\s*안\s*들림/;
+const CHAT_UP = /키우|키워|올리|올려|높이|높여|크게|세게/;
+const CHAT_DOWN = /줄이|줄여|낮추|낮춰|내리|내려|작게/;
+const CHAT_MASTER_COMP_UP = /압축[\s\S]{0,6}(더|많이|세게)|컴프레션[\s\S]{0,6}(더|강)/;
+const CHAT_MASTER_COMP_DOWN = /압축[\s\S]{0,6}(줄|약하게|풀어)/;
+const CHAT_MASTER_WIDTH_UP = /넓게|스테레오[\s\S]{0,6}넓/;
+const CHAT_MASTER_WIDTH_DOWN = /좁게|스테레오[\s\S]{0,6}좁/;
+const CHAT_MASTER_DRIVE_UP = /따뜻하게|새추레이션[\s\S]{0,6}(더|많이)/;
+
+const mentionsTrack = (text, terms) => {
+  const lower = text.toLowerCase();
+  return terms.some((term) => lower.includes(term.toLowerCase()));
+};
+
+function findChatMentions(text) {
+  const lower = text.toLowerCase();
+  const sources = [
+    ...TRACKS.map((t) => ({ id: t.id, terms: [t.name, ...(t.koAliases || []), ...(t.aliases || [])] })),
+    { id: 'master', terms: ['마스터링', '마스터', '전체적으로', '전체'] },
+  ];
+  const found = [];
+  sources.forEach(({ id, terms }) => {
+    terms.forEach((term) => {
+      const idx = lower.indexOf(term.toLowerCase());
+      if (idx !== -1) found.push({ id, index: idx });
+    });
+  });
+  found.sort((a, b) => a.index - b.index);
+  const seen = new Set();
+  const deduped = [];
+  found.forEach((f) => { if (!seen.has(f.id)) { seen.add(f.id); deduped.push(f); } });
+  return deduped;
+}
+
+function chatVolumeAction(trackDef, before, delta) {
+  const after = clamp(before + delta, 0, 100);
+  const dbDelta = (after - before) * 66 / 100;
+  return { kind: 'track', trackId: trackDef.id, param: 'volume', before, after, label: chatLabel(trackDef) + ' ' + (dbDelta >= 0 ? '+' : '') + dbDelta.toFixed(1) + 'dB' };
+}
+function chatEqAction(trackDef, key, before, delta) {
+  const after = clamp(before + delta, 0, 100);
+  const dbDelta = (after - before) * 0.3;
+  const bandLabel = key === 'eqHigh' ? 'HIGH' : key === 'eqLow' ? 'LOW' : 'MID';
+  return { kind: 'track', trackId: trackDef.id, param: key, before, after, label: chatLabel(trackDef) + ' ' + bandLabel + ' EQ ' + (dbDelta >= 0 ? '+' : '') + dbDelta.toFixed(1) + 'dB' };
+}
+function chatPanAction(trackDef, before, delta) {
+  const after = clamp(before + delta, -100, 100);
+  return { kind: 'track', trackId: trackDef.id, param: 'pan', before, after, label: chatLabel(trackDef) + ' PAN ' + panLabel(after) };
+}
+function chatBoolAction(trackDef, param, before, after, labelText) {
+  return { kind: 'track', trackId: trackDef.id, param, before, after, label: chatLabel(trackDef) + ' ' + labelText };
+}
+function chatMasterKnobAction(key, before, delta) {
+  const after = clamp(before + delta, 0, 100);
+  const bandLabel = { comp: 'COMP', drive: 'DRIVE', width: 'WIDTH', limit: 'LIMIT' }[key];
+  return { kind: 'master', param: key, before, after, label: 'Master ' + bandLabel + ' ' + Math.round(after) + '%' };
+}
+function chatMasterVolumeAction(before, delta) {
+  const after = clamp(before + delta, 0, 100);
+  const dbDelta = (after - before) * 66 / 100;
+  return { kind: 'masterVolume', param: 'masterVolume', before, after, label: 'Master Volume ' + (dbDelta >= 0 ? '+' : '') + dbDelta.toFixed(1) + 'dB' };
+}
+
+function parseChatIntent(text, tracksState, masterKnobs, masterVolume) {
+  // "AI 느낌 줄여줘" is always about the humanizer, never about raw volume —
+  // handled as its own exclusive intent so the generic 줄이/줄여 (decrease)
+  // match below never misfires into a volume-down action for this phrase.
+  if (CHAT_HUMANIZE.test(text)) {
+    const vocalMention = TRACKS.find((t) => t.vocalFocus && mentionsTrack(text, [t.name, ...(t.koAliases || [])]));
+    const target = vocalMention || TRACKS.find((t) => t.id === 'leadVocal');
+    const before = tracksState[target.id].humanize;
+    const after = clamp(before + HUMANIZE_STEP, 0, 100);
+    return [{ kind: 'track', trackId: target.id, param: 'humanize', before, after, label: chatLabel(target) + ' HUMANIZE ' + Math.round(after) + '%' }];
+  }
+
+  const mentions = findChatMentions(text);
+  const actions = [];
+  mentions.forEach((m, i) => {
+    const scopeText = text.slice(m.index, i + 1 < mentions.length ? mentions[i + 1].index : text.length);
+    if (m.id === 'master') {
+      if (CHAT_MASTER_COMP_UP.test(scopeText)) actions.push(chatMasterKnobAction('comp', masterKnobs.comp, MASTER_KNOB_STEP));
+      else if (CHAT_MASTER_COMP_DOWN.test(scopeText)) actions.push(chatMasterKnobAction('comp', masterKnobs.comp, -MASTER_KNOB_STEP));
+      if (CHAT_MASTER_WIDTH_UP.test(scopeText)) actions.push(chatMasterKnobAction('width', masterKnobs.width, MASTER_KNOB_STEP));
+      else if (CHAT_MASTER_WIDTH_DOWN.test(scopeText)) actions.push(chatMasterKnobAction('width', masterKnobs.width, -MASTER_KNOB_STEP));
+      if (CHAT_MASTER_DRIVE_UP.test(scopeText)) actions.push(chatMasterKnobAction('drive', masterKnobs.drive, MASTER_KNOB_STEP));
+      if (CHAT_UP.test(scopeText)) actions.push(chatMasterVolumeAction(masterVolume, MASTER_VOL_STEP));
+      else if (CHAT_DOWN.test(scopeText)) actions.push(chatMasterVolumeAction(masterVolume, -MASTER_VOL_STEP));
+      return;
+    }
+    const trackDef = TRACKS.find((t) => t.id === m.id);
+    const st = tracksState[m.id];
+    if (CHAT_MUTE_OFF.test(scopeText)) { actions.push(chatBoolAction(trackDef, 'mute', st.mute, false, 'Mute OFF')); return; }
+    if (CHAT_MUTE_ON.test(scopeText)) { actions.push(chatBoolAction(trackDef, 'mute', st.mute, true, 'Mute ON')); return; }
+    if (CHAT_SOLO_ON.test(scopeText)) { actions.push(chatBoolAction(trackDef, 'solo', st.solo, true, 'Solo ON')); return; }
+    let consumedVolume = false;
+    if (CHAT_BASS_UP.test(scopeText)) { actions.push(chatEqAction(trackDef, 'eqLow', st.knobs.eqLow, EQ_STEP)); consumedVolume = true; }
+    else if (CHAT_BASS_DOWN.test(scopeText)) { actions.push(chatEqAction(trackDef, 'eqLow', st.knobs.eqLow, -EQ_STEP)); consumedVolume = true; }
+    if (CHAT_BRIGHT_UP.test(scopeText)) actions.push(chatEqAction(trackDef, 'eqHigh', st.knobs.eqHigh, EQ_STEP));
+    else if (CHAT_BRIGHT_DOWN.test(scopeText)) actions.push(chatEqAction(trackDef, 'eqHigh', st.knobs.eqHigh, -EQ_STEP));
+    if (CHAT_PAN_LEFT.test(scopeText)) actions.push(chatPanAction(trackDef, st.pan, -PAN_STEP));
+    else if (CHAT_PAN_RIGHT.test(scopeText)) actions.push(chatPanAction(trackDef, st.pan, PAN_STEP));
+    if (!consumedVolume) {
+      if (CHAT_BURIED.test(scopeText) || CHAT_UP.test(scopeText)) actions.push(chatVolumeAction(trackDef, st.volume, VOLUME_STEP));
+      else if (CHAT_DOWN.test(scopeText)) actions.push(chatVolumeAction(trackDef, st.volume, -VOLUME_STEP));
+    }
+  });
+  return actions;
+}
 
 /* ---------- Batch upload: match Suno's ZIP/stem filenames to channels ---------- */
 const AUDIO_EXT = ['mp3', 'wav', 'm4a', 'ogg', 'flac', 'aac', 'webm'];
@@ -1708,7 +1905,7 @@ function ChannelStrip({ track, state, level, onVolume, onPan, onMute, onSolo, on
         <span className="strip-icon">{React.createElement(ICONS[track.icon])}</span>
         <div className="strip-titles">
           <div className="strip-chno">{isMaster ? 'OUTPUT' : 'CH ' + String(track.index).padStart(2, '0')}</div>
-          <div className="strip-name">{track.name}</div>
+          <div className="strip-name">{track.shortLabel || track.name}</div>
         </div>
       </div>
       <WaveformSlot trackId={track.id} color={track.color} {...waveformProps} />
@@ -1798,16 +1995,11 @@ const INITIAL_MESSAGES = [
   { id: 3, role: 'ai', text: '괜찮아요! 그 경우엔 마스터 채널에만 업로드하면 재생·컴프레서·스테레오 폭·리미터가 전체 믹스에 적용돼요. 다만 채널별로 EQ·팬을 따로 만지려면 스템이 필요해요. 채널을 클릭하면 왼쪽에 EQ 패널이 열려요.', time: '14:03' },
   { id: 4, role: 'ai', text: '재생 버튼으로 실시간 결과를 바로 들어보시고, 마음에 들면 "마스터링 다운로드 (WAV)" 버튼으로 지금 설정 그대로 마스터링된 파일을 저장할 수 있어요.', time: '14:03' },
   { id: 5, role: 'ai', text: 'Lead Vocal이나 Backing Vocals 채널을 선택하면 왼쪽 패널에 "AI 보컬 보정(HUMANIZE)" 슬라이더가 떠요. 디에서 + 살짝의 코러스 더블링 + 짧은 룸 앰비언스로 너무 매끈한 AI 보컬 느낌을 줄여줍니다. 그리고 마스터 채널의 A/B 버튼으로 재생 중에 원본과 마스터링 사운드를 바로 비교해 들을 수 있어요.', time: '14:04' },
+  { id: 6, role: 'ai', text: '이제 여기에 바로 말씀하셔도 믹서가 움직여요. "보컬 좀 키워줘", "베이스 줄이고 드럼 키워줘", "보컬 AI 느낌 줄여줘"처럼요. 적용된 변경은 말풍선 아래 배지로 보여드리고, 마음에 안 들면 "되돌리기"로 바로 취소할 수 있어요.', time: '14:04' },
 ];
-const REPLY_POOL = [
-  '좋은 질문이에요. 지금 Strings가 Lead Vocal과 2.3kHz 대역에서 살짝 겹치고 있어요. Strings MID를 2~3dB 낮춰보면 보컬이 더 선명해질 거예요.',
-  'Bass와 Drums가 저음에서 서로 공간을 다투고 있네요. Bass LOW를 살짝 줄이고 Drums 쪽 LOW를 살려보면 더 단단해질 것 같아요.',
-  '전체적인 밸런스는 좋아요! 다만 Brass가 너무 커져서 Lead Vocal을 덮고 있어요. Brass 페이더를 1~2dB 내려보세요.',
-  'Guitar와 Keyboards 팬이 너무 가까워서 가운데가 붐벼요. 둘을 조금 더 벌려보면 공간감이 살아날 거예요.',
-  '참고로 지금 마스터 피크가 올라와 있으면 살짝 빡빡하게 들릴 수 있어요. 자동 마스터링을 돌리면 리미터로 안전하게 정리해 드릴게요.',
-];
+const CHAT_FALLBACK = '무슨 뜻인지 정확히 파악하지 못했어요. "보컬 좀 키워줘", "베이스 줄이고 드럼 키워줘", "보컬 AI 느낌 줄여줘"처럼 말해보시면 제가 바로 믹서를 조정해드려요.';
 
-function ChatPanel({ messages, onSend, isTyping }) {
+function ChatPanel({ messages, onSend, isTyping, onUndo }) {
   const [input, setInput] = useState('');
   const scrollRef = useRef(null);
   useEffect(() => {
@@ -1830,6 +2022,18 @@ function ChatPanel({ messages, onSend, isTyping }) {
             </span>
             <div>
               <div className="msg-bubble">{m.text}</div>
+              {m.actions && m.actions.length > 0 && (
+                <div className="action-badges">
+                  {m.actions.map((a, i) => (
+                    <span key={i} className="action-badge">{a.label}</span>
+                  ))}
+                </div>
+              )}
+              {m.actions && m.actions.length > 0 && (
+                <button type="button" className="undo-btn" onClick={() => onUndo(m.id)} disabled={m.undone}>
+                  {m.undone ? '되돌림' : '되돌리기'}
+                </button>
+              )}
               <span className="msg-time">{m.time}</span>
             </div>
           </div>
@@ -1891,6 +2095,7 @@ function App() {
   const lufsSmoothedRef = useRef(null);
   const clipTimerRef = useRef(null);
   const [masterBypass, setMasterBypass] = useState(false);
+  const [showStemModal, setShowStemModal] = useState(false);
   const [loudnessTarget, setLoudnessTarget] = useState('streaming');
   const [masteredPeaks, setMasteredPeaks] = useState(null);
   const [masterWaveView, setMasterWaveView] = useState('raw');
@@ -1914,7 +2119,6 @@ function App() {
 
   const [messages, setMessages] = useState(INITIAL_MESSAGES);
   const [isTyping, setIsTyping] = useState(false);
-  const [replyIdx, setReplyIdx] = useState(0);
 
   const [masteringStatus, setMasteringStatus] = useState('idle');
   const [masteringStep, setMasteringStep] = useState('');
@@ -1932,6 +2136,7 @@ function App() {
   TRACKS.forEach((t) => { if (buffers[t.id]) duration = Math.max(duration, buffers[t.id].duration); });
   if (buffers.master) duration = Math.max(duration, buffers.master.duration);
   const hasAnyAudio = duration > 0;
+  const isMasterOnly = !!buffers.master && TRACKS.every((t) => !buffers[t.id]);
 
   useEffect(() => { syncTrackParams(audioRef.current, tracksState); }, [tracksState]);
   useEffect(() => { syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass); }, [masterKnobs, masterVolume, masterBypass]);
@@ -2224,17 +2429,57 @@ function App() {
   const updateKnob = (id, key, value) => setTracksState((prev) => ({ ...prev, [id]: { ...prev[id], knobs: { ...prev[id].knobs, [key]: value } } }));
   const updateMasterKnob = (key, value) => setMasterKnobs((prev) => ({ ...prev, [key]: value }));
 
+  const applyChatAction = (a) => {
+    if (a.kind === 'track') {
+      if (a.param === 'volume') updateTrack(a.trackId, { volume: a.after });
+      else if (a.param === 'pan') updateTrack(a.trackId, { pan: a.after });
+      else if (a.param === 'mute') updateTrack(a.trackId, { mute: a.after });
+      else if (a.param === 'solo') updateTrack(a.trackId, { solo: a.after });
+      else if (a.param === 'humanize') updateTrack(a.trackId, { humanize: a.after });
+      else updateKnob(a.trackId, a.param, a.after);
+    } else if (a.kind === 'master') {
+      updateMasterKnob(a.param, a.after);
+    } else if (a.kind === 'masterVolume') {
+      setMasterVolume(a.after);
+    }
+  };
+  const undoChatAction = (a) => {
+    if (a.kind === 'track') {
+      if (a.param === 'volume') updateTrack(a.trackId, { volume: a.before });
+      else if (a.param === 'pan') updateTrack(a.trackId, { pan: a.before });
+      else if (a.param === 'mute') updateTrack(a.trackId, { mute: a.before });
+      else if (a.param === 'solo') updateTrack(a.trackId, { solo: a.before });
+      else if (a.param === 'humanize') updateTrack(a.trackId, { humanize: a.before });
+      else updateKnob(a.trackId, a.param, a.before);
+    } else if (a.kind === 'master') {
+      updateMasterKnob(a.param, a.before);
+    } else if (a.kind === 'masterVolume') {
+      setMasterVolume(a.before);
+    }
+  };
+  const handleUndoMessage = (messageId) => {
+    const msg = messages.find((m) => m.id === messageId);
+    if (!msg || !msg.actions || msg.undone) return;
+    msg.actions.forEach(undoChatAction);
+    setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, undone: true } : m)));
+  };
+
   const handleSend = (text) => {
     const now = new Date();
     const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
     setMessages((prev) => [...prev, { id: prev.length + 1, role: 'user', text, time }]);
     setIsTyping(true);
     setTimeout(() => {
-      const reply = REPLY_POOL[replyIdx % REPLY_POOL.length];
-      setReplyIdx((i) => i + 1);
-      setMessages((prev) => [...prev, { id: prev.length + 1, role: 'ai', text: reply, time }]);
+      const actions = parseChatIntent(text, tracksState, masterKnobs, masterVolume);
+      if (actions.length > 0) {
+        actions.forEach(applyChatAction);
+        const summary = actions.length === 1 ? '네, 바로 적용했어요.' : actions.length + '가지 변경을 바로 적용했어요.';
+        setMessages((prev) => [...prev, { id: prev.length + 1, role: 'ai', text: summary, time, actions }]);
+      } else {
+        setMessages((prev) => [...prev, { id: prev.length + 1, role: 'ai', text: CHAT_FALLBACK, time }]);
+      }
       setIsTyping(false);
-    }, 1200);
+    }, 900);
   };
 
   const startMastering = () => {
@@ -2351,6 +2596,16 @@ function App() {
             </div>
           </div>
           <BatchUploadZone onFiles={handleBatchFiles} status={batchStatus} />
+          {isMasterOnly && (
+            <div className="stem-banner">
+              <div className="stem-banner-text">
+                <strong>통짜 음원</strong> 하나만 올라와 있어요. AI로 보컬·드럼·베이스 등으로 자동 분리해서 따로 믹싱할 수도 있어요.
+              </div>
+              <button type="button" className="stem-banner-btn" onClick={() => setShowStemModal(true)}>
+                <IconSplit /> 스템 자동 분리하기
+              </button>
+            </div>
+          )}
           <div className="mixer-body">
             <Inspector
               track={selectedTrack}
@@ -2474,9 +2729,23 @@ function App() {
             </button>
           </div>
 
-          <ChatPanel messages={messages} onSend={handleSend} isTyping={isTyping} />
+          <ChatPanel messages={messages} onSend={handleSend} isTyping={isTyping} onUndo={handleUndoMessage} />
         </aside>
       </div>
+
+      {showStemModal && (
+        <div className="modal-overlay" onClick={() => setShowStemModal(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <IconSplit />
+              <h3>AI 스템 자동 분리</h3>
+            </div>
+            <p>업로드하신 통짜 음원을 보컬·드럼·베이스·기타 등으로 자동 분리해서 각 채널에 바로 배치해주는 기능을 준비하고 있어요 (Demucs 기반 분리 엔진 연동 예정).</p>
+            <p className="modal-note">아직 백엔드 연동 전이라 지금 눌러도 실제로 분리되지는 않아요. 지금 바로 채널별로 조절하고 싶으시면 Suno Studio의 "스템 및 MIDI 추출"로 받은 파일을 각 채널에 직접 업로드해주세요.</p>
+            <button type="button" className="modal-close-btn" onClick={() => setShowStemModal(false)}>확인했어요</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
