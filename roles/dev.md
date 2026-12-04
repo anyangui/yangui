@@ -3,6 +3,10 @@
 ## 역할
 홈페이지·랜딩페이지·자동화 등 기술 작업 담당.
 
+## 단정 앱 전담 개발자
+- 단정(AI 증명사진) 웹앱 작업은 전담 직원 `dangjeong-dev`(`.claude/agents/dangjeong-dev.md`)가 맡는다. 호출: `/dev <작업>`
+- 기준 문서: `products/dangjeong-app/README.md` (구조, 체험단 모드, 백로그, 변경 기록)
+
 ## 작업 원칙
 1. 새 페이지는 `templates/`의 템플릿에서 시작한다.
 2. 결과물은 `clients/<고객명>/draft/`에 저장한다.
