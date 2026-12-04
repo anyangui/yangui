@@ -1,0 +1,161 @@
+/* Shared design tokens + base reset + site nav, used by every page
+   (index.html landing page and studio.html, the mixer app). */
+:root {
+  --bg-void:#05060a;
+  --bg-app:#0e1016;
+  --bg-panel:#12151c;
+  --bg-strip:#171a22;
+  --bg-raised:#1c2029;
+  --border:#242933;
+  --border-strong:#343b48;
+  --text:#e9ebef;
+  --text-dim:#8d94a3;
+  --text-faint:#565e6d;
+  --accent:#39e6c0;
+  --accent-soft:rgba(57,230,192,0.14);
+  --accent-2:#8c7bff;
+  --warn:#ffb648;
+  --danger:#ef5b6b;
+  --meter-green:#3ddc84;
+  --meter-yellow:#ffd166;
+  --meter-red:#ff4d4f;
+  --track-lead:#ff6b9d;
+  --track-backing:#ff9376;
+  --track-drums:#ffa552;
+  --track-bass:#8c7bff;
+  --track-guitar:#6ea8ff;
+  --track-keys:#5ec8f2;
+  --track-percussion:#e8c34a;
+  --track-strings:#b48cff;
+  --track-synth:#39c2c9;
+  --track-other:#9aa3b4;
+  --track-brass:#e8945a;
+  --track-woodwinds:#7ac47a;
+  --track-fx:#c7e85e;
+  --font-display:'Space Grotesk',Inter,sans-serif;
+  --font-body:'Inter',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,monospace;
+  --nav-height: 60px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  min-height: 100%;
+  background: var(--bg-void);
+  background-image: radial-gradient(circle at 20% -10%, rgba(57,230,192,0.07), transparent 45%),
+                     radial-gradient(circle at 90% 110%, rgba(140,123,255,0.06), transparent 50%);
+  background-attachment: fixed;
+  font-family: var(--font-body);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #454e5e; }
+a { color: inherit; }
+
+/* ---------- Site nav (shared across every page) ---------- */
+.site-nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: var(--nav-height);
+  z-index: 50;
+  background: rgba(14,16,22,0.85);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+}
+.site-nav-inner {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 max(16px, env(safe-area-inset-left, 0px)) 0 max(16px, env(safe-area-inset-right, 0px));
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.site-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--text);
+  text-decoration: none;
+  flex: 0 0 auto;
+}
+.site-logo span { color: var(--accent); }
+.site-logo svg { flex: 0 0 auto; }
+.site-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+}
+.site-nav-links a {
+  font-size: 13.5px;
+  color: var(--text-dim);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 8px;
+  transition: color 120ms, background 120ms;
+  white-space: nowrap;
+}
+.site-nav-links a:hover { color: var(--text); background: var(--bg-raised); }
+.site-nav-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.nav-btn {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-raised);
+  color: var(--text-dim);
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all 120ms;
+}
+.nav-btn:hover { border-color: var(--text-dim); color: var(--text); }
+.nav-btn.primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #05120f;
+  border: none;
+}
+.nav-btn.primary:hover { filter: brightness(1.08); }
+@media (max-width: 720px) {
+  .site-nav-links { display: none; }
+}
+
+/* ---------- Toast (used for the "login coming soon" notice) ---------- */
+#toast-root {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  background: var(--bg-raised);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 13px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  box-shadow: 0 10px 30px -10px rgba(0,0,0,0.6);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 200ms, transform 200ms;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
