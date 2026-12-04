@@ -668,6 +668,27 @@
   .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
   @keyframes bounce { 0%,60%,100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-3px); opacity: 1; } }
 
+  .chat-quick-chips {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 16px 0;
+  }
+  .quick-chip {
+    font-family: var(--font-body);
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-raised);
+    color: var(--text-dim);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 120ms;
+  }
+  .quick-chip:hover { border-color: var(--accent); color: var(--accent); }
   .chat-input-row {
     flex: 0 0 auto;
     display: flex;
@@ -925,13 +946,21 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const chatLabel = (t) => (t.shortLabel || t.name);
 
 const CHAT_HUMANIZE = /ai\s*(느낌|티)|에이아이\s*(느낌|티)|로봇\s*같|기계음|기계적인|부자연스러운/i;
+const CHAT_METALLIC = /쇳소리|쇠소리|고음[\s\S]{0,8}(쏘|찌르|따갑)/;
+const CHAT_PUNCH = /펀치감|타격감/;
+const CHAT_SPACE = /공간감[\s\S]{0,6}넓|빵빵하게/;
 const CHAT_MUTE_OFF = /(뮤트|음소거)[\s\S]{0,6}(풀어|해제)/;
 const CHAT_MUTE_ON = /뮤트|음소거/;
 const CHAT_SOLO_ON = /솔로/;
 const CHAT_BASS_UP = /두껍게|묵직하게|저음[\s\S]{0,6}(살려|키워|강조)/;
 const CHAT_BASS_DOWN = /저음[\s\S]{0,6}(줄여|줄이|죽여|빼)|붕붕거|웅웅거/;
-const CHAT_BRIGHT_UP = /선명하|또렷하|명료하|시원하게|밝게/;
-const CHAT_BRIGHT_DOWN = /먹먹하|답답하|어둡게/;
+// "먹먹해/답답해" are complaints, not commands to make it MORE muffled — both
+// map to the same fix as "선명하게": brighten the highs and trim the lows.
+// "어둡게" (actually asking for less brightness) is kept as its own, simpler
+// single-band action so a genuine darken request still works.
+const CHAT_CLARITY_FIX = /먹먹|답답|선명하|또렷하|명료하|시원하게|밝게/;
+const CHAT_DARKEN = /어둡게/;
+const CHAT_WARM = /따뜻하게|부드럽게|포근하게/;
 const CHAT_PAN_LEFT = /왼쪽으로|좌측으로/;
 const CHAT_PAN_RIGHT = /오른쪽으로|우측으로/;
 const CHAT_BURIED = /묻히|안\s*들리|죽어\s*있|잘\s*안\s*들림/;
@@ -942,6 +971,7 @@ const CHAT_MASTER_COMP_DOWN = /압축[\s\S]{0,6}(줄|약하게|풀어)/;
 const CHAT_MASTER_WIDTH_UP = /넓게|스테레오[\s\S]{0,6}넓/;
 const CHAT_MASTER_WIDTH_DOWN = /좁게|스테레오[\s\S]{0,6}좁/;
 const CHAT_MASTER_DRIVE_UP = /따뜻하게|새추레이션[\s\S]{0,6}(더|많이)/;
+const LOUDNESS_ORDER = ['dynamic', 'streaming', 'loud'];
 
 const mentionsTrack = (text, terms) => {
   const lower = text.toLowerCase();
@@ -996,8 +1026,35 @@ function chatMasterVolumeAction(before, delta) {
   const dbDelta = (after - before) * 66 / 100;
   return { kind: 'masterVolume', param: 'masterVolume', before, after, label: 'Master Volume ' + (dbDelta >= 0 ? '+' : '') + dbDelta.toFixed(1) + 'dB' };
 }
+// Real mixing requests are usually phrased in dB ("HIGH EQ +2.5dB"), while the
+// underlying knob is a 0-100 unit. These two wrappers let a caller target an
+// exact dB amount and reuse the existing knob-unit action builders/labels.
+function chatVolumeActionDb(trackDef, before, dbTarget) {
+  return chatVolumeAction(trackDef, before, dbTarget * 100 / 66);
+}
+function chatEqActionDb(trackDef, key, before, dbTarget) {
+  return chatEqAction(trackDef, key, before, dbTarget / 0.3);
+}
+function chatLoudnessAction(before) {
+  const idx = LOUDNESS_ORDER.indexOf(before);
+  const after = LOUDNESS_ORDER[Math.min(idx + 1, LOUDNESS_ORDER.length - 1)];
+  return { kind: 'loudnessPreset', param: 'loudnessTarget', before, after, label: '라우드니스 프리셋 → ' + TARGET_PRESETS[after].label };
+}
 
-function parseChatIntent(text, tracksState, masterKnobs, masterVolume) {
+function parseChatIntent(text, tracksState, masterKnobs, masterVolume, selectedTrackId, loudnessTarget) {
+  // --- Global, mention-independent intents. Each returns immediately so a
+  // single fixed phrase (e.g. "쇳소리 줄여줘") can't also trigger the generic
+  // per-track 줄이/줄여 match further down. ---
+  if (CHAT_METALLIC.test(text)) {
+    const vocalMention = TRACKS.find((t) => t.vocalFocus && mentionsTrack(text, [t.name, ...(t.koAliases || [])]));
+    const target = vocalMention || TRACKS.find((t) => t.id === 'leadVocal');
+    const st = tracksState[target.id];
+    const actions = [chatEqActionDb(target, 'eqHigh', st.knobs.eqHigh, -2)];
+    if (st.humanize < 70) {
+      actions.push({ kind: 'track', trackId: target.id, param: 'humanize', before: st.humanize, after: 70, label: chatLabel(target) + ' HUMANIZE 70%' });
+    }
+    return actions;
+  }
   // "AI 느낌 줄여줘" is always about the humanizer, never about raw volume —
   // handled as its own exclusive intent so the generic 줄이/줄여 (decrease)
   // match below never misfires into a volume-down action for this phrase.
@@ -1008,8 +1065,30 @@ function parseChatIntent(text, tracksState, masterKnobs, masterVolume) {
     const after = clamp(before + HUMANIZE_STEP, 0, 100);
     return [{ kind: 'track', trackId: target.id, param: 'humanize', before, after, label: chatLabel(target) + ' HUMANIZE ' + Math.round(after) + '%' }];
   }
+  if (CHAT_PUNCH.test(text)) {
+    const drums = TRACKS.find((t) => t.id === 'drums');
+    const bass = TRACKS.find((t) => t.id === 'bass');
+    return [
+      chatVolumeActionDb(drums, tracksState.drums.volume, 2.5),
+      chatVolumeActionDb(bass, tracksState.bass.volume, 1.5),
+      chatMasterKnobAction('comp', masterKnobs.comp, MASTER_KNOB_STEP),
+    ];
+  }
+  if (CHAT_SPACE.test(text)) {
+    const actions = [chatMasterKnobAction('width', masterKnobs.width, MASTER_KNOB_STEP)];
+    const bump = chatLoudnessAction(loudnessTarget);
+    if (bump.after !== bump.before) actions.push(bump);
+    return actions;
+  }
 
-  const mentions = findChatMentions(text);
+  // --- Mention-scoped intents: segmented by where each track/master name
+  // appears in the sentence (see findChatMentions). If nothing is named but
+  // the phrase is a clarity/warmth complaint, fall back to whichever channel
+  // is currently selected in the Inspector — that's what "선택 채널" means. ---
+  let mentions = findChatMentions(text);
+  if (mentions.length === 0 && selectedTrackId && (CHAT_CLARITY_FIX.test(text) || CHAT_DARKEN.test(text) || CHAT_WARM.test(text))) {
+    mentions = [{ id: selectedTrackId, index: 0 }];
+  }
   const actions = [];
   mentions.forEach((m, i) => {
     const scopeText = text.slice(m.index, i + 1 < mentions.length ? mentions[i + 1].index : text.length);
@@ -1031,8 +1110,16 @@ function parseChatIntent(text, tracksState, masterKnobs, masterVolume) {
     let consumedVolume = false;
     if (CHAT_BASS_UP.test(scopeText)) { actions.push(chatEqAction(trackDef, 'eqLow', st.knobs.eqLow, EQ_STEP)); consumedVolume = true; }
     else if (CHAT_BASS_DOWN.test(scopeText)) { actions.push(chatEqAction(trackDef, 'eqLow', st.knobs.eqLow, -EQ_STEP)); consumedVolume = true; }
-    if (CHAT_BRIGHT_UP.test(scopeText)) actions.push(chatEqAction(trackDef, 'eqHigh', st.knobs.eqHigh, EQ_STEP));
-    else if (CHAT_BRIGHT_DOWN.test(scopeText)) actions.push(chatEqAction(trackDef, 'eqHigh', st.knobs.eqHigh, -EQ_STEP));
+    if (CHAT_CLARITY_FIX.test(scopeText)) {
+      actions.push(chatEqActionDb(trackDef, 'eqHigh', st.knobs.eqHigh, 2.5));
+      actions.push(chatEqActionDb(trackDef, 'eqLow', st.knobs.eqLow, -1.5));
+    } else if (CHAT_DARKEN.test(scopeText)) {
+      actions.push(chatEqActionDb(trackDef, 'eqHigh', st.knobs.eqHigh, -2.5));
+    } else if (CHAT_WARM.test(scopeText)) {
+      actions.push(chatEqActionDb(trackDef, 'eqMid', st.knobs.eqMid, 2));
+      actions.push(chatEqActionDb(trackDef, 'eqLow', st.knobs.eqLow, 1));
+      actions.push(chatEqActionDb(trackDef, 'eqHigh', st.knobs.eqHigh, -1.5));
+    }
     if (CHAT_PAN_LEFT.test(scopeText)) actions.push(chatPanAction(trackDef, st.pan, -PAN_STEP));
     else if (CHAT_PAN_RIGHT.test(scopeText)) actions.push(chatPanAction(trackDef, st.pan, PAN_STEP));
     if (!consumedVolume) {
@@ -1999,6 +2086,8 @@ const INITIAL_MESSAGES = [
 ];
 const CHAT_FALLBACK = '무슨 뜻인지 정확히 파악하지 못했어요. "보컬 좀 키워줘", "베이스 줄이고 드럼 키워줘", "보컬 AI 느낌 줄여줘"처럼 말해보시면 제가 바로 믹서를 조정해드려요.';
 
+const QUICK_CHIPS = ['보컬 선명하게', 'AI 쇳소리 제거', '펀치감 추가', '먹먹함 해결'];
+
 function ChatPanel({ messages, onSend, isTyping, onUndo }) {
   const [input, setInput] = useState('');
   const scrollRef = useRef(null);
@@ -2046,6 +2135,13 @@ function ChatPanel({ messages, onSend, isTyping, onUndo }) {
             </div>
           </div>
         )}
+      </div>
+      <div className="chat-quick-chips">
+        {QUICK_CHIPS.map((chip) => (
+          <button type="button" key={chip} className="quick-chip" onClick={() => onSend(chip)}>
+            {chip}
+          </button>
+        ))}
       </div>
       <div className="chat-input-row">
         <input
@@ -2441,6 +2537,8 @@ function App() {
       updateMasterKnob(a.param, a.after);
     } else if (a.kind === 'masterVolume') {
       setMasterVolume(a.after);
+    } else if (a.kind === 'loudnessPreset') {
+      setLoudnessTarget(a.after);
     }
   };
   const undoChatAction = (a) => {
@@ -2455,6 +2553,8 @@ function App() {
       updateMasterKnob(a.param, a.before);
     } else if (a.kind === 'masterVolume') {
       setMasterVolume(a.before);
+    } else if (a.kind === 'loudnessPreset') {
+      setLoudnessTarget(a.before);
     }
   };
   const handleUndoMessage = (messageId) => {
@@ -2470,7 +2570,7 @@ function App() {
     setMessages((prev) => [...prev, { id: prev.length + 1, role: 'user', text, time }]);
     setIsTyping(true);
     setTimeout(() => {
-      const actions = parseChatIntent(text, tracksState, masterKnobs, masterVolume);
+      const actions = parseChatIntent(text, tracksState, masterKnobs, masterVolume, selectedTrackId, loudnessTarget);
       if (actions.length > 0) {
         actions.forEach(applyChatAction);
         const summary = actions.length === 1 ? '네, 바로 적용했어요.' : actions.length + '가지 변경을 바로 적용했어요.';
