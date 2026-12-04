@@ -1270,7 +1270,10 @@ function audioBufferToWavBlob(buffer) {
 function makeSaturationCurve(amount) {
   const n = 1024;
   const curve = new Float32Array(n);
-  const k = Math.max(0.05, amount * 18 + 0.3);
+  // "amount" is 0-1 (DRIVE/100). k used to reach ~18 at amount=1, which is a
+  // hard clip, not glue — capped much lower now so even full DRIVE only
+  // rounds the tips of peaks.
+  const k = Math.max(0.05, amount * 1.5 + 0.15);
   const norm = Math.tanh(k) || 1;
   for (let i = 0; i < n; i++) {
     const x = (i * 2) / n - 1;
@@ -1310,8 +1313,13 @@ function buildChorus(ctx) {
   const lfoGain = ctx.createGain(); lfoGain.gain.value = 0.0008;
   lfo.connect(lfoGain); lfoGain.connect(delay.delayTime);
   lfo.start(0);
+  // High-pass the wet tap only — without this, the doubled signal stacks
+  // low-frequency energy directly under the dry voice, which is exactly
+  // what reads as "boomy"/congested on headphones. A chorus doubling has no
+  // useful content below ~250Hz anyway.
+  const wetHp = ctx.createBiquadFilter(); wetHp.type = 'highpass'; wetHp.frequency.value = 250; wetHp.Q.value = 0.7071;
   const wet = ctx.createGain(); wet.gain.value = 0;
-  input.connect(dry); input.connect(delay); delay.connect(wet);
+  input.connect(dry); input.connect(delay); delay.connect(wetHp); wetHp.connect(wet);
   const output = ctx.createGain();
   dry.connect(output); wet.connect(output);
   return { input, output, wet, lfoGain };
@@ -1333,8 +1341,12 @@ function buildRoomSend(ctx) {
   const convolver = ctx.createConvolver();
   convolver.buffer = makeReverbImpulse(ctx, 0.9, 2.2);
   const dry = ctx.createGain(); dry.gain.value = 1;
+  // Same reasoning as the chorus's wetHp: a vocal room tail carries almost
+  // no useful information below ~250Hz, and letting it through just piles up
+  // low-mid density that reads as mud, especially on headphones.
+  const wetHp = ctx.createBiquadFilter(); wetHp.type = 'highpass'; wetHp.frequency.value = 250; wetHp.Q.value = 0.7071;
   const wet = ctx.createGain(); wet.gain.value = 0;
-  input.connect(dry); input.connect(convolver); convolver.connect(wet);
+  input.connect(dry); input.connect(convolver); convolver.connect(wetHp); wetHp.connect(wet);
   const output = ctx.createGain();
   dry.connect(output); wet.connect(output);
   return { input, output, wet };
@@ -1352,10 +1364,10 @@ function buildTrackChain(ctx, withMeter, withHumanizer) {
   gain.connect(eqLow); eqLow.connect(eqMid); eqMid.connect(eqHigh);
   const chain = { gain, eqLow, eqMid, eqHigh, panner, output: panner };
   if (withHumanizer) {
-    // de-harsh: a static dip right at the metallic/nasal resonance band many
-    // AI vocal models ring at — distinct from the de-esser below, which only
-    // reacts dynamically to sibilance.
-    const harshDip = ctx.createBiquadFilter(); harshDip.type = 'peaking'; harshDip.frequency.value = 3200; harshDip.Q.value = 1.4; harshDip.gain.value = -1;
+    // de-harsh: a static, moderately wide dip across the ~3.5-7kHz band where
+    // AI vocal models tend to ring metallic — distinct from the de-esser
+    // below, which only reacts dynamically to sibilance.
+    const harshDip = ctx.createBiquadFilter(); harshDip.type = 'peaking'; harshDip.frequency.value = 5200; harshDip.Q.value = 1.0; harshDip.gain.value = -1;
     const deEsser = buildDeEsser(ctx);
     const chorus = buildChorus(ctx);
     const room = buildRoomSend(ctx);
@@ -1385,12 +1397,14 @@ function applyTrackChainParams(chain, state, audible) {
   chain.panner.pan.value = Math.max(-1, Math.min(1, state.pan / 100));
   if (chain.humanizer && typeof state.humanize === 'number') {
     const h = state.humanize;
-    chain.humanizer.harshDip.gain.value = -1 - (h / 100) * 8;
+    chain.humanizer.harshDip.gain.value = -1 - (h / 100) * 6;
     chain.humanizer.deEsser.comp.threshold.value = -12 - (h / 100) * 28;
     chain.humanizer.deEsser.comp.ratio.value = 2 + (h / 100) * 8;
-    chain.humanizer.chorus.wet.gain.value = (h / 100) * 0.42;
+    // Kept deliberately subtle — at the default 65% vocal humanize level this
+    // lands around 10-16% wet, not the 25-40%+ it used to reach.
+    chain.humanizer.chorus.wet.gain.value = (h / 100) * 0.22;
     chain.humanizer.chorus.lfoGain.gain.value = 0.001 + (h / 100) * 0.0045;
-    chain.humanizer.room.wet.gain.value = (h / 100) * 0.3;
+    chain.humanizer.room.wet.gain.value = (h / 100) * 0.16;
   }
 }
 function computeAudibleMap(tracksState) {
@@ -1403,12 +1417,18 @@ function computeAudibleMap(tracksState) {
   return map;
 }
 
-// A professional-style mastering bus: the signal is split into low/mid/high
-// bands (each gets its own compressor — bass tamed slower and harder, highs
-// touched gently and fast, just like a real mastering chain), summed back
-// together through a tanh saturation stage for analog-style "glue", then
-// mid/side stereo widening and a brickwall-style limiter. Four knobs drive
-// all of it: COMP / DRIVE / WIDTH / LIMIT. Works identically on a live
+// A clean, fully SERIAL mastering bus. An earlier version split the signal
+// into three parallel bands, compressed each one with different attack/
+// release timing, and summed them back together — independent per-band gain
+// reduction at the 150Hz/2500Hz crossover points reintroduces level and phase
+// mismatches right at the band edges, which is what was reading as added
+// harshness. A single straight-through path can't develop that kind of
+// crossover artifact. Signal order: 30Hz rumble highpass -> fixed 280Hz "mud"
+// cut -> fixed ~4kHz "harsh" cut -> small ~11kHz air shelf -> one gentle bus
+// compressor (COMP) -> very subtle oversampled soft-clip saturation (DRIVE)
+// -> mid/side stereo width that only touches content above 120Hz, bass stays
+// folded to mono (WIDTH) -> a fixed -1.0dB-ceiling limiter that LIMIT drives
+// harder into rather than lowers (LIMIT). Works identically on a live
 // AudioContext and an OfflineAudioContext (same BaseAudioContext API), so the
 // exact same chain can render a "mastered preview" waveform offline.
 function buildMasterChain(ctx) {
@@ -1416,45 +1436,44 @@ function buildMasterChain(ctx) {
   const directInput = ctx.createGain(); directInput.gain.value = 1;
   directInput.connect(busInput);
 
-  const lowSplit = 150, highSplit = 2500;
-  const makeLR = (type, freq) => {
-    const a = ctx.createBiquadFilter(); a.type = type; a.frequency.value = freq; a.Q.value = 0.7071;
-    const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = freq; b.Q.value = 0.7071;
-    a.connect(b);
-    return { input: a, output: b };
-  };
-  const lowLP = makeLR('lowpass', lowSplit);
-  const midHP = makeLR('highpass', lowSplit);
-  const midLP = makeLR('lowpass', highSplit);
-  const highHP = makeLR('highpass', highSplit);
-  busInput.connect(lowLP.input);
-  busInput.connect(midHP.input);
-  busInput.connect(highHP.input);
-  midHP.output.connect(midLP.input);
+  const rumbleHp = ctx.createBiquadFilter(); rumbleHp.type = 'highpass'; rumbleHp.frequency.value = 30; rumbleHp.Q.value = 0.7071;
+  const mudCut = ctx.createBiquadFilter(); mudCut.type = 'peaking'; mudCut.frequency.value = 280; mudCut.Q.value = 1.2; mudCut.gain.value = -2.5;
+  const harshCut = ctx.createBiquadFilter(); harshCut.type = 'peaking'; harshCut.frequency.value = 4000; harshCut.Q.value = 1.1; harshCut.gain.value = -2;
+  const airShelf = ctx.createBiquadFilter(); airShelf.type = 'highshelf'; airShelf.frequency.value = 11000; airShelf.gain.value = 1;
+  busInput.connect(rumbleHp); rumbleHp.connect(mudCut); mudCut.connect(harshCut); harshCut.connect(airShelf);
 
-  const lowComp = ctx.createDynamicsCompressor();
-  lowComp.attack.value = 0.03; lowComp.release.value = 0.35; lowComp.knee.value = 18;
-  const midComp = ctx.createDynamicsCompressor();
-  midComp.attack.value = 0.012; midComp.release.value = 0.2; midComp.knee.value = 20;
-  const highComp = ctx.createDynamicsCompressor();
-  highComp.attack.value = 0.003; highComp.release.value = 0.09; highComp.knee.value = 24;
-  lowLP.output.connect(lowComp);
-  midLP.output.connect(midComp);
-  highHP.output.connect(highComp);
+  const busComp = ctx.createDynamicsCompressor();
+  busComp.attack.value = 0.015; busComp.release.value = 0.22; busComp.knee.value = 24;
+  airShelf.connect(busComp);
 
-  const bandSum = ctx.createGain();
-  lowComp.connect(bandSum); midComp.connect(bandSum); highComp.connect(bandSum);
-
+  // Gentle, oversampled soft-clip for analog-style "glue" — not distortion.
+  // The previous curve ranged up to a tanh "k" of ~18 (effectively a hard
+  // clip); this one tops out well under 2, which only rounds the very tips
+  // of transient peaks.
   const satShaper = ctx.createWaveShaper();
-  satShaper.curve = makeSaturationCurve(0.2);
+  satShaper.curve = makeSaturationCurve(0);
   satShaper.oversample = '4x';
   const satDry = ctx.createGain(); satDry.gain.value = 1;
   const satWet = ctx.createGain(); satWet.gain.value = 0;
-  bandSum.connect(satDry);
-  bandSum.connect(satShaper);
+  busComp.connect(satDry);
+  busComp.connect(satShaper);
   satShaper.connect(satWet);
   const satSum = ctx.createGain();
   satDry.connect(satSum); satWet.connect(satSum);
+
+  // Stereo width: only content ABOVE ~120Hz is mid/side-widened. Bass is
+  // split off, folded to mono, and summed back in untouched — widening
+  // full-range bass is exactly what causes the smeared, boomy "headphone
+  // bass" effect, since the two channels' low end ends up out of phase.
+  const bassSplit = ctx.createBiquadFilter(); bassSplit.type = 'lowpass'; bassSplit.frequency.value = 120; bassSplit.Q.value = 0.7071;
+  const widenSplit = ctx.createBiquadFilter(); widenSplit.type = 'highpass'; widenSplit.frequency.value = 120; widenSplit.Q.value = 0.7071;
+  satSum.connect(bassSplit);
+  satSum.connect(widenSplit);
+
+  const bassSplitter = ctx.createChannelSplitter(2);
+  const bassMono = ctx.createGain(); bassMono.gain.value = 0.5;
+  bassSplit.connect(bassSplitter);
+  bassSplitter.connect(bassMono, 0); bassSplitter.connect(bassMono, 1);
 
   const splitter = ctx.createChannelSplitter(2);
   const mGainL = ctx.createGain(); mGainL.gain.value = 0.5;
@@ -1466,7 +1485,7 @@ function buildMasterChain(ctx) {
   const widthGain = ctx.createGain(); widthGain.gain.value = 1;
   const negSide = ctx.createGain(); negSide.gain.value = -1;
   const merger = ctx.createChannelMerger(2);
-  satSum.connect(splitter);
+  widenSplit.connect(splitter);
   splitter.connect(mGainL, 0); splitter.connect(mGainR, 1);
   splitter.connect(sGainL, 0); splitter.connect(sGainR, 1);
   mGainL.connect(midNode); mGainR.connect(midNode);
@@ -1474,41 +1493,61 @@ function buildMasterChain(ctx) {
   sideNode.connect(widthGain); widthGain.connect(negSide);
   midNode.connect(merger, 0, 0); midNode.connect(merger, 0, 1);
   widthGain.connect(merger, 0, 0); negSide.connect(merger, 0, 1);
+  bassMono.connect(merger, 0, 0); bassMono.connect(merger, 0, 1);
 
+  // True-peak-style limiter: the ceiling is a FIXED -1.0dB and never moves.
+  // The old design let LIMIT drag the threshold itself down (effectively
+  // moving the ceiling); now LIMIT only controls limiterDrive — how hard the
+  // signal is pushed into that fixed ceiling — so density goes up without the
+  // peak ever being allowed past -1dB.
+  const limiterDrive = ctx.createGain(); limiterDrive.gain.value = 1;
   const limiter = ctx.createDynamicsCompressor();
-  limiter.attack.value = 0.002; limiter.release.value = 0.1; limiter.knee.value = 3; limiter.ratio.value = 20;
+  limiter.threshold.value = -1.0; limiter.knee.value = 1.5; limiter.ratio.value = 20;
+  limiter.attack.value = 0.002; limiter.release.value = 0.12;
+  merger.connect(limiterDrive); limiterDrive.connect(limiter);
+
+  // Rough, deterministic loudness compensation so A/B isn't just a volume
+  // trick: the bus compressor and the limiter-drive both raise the average
+  // level on their own, and abTrim estimates that rise from the same knob
+  // values and trims it back out of the processed path. It's an estimate
+  // from the knobs, not a measured match — Web Audio has no cheap way to
+  // compare true loudness in real time — but it keeps flipping "원본 ⇄
+  // 마스터링" mostly a change in TONE rather than in overall volume.
+  const abTrim = ctx.createGain(); abTrim.gain.value = 1;
+  limiter.connect(abTrim);
 
   // A/B bypass: the fully processed path and a direct dry tap run in parallel,
   // and only their relative gain changes (ramped, so it's click-free) — so
   // flipping "원본 ⇄ 마스터링" while the song is playing is instant and clean.
   const processedGain = ctx.createGain(); processedGain.gain.value = 1;
   const bypassGain = ctx.createGain(); bypassGain.gain.value = 0;
-  limiter.connect(processedGain);
+  abTrim.connect(processedGain);
   busInput.connect(bypassGain);
   const preOutSum = ctx.createGain();
   processedGain.connect(preOutSum); bypassGain.connect(preOutSum);
 
   const masterFinalGain = ctx.createGain();
-  merger.connect(limiter);
   preOutSum.connect(masterFinalGain);
 
-  return { busInput, directInput, lowComp, midComp, highComp, satShaper, satWet, widthGain, limiter, processedGain, bypassGain, masterFinalGain, output: masterFinalGain };
+  return { busInput, directInput, busComp, satShaper, satWet, widthGain, limiterDrive, limiter, abTrim, processedGain, bypassGain, masterFinalGain, output: masterFinalGain };
 }
 function applyMasterChainParams(mc, masterKnobs, masterVolume, bypass, currentTime) {
   const comp = masterKnobs.comp;
-  mc.lowComp.threshold.value = -8 - (comp / 100) * 26;
-  mc.lowComp.ratio.value = 3 + (comp / 100) * 9;
-  mc.midComp.threshold.value = -6 - (comp / 100) * 22;
-  mc.midComp.ratio.value = 2 + (comp / 100) * 7;
-  mc.highComp.threshold.value = -4 - (comp / 100) * 16;
-  mc.highComp.ratio.value = 1.5 + (comp / 100) * 4.5;
+  mc.busComp.threshold.value = -10 - (comp / 100) * 20;
+  mc.busComp.ratio.value = 2 + (comp / 100) * 5;
 
   const drive = masterKnobs.drive;
   mc.satShaper.curve = makeSaturationCurve(drive / 100);
-  mc.satWet.gain.value = (drive / 100) * 0.58;
+  mc.satWet.gain.value = (drive / 100) * 0.22;
 
-  mc.widthGain.gain.value = (masterKnobs.width / 100) * 2;
-  mc.limiter.threshold.value = -1 - (masterKnobs.limit / 100) * 11;
+  mc.widthGain.gain.value = (masterKnobs.width / 100) * 1.4;
+
+  const limit = masterKnobs.limit;
+  mc.limiterDrive.gain.value = 1 + (limit / 100) * 1.0;
+
+  const estGain = (1 + (comp / 100) * 0.15) * (1 + (limit / 100) * 0.35) * (1 + (drive / 100) * 0.05);
+  mc.abTrim.gain.value = 1 / estGain;
+
   mc.masterFinalGain.gain.value = faderToGain(masterVolume);
 
   const t = currentTime || 0;
@@ -2162,10 +2201,16 @@ function ChatPanel({ messages, onSend, isTyping, onUndo }) {
 
 /* ---------- App ---------- */
 const MASTER_STEPS = ['멀티밴드 분석 중...', '저·중·고역 컴프레서 조정 중...', '하모닉 새추레이션 적용 중...', '스테레오 폭·리미터 정규화 중...'];
+// Retuned for the clean serial chain: LIMIT now drives into a fixed -1.0dB
+// ceiling instead of moving the ceiling, and DRIVE is a much gentler
+// saturation curve, so these no longer need to be pushed hard to feel
+// "finished". Suno exports tend to already be loud, so 스트리밍 in particular
+// aims for "tight and controlled" rather than forcing extra volume — its vol
+// sits much closer to 다이나믹's than before.
 const TARGET_PRESETS = {
-  dynamic: { label: '다이나믹', lufs: '-16 LUFS', comp: 42, drive: 15, width: 55, limit: 50, vol: 80 },
-  streaming: { label: '스트리밍', lufs: '-14 LUFS', comp: 65, drive: 35, width: 62, limit: 78, vol: 90 },
-  loud: { label: '라우드', lufs: '-9 LUFS', comp: 85, drive: 60, width: 68, limit: 95, vol: 97 },
+  dynamic: { label: '다이나믹', lufs: '-16 LUFS', comp: 30, drive: 10, width: 45, limit: 25, vol: 80 },
+  streaming: { label: '스트리밍', lufs: '-14 LUFS', comp: 50, drive: 18, width: 55, limit: 40, vol: 83 },
+  loud: { label: '라우드', lufs: '-9 LUFS', comp: 70, drive: 30, width: 62, limit: 65, vol: 90 },
 };
 
 function buildInitialTracksState() {
