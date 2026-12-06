@@ -84,7 +84,7 @@ a { color: inherit; }
   gap: 8px;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 16px;
+  font-size: 19px;
   color: var(--text);
   text-decoration: none;
   flex: 0 0 auto;
@@ -98,7 +98,7 @@ a { color: inherit; }
   flex: 1;
 }
 .site-nav-links a {
-  font-size: 13.5px;
+  font-size: 16px;
   color: var(--text-dim);
   text-decoration: none;
   padding: 8px 12px;
@@ -110,7 +110,7 @@ a { color: inherit; }
 .site-nav-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 .nav-btn {
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: 15.5px;
   font-weight: 600;
   padding: 8px 14px;
   border-radius: 9px;
@@ -149,7 +149,7 @@ a { color: inherit; }
   background: var(--bg-raised);
   border: 1px solid var(--border-strong);
   color: var(--text);
-  font-size: 13px;
+  font-size: 15.5px;
   padding: 10px 16px;
   border-radius: 10px;
   box-shadow: 0 10px 30px -10px rgba(0,0,0,0.6);
