@@ -282,6 +282,21 @@
   .inspector-pan { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .inspector-pan-label { font-family: var(--font-mono); font-size: 9px; color: var(--text-faint); letter-spacing: 0.05em; text-align: center; }
   .inspector-hint-sm { font-size: 9px; color: var(--text-faint); text-align: center; line-height: 1.45; }
+  .inspector-section-label {
+    width: 100%; font-family: var(--font-mono); font-size: 9px; color: var(--text-faint);
+    letter-spacing: 0.08em; text-transform: uppercase; text-align: center;
+    padding-top: 12px; margin-top: -4px; border-top: 1px solid var(--border);
+  }
+  .inspector-section-label-first { padding-top: 0; margin-top: 0; border-top: none; }
+  .inspector-fx-box {
+    width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    padding: 10px 6px; border-radius: 10px; background: var(--bg-strip); border: 1px solid var(--border);
+  }
+  .inspector-humanize-box {
+    width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 10px 8px; border-radius: 10px;
+    background: rgba(140,123,255,0.08); border: 1px solid rgba(140,123,255,0.25);
+  }
 
   .channels-row {
     display: flex;
@@ -538,6 +553,7 @@
     font-family: var(--font-mono); font-size: 9px; padding: 4px 0; cursor: pointer;
   }
   .ab-toggle button.active { background: var(--accent); color: #05120f; }
+  .ab-toggle-caption { font-size: 8.5px; color: var(--text-faint); text-align: center; line-height: 1.45; margin-top: 2px; }
 
   .mixer-foot { font-size: 11px; color: var(--text-faint); display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
 
@@ -1290,11 +1306,11 @@ function buildDeEsser(ctx) {
   lowSplit.connect(output); comp.connect(output);
   return { input, output, comp };
 }
-function buildChorus(ctx) {
+function buildChorus(ctx, delayTimeSec, lfoRate) {
   const input = ctx.createGain();
   const dry = ctx.createGain(); dry.gain.value = 1;
-  const delay = ctx.createDelay(0.05); delay.delayTime.value = 0.018;
-  const lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.8;
+  const delay = ctx.createDelay(0.05); delay.delayTime.value = delayTimeSec != null ? delayTimeSec : 0.018;
+  const lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = lfoRate != null ? lfoRate : 0.8;
   const lfoGain = ctx.createGain(); lfoGain.gain.value = 0.0008;
   lfo.connect(lfoGain); lfoGain.connect(delay.delayTime);
   lfo.start(0);
@@ -1336,10 +1352,56 @@ function buildRoomSend(ctx) {
   dry.connect(output); wet.connect(output);
   return { input, output, wet };
 }
-// One track's signal path: fader → 3-band EQ → [AI-vocal humanizer, vocal
-// channels only] → pan → (meter). Shared by the live graph and the offline
-// "mastered preview" renderer, so both hear the exact same thing the knobs
-// describe.
+
+// Generic per-channel send effects (REVERB / DELAY), available on every
+// track — independent of the vocal-only AI humanizer above. A different,
+// slightly longer impulse than the humanizer's own room send, since this one
+// is meant as a general-purpose "space" effect for any instrument, not
+// specifically tuned for a vocal.
+function buildReverbSend(ctx) {
+  const input = ctx.createGain();
+  const convolver = ctx.createConvolver();
+  convolver.buffer = makeReverbImpulse(ctx, 1.6, 2.6);
+  const dry = ctx.createGain(); dry.gain.value = 1;
+  const wetHp = ctx.createBiquadFilter(); wetHp.type = 'highpass'; wetHp.frequency.value = 200; wetHp.Q.value = 0.7071;
+  const wet = ctx.createGain(); wet.gain.value = 0;
+  input.connect(dry); input.connect(convolver); convolver.connect(wetHp); wetHp.connect(wet);
+  const output = ctx.createGain();
+  dry.connect(output); wet.connect(output);
+  return { input, output, wet };
+}
+function buildDelaySend(ctx) {
+  const input = ctx.createGain();
+  const delay = ctx.createDelay(1.0); delay.delayTime.value = 0.28;
+  const feedback = ctx.createGain(); feedback.gain.value = 0.3;
+  delay.connect(feedback); feedback.connect(delay);
+  const wetHp = ctx.createBiquadFilter(); wetHp.type = 'highpass'; wetHp.frequency.value = 200; wetHp.Q.value = 0.7071;
+  const dry = ctx.createGain(); dry.gain.value = 1;
+  const wet = ctx.createGain(); wet.gain.value = 0;
+  input.connect(dry); input.connect(delay); delay.connect(wetHp); wetHp.connect(wet);
+  const output = ctx.createGain();
+  dry.connect(output); wet.connect(output);
+  return { input, output, wet };
+}
+// A very fast, gentle compressor that only rounds off the ultra-precise
+// note-onset transients AI vocal models tend to produce — part of the
+// humanizer's "upper range" (above 65% HUMANIZE) extra treatment.
+function buildTransientSoften(ctx) {
+  const input = ctx.createGain();
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -18; comp.ratio.value = 1.6; comp.attack.value = 0.001; comp.release.value = 0.05; comp.knee.value = 10;
+  const dry = ctx.createGain(); dry.gain.value = 1;
+  const wet = ctx.createGain(); wet.gain.value = 0;
+  input.connect(dry); input.connect(comp); comp.connect(wet);
+  const output = ctx.createGain();
+  dry.connect(output); wet.connect(output);
+  return { input, output, wet };
+}
+
+// One track's signal path: fader → 3-band EQ → generic REVERB/DELAY sends →
+// [AI-vocal humanizer, vocal channels only] → pan → (meter). Shared by the
+// live graph and the offline "mastered preview" renderer, so both hear the
+// exact same thing the knobs describe.
 function buildTrackChain(ctx, withMeter, withHumanizer) {
   const gain = ctx.createGain();
   const eqLow = ctx.createBiquadFilter(); eqLow.type = 'lowshelf'; eqLow.frequency.value = 250;
@@ -1348,22 +1410,38 @@ function buildTrackChain(ctx, withMeter, withHumanizer) {
   const panner = ctx.createStereoPanner();
   gain.connect(eqLow); eqLow.connect(eqMid); eqMid.connect(eqHigh);
   const chain = { gain, eqLow, eqMid, eqHigh, panner, output: panner };
+
+  // Generic per-channel send effects (REVERB/DELAY) — available on every
+  // track, independent of the vocal-only AI humanizer below.
+  const reverbSend = buildReverbSend(ctx);
+  const delaySend = buildDelaySend(ctx);
+  eqHigh.connect(reverbSend.input);
+  reverbSend.output.connect(delaySend.input);
+  chain.fx = { reverb: reverbSend, delay: delaySend };
+
   if (withHumanizer) {
     // de-harsh: a static, moderately wide dip across the ~3.5-7kHz band where
     // AI vocal models tend to ring metallic — distinct from the de-esser
     // below, which only reacts dynamically to sibilance.
     const harshDip = ctx.createBiquadFilter(); harshDip.type = 'peaking'; harshDip.frequency.value = 5200; harshDip.Q.value = 1.0; harshDip.gain.value = -1;
+    const transientSoften = buildTransientSoften(ctx);
     const deEsser = buildDeEsser(ctx);
     const chorus = buildChorus(ctx);
+    // A second, differently-detuned chorus voice — only faded in above 65%
+    // HUMANIZE (see applyTrackChainParams) for a fuller, multi-voice "two
+    // singers" ensemble effect that the single chorus voice alone can't give.
+    const chorus2 = buildChorus(ctx, 0.027, 1.3);
     const room = buildRoomSend(ctx);
-    eqHigh.connect(harshDip);
-    harshDip.connect(deEsser.input);
+    delaySend.output.connect(harshDip);
+    harshDip.connect(transientSoften.input);
+    transientSoften.output.connect(deEsser.input);
     deEsser.output.connect(chorus.input);
-    chorus.output.connect(room.input);
+    chorus.output.connect(chorus2.input);
+    chorus2.output.connect(room.input);
     room.output.connect(panner);
-    chain.humanizer = { harshDip, deEsser, chorus, room };
+    chain.humanizer = { harshDip, transientSoften, deEsser, chorus, chorus2, room };
   } else {
-    eqHigh.connect(panner);
+    delaySend.output.connect(panner);
   }
   if (withMeter) {
     const analyser = ctx.createAnalyser(); analyser.fftSize = 512;
@@ -1380,16 +1458,26 @@ function applyTrackChainParams(chain, state, audible) {
   chain.eqMid.gain.value = (state.knobs.eqMid - 50) / 50 * 15;
   chain.eqHigh.gain.value = (state.knobs.eqHigh - 50) / 50 * 15;
   chain.panner.pan.value = Math.max(-1, Math.min(1, state.pan / 100));
+  if (chain.fx) {
+    chain.fx.reverb.wet.gain.value = ((state.reverb || 0) / 100) * 0.35;
+    chain.fx.delay.wet.gain.value = ((state.delay || 0) / 100) * 0.3;
+  }
   if (chain.humanizer && typeof state.humanize === 'number') {
     const h = state.humanize;
-    chain.humanizer.harshDip.gain.value = -1 - (h / 100) * 6;
+    // 0-65%: the original, already-tuned treatment, unchanged. 65-100%: an
+    // additional, deeper pass unlocked only in this upper range (harsher dip,
+    // a transient softener, and a second detuned chorus voice), so the
+    // existing 65% default keeps sounding exactly as it did before.
+    const extra = clamp((h - 65) / 35, 0, 1);
+    chain.humanizer.harshDip.gain.value = -1 - (h / 100) * 6 - extra * 3;
     chain.humanizer.deEsser.comp.threshold.value = -12 - (h / 100) * 28;
     chain.humanizer.deEsser.comp.ratio.value = 2 + (h / 100) * 8;
-    // Kept deliberately subtle — at the default 65% vocal humanize level this
-    // lands around 10-16% wet, not the 25-40%+ it used to reach.
     chain.humanizer.chorus.wet.gain.value = (h / 100) * 0.22;
     chain.humanizer.chorus.lfoGain.gain.value = 0.001 + (h / 100) * 0.0045;
     chain.humanizer.room.wet.gain.value = (h / 100) * 0.16;
+    chain.humanizer.chorus2.wet.gain.value = extra * 0.17;
+    chain.humanizer.chorus2.lfoGain.gain.value = 0.0012 + extra * 0.004;
+    chain.humanizer.transientSoften.wet.gain.value = extra * 0.45;
   }
 }
 function computeAudibleMap(tracksState) {
@@ -2048,9 +2136,10 @@ function ChannelStrip({ track, state, level, onVolume, onPan, onMute, onSolo, on
             <span>{'추정 LUFS ' + (lufs != null ? lufs.toFixed(1) : '—')}</span>
           </div>
           <div className="ab-toggle">
-            <button type="button" className={bypass ? '' : 'active'} onClick={(e) => { e.stopPropagation(); onBypassChange(false); }}>B 마스터링</button>
-            <button type="button" className={bypass ? 'active' : ''} onClick={(e) => { e.stopPropagation(); onBypassChange(true); }}>A 원본</button>
+            <button type="button" className={bypass ? '' : 'active'} onClick={(e) => { e.stopPropagation(); onBypassChange(false); }} title="지금 설정된 마스터링 체인(EQ·컴프레서·스테레오폭·리미터)을 통과한 소리">B 마스터링</button>
+            <button type="button" className={bypass ? 'active' : ''} onClick={(e) => { e.stopPropagation(); onBypassChange(true); }} title="마스터링 체인을 건너뛴, 믹스된 그대로의 원본 소리">A 원본</button>
           </div>
+          <div className="ab-toggle-caption">위 COMP·DRIVE·WIDTH·LIMIT는 지금 바로 들리는 실시간 조정이에요. 프리셋으로 한번에 맞추려면 오른쪽 "AI 자동 마스터링" 패널을 써보세요.</div>
         </>
       ) : (
         <div className="strip-buttons">
@@ -2063,7 +2152,7 @@ function ChannelStrip({ track, state, level, onVolume, onPan, onMute, onSolo, on
 }
 
 /* ---------- Inspector: selected-channel EQ + Pan (Cubase-style left zone) ---------- */
-function Inspector({ track, state, onKnob, onPan, onHumanize }) {
+function Inspector({ track, state, onKnob, onPan, onHumanize, onFx }) {
   if (!track) {
     return (
       <div className="inspector-panel inspector-empty">
@@ -2080,6 +2169,8 @@ function Inspector({ track, state, onKnob, onPan, onHumanize }) {
           <div className="inspector-name">{track.name}</div>
         </div>
       </div>
+
+      <span className="inspector-section-label inspector-section-label-first">채널 믹싱</span>
       <div className="inspector-eq">
         {EQ_KEYS.map((key, i) => (
           <div key={key} className="inspector-knob-row">
@@ -2091,12 +2182,26 @@ function Inspector({ track, state, onKnob, onPan, onHumanize }) {
         <span className="inspector-pan-label">PAN</span>
         <PanControl value={state.pan} onChange={onPan} size="lg" />
       </div>
-      {track.vocalFocus && (
-        <div className="inspector-pan">
-          <span className="inspector-pan-label">AI 보컬 보정 (HUMANIZE)</span>
-          <IntensitySlider value={state.humanize} onChange={onHumanize} size="lg" />
-          <span className="inspector-hint-sm">디에서 + 메탈릭 공명 감쇠 + 코러스 더블링 + 룸 앰비언스로 로봇 같은 느낌을 줄여요</span>
+
+      <span className="inspector-section-label">이펙트 센드</span>
+      <div className="inspector-fx-box">
+        <div className="inspector-knob-row">
+          <Knob value={state.reverb} onChange={(v) => onFx('reverb', v)} label="REVERB" color={track.color} size={44} />
         </div>
+        <div className="inspector-knob-row">
+          <Knob value={state.delay} onChange={(v) => onFx('delay', v)} label="DELAY" color={track.color} size={44} />
+        </div>
+      </div>
+
+      {track.vocalFocus && (
+        <>
+          <span className="inspector-section-label">AI 보컬 보정</span>
+          <div className="inspector-humanize-box">
+            <span className="inspector-pan-label">HUMANIZE</span>
+            <IntensitySlider value={state.humanize} onChange={onHumanize} size="lg" />
+            <span className="inspector-hint-sm">65% 이하: 디에서 + 메탈릭 공명 감쇠 + 코러스 더블링 + 룸 앰비언스. 65% 초과: 트랜지언트 소프트닝 + 2차 더블링 보이스까지 더해 더 강하게 로봇 느낌을 줄여요.</span>
+          </div>
+        </>
       )}
     </div>
   );
@@ -2209,6 +2314,7 @@ function buildInitialTracksState() {
       volume: t.defaultVolume, pan: t.defaultPan, mute: false, solo: false,
       knobs: { eqLow: 50, eqMid: 50, eqHigh: 50 },
       humanize: t.vocalFocus ? 65 : 0,
+      reverb: 0, delay: 0,
     };
   });
   return st;
@@ -2747,6 +2853,7 @@ function App() {
               onKnob={(key, v) => updateKnob(selectedTrackId, key, v)}
               onPan={(v) => updateTrack(selectedTrackId, { pan: v })}
               onHumanize={(v) => updateTrack(selectedTrackId, { humanize: v })}
+              onFx={(key, v) => updateTrack(selectedTrackId, { [key]: v })}
             />
             <div className="channels-row">
               {TRACKS.map((t) => (
@@ -2828,7 +2935,7 @@ function App() {
               <IconSpark width="15" height="15" className="text-[var(--accent)]" />
               <span className="master-card-title">AI 자동 마스터링</span>
             </div>
-            <p className="master-card-desc">입력 헤드룸 트림, 정밀 EQ, 버스 컴프레서, 스테레오 폭, 리미터로 이어지는 투명한(클리핑 방지) 마스터링 체인을 실시간으로 적용합니다.</p>
+            <p className="master-card-desc">입력 헤드룸 트림, 정밀 EQ, 버스 컴프레서, 스테레오 폭, 리미터로 이어지는 투명한(클리핑 방지) 마스터링 체인을 실시간으로 적용합니다. 프리셋을 누르면 왼쪽 마스터 채널의 COMP·DRIVE·WIDTH·LIMIT 노브가 그 값으로 이동해요 — 이후 미세조정은 그 노브를 직접 돌리면 돼요.</p>
             <div className="loudness-presets">
               {Object.keys(TARGET_PRESETS).map((key) => (
                 <button
