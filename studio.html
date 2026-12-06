@@ -1417,7 +1417,7 @@ function buildTransientSoften(ctx) {
 // [AI-vocal humanizer, vocal channels only] → pan → (meter). Shared by the
 // live graph and the offline "mastered preview" renderer, so both hear the
 // exact same thing the knobs describe.
-function buildTrackChain(ctx, withMeter, withHumanizer) {
+function buildTrackChain(ctx, withMeter, isVocal) {
   const gain = ctx.createGain();
   const eqLow = ctx.createBiquadFilter(); eqLow.type = 'lowshelf'; eqLow.frequency.value = 250;
   const eqMid = ctx.createBiquadFilter(); eqMid.type = 'peaking'; eqMid.frequency.value = 1000; eqMid.Q.value = 0.9;
@@ -1427,36 +1427,43 @@ function buildTrackChain(ctx, withMeter, withHumanizer) {
   const chain = { gain, eqLow, eqMid, eqHigh, panner, output: panner };
 
   // Generic per-channel send effects (REVERB/DELAY) — available on every
-  // track, independent of the vocal-only AI humanizer below.
+  // track, independent of the AI texture correction below.
   const reverbSend = buildReverbSend(ctx);
   const delaySend = buildDelaySend(ctx);
   eqHigh.connect(reverbSend.input);
   reverbSend.output.connect(delaySend.input);
   chain.fx = { reverb: reverbSend, delay: delaySend };
 
-  if (withHumanizer) {
-    // de-harsh: a static, moderately wide dip across the ~3.5-7kHz band where
-    // AI vocal models tend to ring metallic — distinct from the de-esser
-    // below, which only reacts dynamically to sibilance.
-    const harshDip = ctx.createBiquadFilter(); harshDip.type = 'peaking'; harshDip.frequency.value = 5200; harshDip.Q.value = 1.0; harshDip.gain.value = -1;
+  // Every track gets the core "AI texture" correction: a static dip at the
+  // harsh/metallic resonance band plus a touch of chorus doubling and room
+  // ambience — this is what HUMANIZE drives for instrument channels too, not
+  // just vocals. Vocal channels additionally get a de-esser (sibilance is
+  // vocal-specific) and, above 65% HUMANIZE, extra treatment (see
+  // applyTrackChainParams) that doesn't apply to instruments.
+  const harshDip = ctx.createBiquadFilter(); harshDip.type = 'peaking'; harshDip.frequency.value = 5200; harshDip.Q.value = 1.0; harshDip.gain.value = -1;
+  const chorus = buildChorus(ctx);
+  const room = buildRoomSend(ctx);
+  delaySend.output.connect(harshDip);
+  chain.humanizer = { harshDip, chorus, room };
+
+  if (isVocal) {
     const transientSoften = buildTransientSoften(ctx);
     const deEsser = buildDeEsser(ctx);
-    const chorus = buildChorus(ctx);
     // A second, differently-detuned chorus voice — only faded in above 65%
     // HUMANIZE (see applyTrackChainParams) for a fuller, multi-voice "two
     // singers" ensemble effect that the single chorus voice alone can't give.
     const chorus2 = buildChorus(ctx, 0.027, 1.3);
-    const room = buildRoomSend(ctx);
-    delaySend.output.connect(harshDip);
     harshDip.connect(transientSoften.input);
     transientSoften.output.connect(deEsser.input);
     deEsser.output.connect(chorus.input);
     chorus.output.connect(chorus2.input);
     chorus2.output.connect(room.input);
     room.output.connect(panner);
-    chain.humanizer = { harshDip, transientSoften, deEsser, chorus, chorus2, room };
+    Object.assign(chain.humanizer, { transientSoften, deEsser, chorus2 });
   } else {
-    delaySend.output.connect(panner);
+    harshDip.connect(chorus.input);
+    chorus.output.connect(room.input);
+    room.output.connect(panner);
   }
   if (withMeter) {
     const analyser = ctx.createAnalyser(); analyser.fftSize = 512;
@@ -1481,18 +1488,24 @@ function applyTrackChainParams(chain, state, audible) {
     const h = state.humanize;
     // 0-65%: the original, already-tuned treatment, unchanged. 65-100%: an
     // additional, deeper pass unlocked only in this upper range (harsher dip,
-    // a transient softener, and a second detuned chorus voice), so the
-    // existing 65% default keeps sounding exactly as it did before.
+    // a transient softener, and a second detuned chorus voice) — vocal-only,
+    // since de-essing/transient-softening an instrument doesn't make sense.
     const extra = clamp((h - 65) / 35, 0, 1);
-    chain.humanizer.harshDip.gain.value = -1 - (h / 100) * 6 - extra * 3;
-    chain.humanizer.deEsser.comp.threshold.value = -12 - (h / 100) * 28;
-    chain.humanizer.deEsser.comp.ratio.value = 2 + (h / 100) * 8;
+    chain.humanizer.harshDip.gain.value = -1 - (h / 100) * 6 - (chain.humanizer.deEsser ? extra * 3 : 0);
     chain.humanizer.chorus.wet.gain.value = (h / 100) * 0.22;
     chain.humanizer.chorus.lfoGain.gain.value = 0.001 + (h / 100) * 0.0045;
     chain.humanizer.room.wet.gain.value = (h / 100) * 0.16;
-    chain.humanizer.chorus2.wet.gain.value = extra * 0.17;
-    chain.humanizer.chorus2.lfoGain.gain.value = 0.0012 + extra * 0.004;
-    chain.humanizer.transientSoften.wet.gain.value = extra * 0.45;
+    if (chain.humanizer.deEsser) {
+      chain.humanizer.deEsser.comp.threshold.value = -12 - (h / 100) * 28;
+      chain.humanizer.deEsser.comp.ratio.value = 2 + (h / 100) * 8;
+    }
+    if (chain.humanizer.chorus2) {
+      chain.humanizer.chorus2.wet.gain.value = extra * 0.17;
+      chain.humanizer.chorus2.lfoGain.gain.value = 0.0012 + extra * 0.004;
+    }
+    if (chain.humanizer.transientSoften) {
+      chain.humanizer.transientSoften.wet.gain.value = extra * 0.45;
+    }
   }
 }
 function computeAudibleMap(tracksState) {
@@ -1711,6 +1724,24 @@ async function renderMasteredBuffer({ buffers, tracksState, masterKnobs, masterV
     src.connect(mc.directInput);
     src.start(0);
   }
+  return offline.startRendering();
+}
+
+// Renders a SINGLE channel's own chain (EQ + FX sends + AI texture
+// correction, same as the live graph) in isolation, so its "AI 질감 보정 후"
+// waveform tab can show that channel's own before/after — independent of the
+// full master mix preview above.
+async function renderTrackPreview(buffer, trackState, isVocal) {
+  if (!buffer) return null;
+  const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const offline = new OfflineCtx(2, buffer.length, buffer.sampleRate);
+  const chain = buildTrackChain(offline, false, isVocal);
+  chain.output.connect(offline.destination);
+  applyTrackChainParams(chain, trackState, true);
+  const src = offline.createBufferSource();
+  src.buffer = buffer;
+  src.connect(chain.gain);
+  src.start(0);
   return offline.startRendering();
 }
 
@@ -2208,16 +2239,16 @@ function Inspector({ track, state, onKnob, onPan, onHumanize, onFx }) {
         </div>
       </div>
 
-      {track.vocalFocus && (
-        <>
-          <span className="inspector-section-label">AI 보컬 보정</span>
-          <div className="inspector-humanize-box">
-            <span className="inspector-pan-label">HUMANIZE</span>
-            <IntensitySlider value={state.humanize} onChange={onHumanize} size="lg" />
-            <span className="inspector-hint-sm">65% 이하: 디에서 + 메탈릭 공명 감쇠 + 코러스 더블링 + 룸 앰비언스. 65% 초과: 트랜지언트 소프트닝 + 2차 더블링 보이스까지 더해 더 강하게 로봇 느낌을 줄여요.</span>
-          </div>
-        </>
-      )}
+      <span className="inspector-section-label">{track.vocalFocus ? 'AI 보컬 보정' : 'AI 질감 보정'}</span>
+      <div className="inspector-humanize-box">
+        <span className="inspector-pan-label">HUMANIZE</span>
+        <IntensitySlider value={state.humanize} onChange={onHumanize} size="lg" />
+        {track.vocalFocus ? (
+          <span className="inspector-hint-sm">65% 이하: 디에서 + 메탈릭 공명 감쇠 + 코러스 더블링 + 룸 앰비언스. 65% 초과: 트랜지언트 소프트닝 + 2차 더블링 보이스까지 더해 더 강하게 로봇 느낌을 줄여요.</span>
+        ) : (
+          <span className="inspector-hint-sm">메탈릭 공명 감쇠 + 코러스 더블링 + 룸 앰비언스로 AI 특유의 너무 깨끗하고 정적인 음색을 자연스럽게 풀어줘요.</span>
+        )}
+      </div>
     </div>
   );
 }
@@ -2352,6 +2383,12 @@ function App() {
   const [masterWaveView, setMasterWaveView] = useState('raw');
   const [isRenderingPreview, setIsRenderingPreview] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  // Per-channel "원본 ⇄ 보정 후" waveform preview — keyed by track id, rendered
+  // on demand (not automatically, unlike the master's preview) since doing
+  // this for every one of 13 channels on every knob change would be wasteful.
+  const [trackPreviewPeaks, setTrackPreviewPeaks] = useState({});
+  const [trackWaveView, setTrackWaveView] = useState({});
+  const [renderingTrackId, setRenderingTrackId] = useState(null);
 
   const emptyAudioMap = () => { const m = {}; TRACKS.forEach((t) => { m[t.id] = null; }); m.master = null; return m; };
   const [buffers, setBuffers] = useState(emptyAudioMap);
@@ -2528,6 +2565,8 @@ function App() {
       setBuffers((prev) => ({ ...prev, [id]: audioBuffer }));
       setFileNames((prev) => ({ ...prev, [id]: file.name }));
       setPeaksMap((prev) => ({ ...prev, [id]: peaks }));
+      setTrackPreviewPeaks((prev) => ({ ...prev, [id]: null }));
+      setTrackWaveView((prev) => ({ ...prev, [id]: 'raw' }));
     } catch (err) {
       setFileErrors((prev) => ({ ...prev, [id]: '디코딩 실패 · 다시 시도' }));
       setTimeout(() => setFileErrors((prev) => ({ ...prev, [id]: null })), 2600);
@@ -2542,6 +2581,8 @@ function App() {
     setBuffers((prev) => ({ ...prev, [id]: null }));
     setFileNames((prev) => ({ ...prev, [id]: null }));
     setPeaksMap((prev) => ({ ...prev, [id]: null }));
+    setTrackPreviewPeaks((prev) => ({ ...prev, [id]: null }));
+    setTrackWaveView((prev) => ({ ...prev, [id]: 'raw' }));
   };
 
   // switchView defaults to true (an explicit "마스터링 시작하기" or manual
@@ -2570,6 +2611,24 @@ function App() {
       // offline rendering can be unsupported in some embeds; raw waveform stays as fallback
     } finally {
       setIsRenderingPreview(false);
+    }
+  };
+
+  const refreshTrackPreview = async (trackId) => {
+    const buf = buffers[trackId];
+    if (!buf || renderingTrackId) return;
+    setRenderingTrackId(trackId);
+    try {
+      const t = TRACKS.find((tt) => tt.id === trackId);
+      const rendered = await renderTrackPreview(buf, tracksState[trackId], t.vocalFocus === true);
+      if (rendered) {
+        setTrackPreviewPeaks((prev) => ({ ...prev, [trackId]: computePeaks(rendered, 80) }));
+        setTrackWaveView((prev) => ({ ...prev, [trackId]: 'processed' }));
+      }
+    } catch (err) {
+      // offline rendering can be unsupported in some embeds; raw waveform stays as fallback
+    } finally {
+      setRenderingTrackId(null);
     }
   };
 
@@ -2887,6 +2946,17 @@ function App() {
                   waveformProps={{
                     fileName: fileNames[t.id],
                     peaks: peaksMap[t.id],
+                    displayPeaks: trackWaveView[t.id] === 'processed' ? trackPreviewPeaks[t.id] : null,
+                    height: 40,
+                    headerExtra: fileNames[t.id] ? (
+                      <>
+                        <button type="button" className={'wave-tab' + (trackWaveView[t.id] !== 'processed' ? ' active' : '')} onClick={(e) => { e.stopPropagation(); setTrackWaveView((prev) => ({ ...prev, [t.id]: 'raw' })); }}>원본</button>
+                        <button type="button" className={'wave-tab' + (trackWaveView[t.id] === 'processed' ? ' active' : '')} onClick={(e) => { e.stopPropagation(); if (trackPreviewPeaks[t.id]) setTrackWaveView((prev) => ({ ...prev, [t.id]: 'processed' })); }} disabled={!trackPreviewPeaks[t.id]}>보정</button>
+                        <button type="button" className="wave-refresh-btn" onClick={(e) => { e.stopPropagation(); refreshTrackPreview(t.id); }} aria-label="보정 미리듣기 새로고침" title="AI 질감 보정 적용 후 파형 렌더링">
+                          {renderingTrackId === t.id ? '…' : <IconRefresh />}
+                        </button>
+                      </>
+                    ) : null,
                     bufferDuration: buffers[t.id] ? buffers[t.id].duration : 0,
                     elapsed,
                     error: fileErrors[t.id],
