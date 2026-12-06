@@ -621,6 +621,23 @@
   .master-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
   .master-card-title { font-family: var(--font-display); font-weight: 600; font-size: 16px; }
   .master-card-desc { font-size: 14px; color: var(--text-dim); line-height: 1.5; margin: 0 0 12px; }
+  .preset-section { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .preset-save-row { display: flex; gap: 6px; }
+  .preset-name-input {
+    flex: 1; min-width: 0; background: var(--bg-raised); border: 1px solid var(--border-strong);
+    border-radius: 7px; padding: 6px 9px; color: var(--text); font-size: 12px; font-family: var(--font-body); outline: none;
+  }
+  .preset-name-input:focus { border-color: var(--accent); }
+  .preset-list { display: flex; flex-direction: column; gap: 4px; max-height: 120px; overflow-y: auto; }
+  .preset-row { display: flex; align-items: center; gap: 6px; padding: 4px 2px; }
+  .preset-row-name { flex: 1; min-width: 0; font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .preset-row-btn {
+    flex: 0 0 auto; font-family: var(--font-mono); font-size: 9.5px; font-weight: 600;
+    padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border-strong);
+    background: var(--bg-raised); color: var(--text-dim); cursor: pointer;
+  }
+  .preset-row-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .preset-row-del:hover { border-color: var(--danger); color: var(--danger); }
   .master-btn {
     width: 100%;
     border: none;
@@ -914,6 +931,8 @@ const IconSpeaker = (p) => (
 );
 const IconPlay = (p) => (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" {...p}><path d="M8 5v14l11-7z" /></svg>);
 const IconPause = (p) => (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" {...p}><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>);
+const IconUndo = (p) => (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M9 7L4 12l5 5" /><path d="M4 12h10a6 6 0 0 1 0 12h-1" /></svg>);
+const IconRedo = (p) => (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M15 7l5 5-5 5" /><path d="M20 12H10a6 6 0 0 0 0 12h1" /></svg>);
 const IconSend = (p) => (<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" {...p}><path d="M3 11l18-8-8 18-2-8-8-2z" /></svg>);
 const IconSpark = (p) => (<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" {...p}><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z" /></svg>);
 const IconCheck = (p) => (<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M4 12l5 5L20 6" /></svg>);
@@ -2301,7 +2320,7 @@ function ChannelStrip({ track, state, level, onVolume, onPan, onMute, onSolo, on
 }
 
 /* ---------- Inspector: selected-channel EQ + Pan (Cubase-style left zone) ---------- */
-function Inspector({ track, state, onKnob, onPan, onHumanize, onFx, grCurve, onRefreshGr, isRenderingGr }) {
+function Inspector({ track, state, onKnob, onPan, onHumanize, onFx, grCurve, onRefreshGr, isRenderingGr, hasBuffer, onDownloadTrack, isDownloadingTrack }) {
   if (!track) {
     return (
       <div className="inspector-panel inspector-empty">
@@ -2318,6 +2337,11 @@ function Inspector({ track, state, onKnob, onPan, onHumanize, onFx, grCurve, onR
           <div className="inspector-name">{track.name}</div>
         </div>
       </div>
+      {hasBuffer && (
+        <button type="button" className="gr-btn" onClick={onDownloadTrack} disabled={isDownloadingTrack} style={{ width: '100%' }}>
+          {isDownloadingTrack ? '렌더링 중…' : '이 채널 WAV 다운로드'}
+        </button>
+      )}
 
       <span className="inspector-section-label inspector-section-label-first">채널 믹싱</span>
       <div className="inspector-eq">
@@ -2469,24 +2493,69 @@ const TARGET_PRESETS = {
   loud: { label: '라우드', lufs: '-9 LUFS', comp: 60, drive: 80, width: 58, limit: 45, vol: 86 },
 };
 
-function buildInitialTracksState() {
+function buildInitialTracksState(saved) {
   const st = {};
   TRACKS.forEach((t) => {
-    st[t.id] = {
+    const base = {
       volume: t.defaultVolume, pan: t.defaultPan, mute: false, solo: false,
       knobs: { eqLow: 50, eqMid: 50, eqHigh: 50 },
       humanize: t.vocalFocus ? 65 : 0,
       reverb: 0, delay: 0,
     };
+    // Merge rather than trust blindly — a save made before a field existed
+    // (e.g. reverb/delay) should still fill in sane defaults for it.
+    const savedTrack = saved && saved[t.id];
+    st[t.id] = savedTrack
+      ? { ...base, ...savedTrack, knobs: { ...base.knobs, ...(savedTrack.knobs || {}) } }
+      : base;
   });
   return st;
 }
 
+// Auto-save: knob/fader/EQ/HUMANIZE settings persist across a refresh (or a
+// different day) via localStorage. Uploaded audio files are NOT saved here
+// (too large, would blow past storage quotas) — only the numbers describing
+// how each channel and the master bus are set.
+const MIX_STORAGE_KEY = 'mixdeck_mix_v1';
+function loadSavedMix() {
+  try {
+    const raw = window.localStorage && window.localStorage.getItem(MIX_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+function saveMixToStorage(data) {
+  try {
+    if (window.localStorage) window.localStorage.setItem(MIX_STORAGE_KEY, JSON.stringify(data));
+  } catch (e) {
+    // storage unavailable (private mode) or full — silently skip, nothing to recover
+  }
+}
+const PRESETS_STORAGE_KEY = 'mixdeck_presets_v1';
+function loadSavedPresets() {
+  try {
+    const raw = window.localStorage && window.localStorage.getItem(PRESETS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    return [];
+  }
+}
+function savePresetsToStorage(list) {
+  try {
+    if (window.localStorage) window.localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(list));
+  } catch (e) {
+    // storage unavailable or full — the in-memory list still works this session
+  }
+}
+const SAVED_MIX = loadSavedMix();
+
 function App() {
-  const [tracksState, setTracksState] = useState(buildInitialTracksState);
+  const [tracksState, setTracksState] = useState(() => buildInitialTracksState(SAVED_MIX && SAVED_MIX.tracksState));
   const [selectedTrackId, setSelectedTrackId] = useState(TRACKS[0].id);
-  const [masterVolume, setMasterVolume] = useState(88);
-  const [masterKnobs, setMasterKnobs] = useState({ comp: 30, drive: 20, width: 50, limit: 40 });
+  const [masterVolume, setMasterVolume] = useState(() => (SAVED_MIX && typeof SAVED_MIX.masterVolume === 'number' ? SAVED_MIX.masterVolume : 88));
+  const [masterKnobs, setMasterKnobs] = useState(() => (SAVED_MIX && SAVED_MIX.masterKnobs ? { comp: 30, drive: 20, width: 50, limit: 40, ...SAVED_MIX.masterKnobs } : { comp: 30, drive: 20, width: 50, limit: 40 }));
   const [masterMetrics, setMasterMetrics] = useState({ rms: null, peak: null });
   const [lufsEstimate, setLufsEstimate] = useState(null);
   const [clipLit, setClipLit] = useState(false);
@@ -2494,7 +2563,7 @@ function App() {
   const clipTimerRef = useRef(null);
   const [masterBypass, setMasterBypass] = useState(false);
   const [showStemModal, setShowStemModal] = useState(false);
-  const [loudnessTarget, setLoudnessTarget] = useState('streaming');
+  const [loudnessTarget, setLoudnessTarget] = useState(() => (SAVED_MIX && SAVED_MIX.loudnessTarget) || 'streaming');
   const [masteredPeaks, setMasteredPeaks] = useState(null);
   const [masterWaveView, setMasterWaveView] = useState('raw');
   const [isRenderingPreview, setIsRenderingPreview] = useState(false);
@@ -2510,6 +2579,26 @@ function App() {
   const [vocalGrCurve, setVocalGrCurve] = useState({});
   const [masterGrCurve, setMasterGrCurve] = useState(null);
   const [renderingGrId, setRenderingGrId] = useState(null);
+  const [downloadingTrackId, setDownloadingTrackId] = useState(null);
+
+  // Named mix presets (separate from the always-on auto-save above) — the
+  // user explicitly saves "my settings" under a name and recalls them later.
+  const [presets, setPresets] = useState(loadSavedPresets);
+  const [presetNameInput, setPresetNameInput] = useState('');
+
+  // Manual undo/redo: a drag (or any burst of rapid changes, e.g. the
+  // mastering preset animation) settles into ONE history entry 500ms after
+  // it stops changing, rather than one entry per pixel of fader movement.
+  // This is separate from the chat panel's own per-message undo button,
+  // which keeps working independently; this one also catches chat-driven
+  // changes incidentally, since both ultimately go through the same
+  // tracksState/masterKnobs/masterVolume setters.
+  const historySnapshotRef = useRef(null);
+  const historyPastRef = useRef([]);
+  const historyFutureRef = useRef([]);
+  const historyBurstTimerRef = useRef(null);
+  const historySkipRef = useRef(false);
+  const [historyTick, setHistoryTick] = useState(0);
 
   const emptyAudioMap = () => { const m = {}; TRACKS.forEach((t) => { m[t.id] = null; }); m.master = null; return m; };
   const [buffers, setBuffers] = useState(emptyAudioMap);
@@ -2550,6 +2639,60 @@ function App() {
   useEffect(() => { syncTrackParams(audioRef.current, tracksState); }, [tracksState]);
   useEffect(() => { syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass); }, [masterKnobs, masterVolume, masterBypass]);
   useEffect(() => () => { if (masteringRafRef.current) cancelAnimationFrame(masteringRafRef.current); }, []);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      saveMixToStorage({ tracksState, masterKnobs, masterVolume, loudnessTarget });
+    }, 400);
+    return () => clearTimeout(t);
+  }, [tracksState, masterKnobs, masterVolume, loudnessTarget]);
+
+  useEffect(() => {
+    if (historySkipRef.current) {
+      historySkipRef.current = false;
+      historySnapshotRef.current = { tracksState, masterKnobs, masterVolume };
+      return;
+    }
+    if (historySnapshotRef.current == null) {
+      historySnapshotRef.current = { tracksState, masterKnobs, masterVolume };
+      return;
+    }
+    const before = historySnapshotRef.current;
+    if (historyBurstTimerRef.current) clearTimeout(historyBurstTimerRef.current);
+    historyBurstTimerRef.current = setTimeout(() => {
+      historyPastRef.current.push(before);
+      if (historyPastRef.current.length > 50) historyPastRef.current.shift();
+      historyFutureRef.current = [];
+      historySnapshotRef.current = { tracksState, masterKnobs, masterVolume };
+      setHistoryTick((v) => v + 1);
+    }, 500);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tracksState, masterKnobs, masterVolume]);
+
+  const undoManual = () => {
+    if (!historyPastRef.current.length) return;
+    if (historyBurstTimerRef.current) { clearTimeout(historyBurstTimerRef.current); historyBurstTimerRef.current = null; }
+    const snapshot = historyPastRef.current.pop();
+    historyFutureRef.current.push({ tracksState, masterKnobs, masterVolume });
+    historySkipRef.current = true;
+    setTracksState(snapshot.tracksState);
+    setMasterKnobs(snapshot.masterKnobs);
+    setMasterVolume(snapshot.masterVolume);
+    setHistoryTick((v) => v + 1);
+  };
+  const redoManual = () => {
+    if (!historyFutureRef.current.length) return;
+    if (historyBurstTimerRef.current) { clearTimeout(historyBurstTimerRef.current); historyBurstTimerRef.current = null; }
+    const snapshot = historyFutureRef.current.pop();
+    historyPastRef.current.push({ tracksState, masterKnobs, masterVolume });
+    historySkipRef.current = true;
+    setTracksState(snapshot.tracksState);
+    setMasterKnobs(snapshot.masterKnobs);
+    setMasterVolume(snapshot.masterVolume);
+    setHistoryTick((v) => v + 1);
+  };
+  const canUndoManual = historyTick >= 0 && historyPastRef.current.length > 0;
+  const canRedoManual = historyTick >= 0 && historyFutureRef.current.length > 0;
 
   const startPlayback = (offset) => {
     const g = audioRef.current;
@@ -2819,6 +2962,59 @@ function App() {
     }
   };
 
+  const downloadTrack = async (trackId) => {
+    const buf = buffers[trackId];
+    if (!buf || downloadingTrackId) return;
+    setDownloadingTrackId(trackId);
+    try {
+      const t = TRACKS.find((tt) => tt.id === trackId);
+      const rendered = await renderTrackPreview(buf, tracksState[trackId], t.vocalFocus === true);
+      if (!rendered) return;
+      const blob = audioBufferToWavBlob(rendered);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = 'mixdeck-' + trackId + '-' + stamp + '.wav';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      window.showToast && window.showToast(t.name + ' 채널 WAV를 다운로드했어요');
+    } catch (err) {
+      window.showToast && window.showToast('다운로드에 실패했어요. 다시 시도해주세요.');
+    } finally {
+      setDownloadingTrackId(null);
+    }
+  };
+
+  const saveCurrentAsPreset = () => {
+    const name = presetNameInput.trim();
+    if (!name) return;
+    setPresets((prev) => {
+      const next = [...prev.filter((p) => p.name !== name), { name, tracksState, masterKnobs, masterVolume, savedAt: Date.now() }];
+      savePresetsToStorage(next);
+      return next;
+    });
+    setPresetNameInput('');
+    window.showToast && window.showToast('"' + name + '" 프리셋으로 저장했어요');
+  };
+  const loadPreset = (name) => {
+    const p = presets.find((pp) => pp.name === name);
+    if (!p) return;
+    setTracksState(p.tracksState);
+    setMasterKnobs(p.masterKnobs);
+    setMasterVolume(p.masterVolume);
+    window.showToast && window.showToast('"' + name + '" 프리셋을 불러왔어요');
+  };
+  const deletePreset = (name) => {
+    setPresets((prev) => {
+      const next = prev.filter((p) => p.name !== name);
+      savePresetsToStorage(next);
+      return next;
+    });
+  };
+
   useEffect(() => {
     if (hasAnyAudio) {
       refreshMasteredPreview(undefined, undefined, false);
@@ -3024,6 +3220,12 @@ function App() {
           <button className={'transport-btn' + (isPlaying ? ' play' : '')} onClick={togglePlay} disabled={!hasAnyAudio} aria-label={isPlaying ? '일시정지' : '재생'}>
             {isPlaying ? <IconPause /> : <IconPlay />}
           </button>
+          <button className="transport-btn" onClick={undoManual} disabled={!canUndoManual} aria-label="실행취소" title="실행취소 — 수동 조작 포함">
+            <IconUndo />
+          </button>
+          <button className="transport-btn" onClick={redoManual} disabled={!canRedoManual} aria-label="다시실행" title="다시실행">
+            <IconRedo />
+          </button>
           <span className="time-readout font-mono"><b>{formatTime(elapsed)}</b> / {formatTime(duration)}</span>
           <div className="meta-pills">
             <span className="meta-pill">128 BPM</span>
@@ -3094,6 +3296,9 @@ function App() {
               grCurve={vocalGrCurve[selectedTrackId]}
               onRefreshGr={() => refreshVocalGr(selectedTrackId)}
               isRenderingGr={renderingGrId === selectedTrackId}
+              hasBuffer={!!buffers[selectedTrackId]}
+              onDownloadTrack={() => downloadTrack(selectedTrackId)}
+              isDownloadingTrack={downloadingTrackId === selectedTrackId}
             />
             <div className="channels-row">
               {TRACKS.map((t) => (
@@ -3228,6 +3433,32 @@ function App() {
             >
               {isDownloading ? '렌더링 중...' : (<><IconDownload /> 마스터링 다운로드 (WAV)</>)}
             </button>
+
+            <div className="preset-section">
+              <span className="gr-label">내 믹스 프리셋</span>
+              <div className="preset-save-row">
+                <input
+                  type="text"
+                  className="preset-name-input"
+                  placeholder="프리셋 이름"
+                  value={presetNameInput}
+                  onChange={(e) => setPresetNameInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') saveCurrentAsPreset(); }}
+                />
+                <button type="button" className="gr-btn" onClick={saveCurrentAsPreset} disabled={!presetNameInput.trim()}>저장</button>
+              </div>
+              {presets.length > 0 && (
+                <div className="preset-list">
+                  {presets.map((p) => (
+                    <div key={p.name} className="preset-row">
+                      <span className="preset-row-name">{p.name}</span>
+                      <button type="button" className="preset-row-btn" onClick={() => loadPreset(p.name)}>불러오기</button>
+                      <button type="button" className="preset-row-btn preset-row-del" onClick={() => deletePreset(p.name)} aria-label="프리셋 삭제">×</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           <ChatPanel messages={messages} onSend={handleSend} isTyping={isTyping} onUndo={handleUndoMessage} />
