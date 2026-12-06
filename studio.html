@@ -24,7 +24,13 @@
     width: 100%;
     max-width: 1560px;
     height: calc(100vh - var(--nav-height) - 40px);
-    min-height: 640px;
+    /* A 640px floor overflowed the viewport on real laptop screens — Windows
+       display scaling (125-150%, common on 14" panels) shrinks the effective
+       CSS viewport well below what the raw screen resolution suggests, and a
+       hard floor combined with this box's own overflow:hidden meant whatever
+       didn't fit (often everything below the mixer) was simply invisible,
+       with no scrollbar to reach it. 420px is low enough to fit that case. */
+    min-height: 420px;
     display: flex;
     flex-direction: column;
     background: var(--bg-app);
@@ -33,7 +39,7 @@
     box-shadow: 0 30px 80px -24px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.025) inset;
     overflow: hidden;
   }
-  @media (max-width: 900px) {
+  @media (max-width: 1300px) {
     .app-shell { height: auto; min-height: 0; }
   }
 
@@ -169,7 +175,7 @@
 
   /* ---------- Workspace split ---------- */
   .workspace { flex: 1; display: flex; min-height: 0; }
-  @media (max-width: 900px) {
+  @media (max-width: 1300px) {
     .workspace { flex-direction: column; }
   }
 
@@ -189,7 +195,7 @@
     border-right: 1px solid var(--border);
     overflow: hidden;
   }
-  @media (max-width: 900px) {
+  @media (max-width: 1300px) {
     .mixer-pane { flex: 1 1 auto; border-right: none; border-bottom: 1px solid var(--border); overflow: visible; }
   }
   .mixer-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; row-gap: 4px; flex: 0 0 auto; }
@@ -259,7 +265,7 @@
   .modal-close-btn:hover { border-color: var(--text-dim); }
 
   .mixer-body { display: flex; gap: 12px; flex: 1; min-height: 0; }
-  @media (max-width: 900px) {
+  @media (max-width: 1300px) {
     .mixer-body { flex-direction: column; }
   }
 
@@ -277,7 +283,7 @@
     align-items: center;
     overflow-y: auto;
   }
-  @media (max-width: 900px) { .inspector-panel { flex: 0 0 auto; width: 100%; } }
+  @media (max-width: 1300px) { .inspector-panel { flex: 0 0 auto; width: 100%; } }
   .inspector-panel.inspector-empty { justify-content: center; align-items: center; text-align: center; }
   .inspector-hint { font-size: 13px; color: var(--text-faint); line-height: 1.5; }
   .inspector-head { display: flex; align-items: center; gap: 8px; width: 100%; }
@@ -354,7 +360,7 @@
   .channel-strip.is-empty:hover { opacity: 0.75; }
   .channel-strip.is-empty.is-selected { opacity: 0.8; }
   .channel-strip.is-pinned { flex: 0 0 196px; min-width: 196px; max-width: 208px; }
-  @media (max-width: 900px) { .channel-strip.is-pinned { flex: 0 0 auto; width: 100%; max-width: none; } }
+  @media (max-width: 1300px) { .channel-strip.is-pinned { flex: 0 0 auto; width: 100%; max-width: none; } }
 
   .strip-header { display: flex; align-items: center; gap: 7px; width: 100%; }
   .strip-icon {
@@ -575,7 +581,7 @@
     background: var(--bg-panel);
     min-height: 0;
   }
-  @media (max-width: 900px) {
+  @media (max-width: 1300px) {
     .assistant-pane { flex: 1 1 auto; min-width: 0; max-width: none; max-height: 640px; }
   }
 
