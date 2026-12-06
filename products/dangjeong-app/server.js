@@ -136,6 +136,16 @@ async function generate(job) {
   emit(job.id, 'stage', { index: 4, progress: 100 });
 }
 
+// 체험 운영 중 원인을 바로 알 수 있게 (대표님이 테스트할 때 화면에 표시)
+function geminiHint(status, msg) {
+  if (/api key|API_KEY/i.test(msg) || status === 401) return '[설정] AI 키가 올바르지 않아요. .env의 GEMINI_API_KEY를 확인해 주세요.';
+  if (status === 403) return '[설정] AI 키에 권한이 없어요. AI Studio에서 결제 등록 여부를 확인해 주세요.';
+  if (status === 404) return `[설정] AI 모델(${MODEL})을 찾지 못했어요. .env의 GEMINI_IMAGE_MODEL을 확인해 주세요.`;
+  if (status === 429) return '[한도] AI 사용 한도에 걸렸어요. 잠시 후 다시 시도하거나 결제 등록을 확인해 주세요.';
+  if (status === 400) return `[요청] AI가 요청을 거절했어요: ${msg.slice(0, 120)}`;
+  return 'AI 서버가 잠시 응답하지 않아요. 잠시 후 다시 시도해 주세요.';
+}
+
 async function geminiEdit(jpeg, prompt) {
   if (!GEMINI_API_KEY) throw Object.assign(new Error('GEMINI_API_KEY 없음'), { userMessage: '서버에 AI 키가 설정되지 않았어요.' });
   const body = {
@@ -144,11 +154,22 @@ async function geminiEdit(jpeg, prompt) {
   };
   let lastErr;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY }, body: JSON.stringify(body),
-    });
+    let r;
+    try {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY }, body: JSON.stringify(body),
+      });
+    } catch (e) {
+      lastErr = Object.assign(new Error(`Gemini 연결 실패: ${e.cause?.code || e.message}`), { userMessage: 'AI 서버에 연결하지 못했어요. 노트북 인터넷 연결을 확인해 주세요.' });
+      continue;
+    }
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { lastErr = new Error(`Gemini ${r.status}: ${j.error?.message || ''}`); if (r.status >= 500 || r.status === 429) continue; throw lastErr; }
+    if (!r.ok) {
+      const msg = j.error?.message || '';
+      lastErr = Object.assign(new Error(`Gemini ${r.status} ${j.error?.status || ''}: ${msg}`), { userMessage: geminiHint(r.status, msg) });
+      if (r.status >= 500 || r.status === 429) continue;
+      throw lastErr;
+    }
     const part = j.candidates?.[0]?.content?.parts?.find((p) => p.inlineData || p.inline_data);
     const data = part && (part.inlineData || part.inline_data).data;
     if (data) return Buffer.from(data, 'base64');
