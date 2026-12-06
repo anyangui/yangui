@@ -5,6 +5,24 @@
 - 화면·정책 기준: `company/products/ai-id-photo-app.md`, 가격: `company/pricing.md`
 - 체험단 운영: `ops/dangjeong-trial/tracker.md`, 사례: `ops/dangjeong-trial/cases/`
 
+## 노트북에서 실행하기
+```
+git clone https://github.com/anyangui/yangui.git
+cd yangui
+git checkout claude/zealous-ritchie-cpgi4z
+cd products/dangjeong-app
+python3 -m http.server 8000
+```
+브라우저에서 `http://localhost:8000` (체험단 화면은 `http://localhost:8000/#trial`).
+- 서버 파일(payment.js)이 없으면 자동으로 미리보기(데모) 모드로 돌아가요.
+- 파이썬이 없으면 `npx serve .` 로도 실행돼요.
+
+## 소스와 앱 동기화 규칙
+- 소스 원본: 이 폴더의 `index.html` (git으로 버전 관리)
+- 아티팩트 앱은 이 파일을 게시한 것. 변경 기록의 "버전"이 마지막으로 맞춘 아티팩트 버전이다.
+- 수정 전: 아티팩트 최신 버전이 변경 기록의 마지막 버전과 다르면 (대표님이 다른 곳에서 고친 것) 먼저 아티팩트 내용을 `index.html`로 가져와 커밋한다.
+- 수정 후: `index.html`을 고치고 → 아티팩트에도 같은 변경 게시 → 변경 기록에 새 버전 기록 → 커밋·푸시.
+
 ## 구조
 - 프런트엔드 = 아티팩트 HTML 1개 (Tailwind CDN, IBM Plex Sans KR)
 - `<html data-api="on">`이면 서버 모드: `/payment.js`를 불러와 토스 결제 → `/api/jobs/:id/events`(SSE)로 생성 진행 → `/api/select-photo`로 확정
@@ -36,4 +54,5 @@ params = { file, outfit, background, memo, consent: { review: true, beforeAfter:
 ## 변경 기록
 | 날짜 | 버전 | 내용 |
 |---|---|---|
+| 2026-12-06 | 1796355115-d2ec | 아티팩트 소스를 `index.html`로 저장 (git 관리 시작). 로컬 실행 확인: #trial 배너·동의 체크·데모 생성 정상 |
 | 2026-12-04 | 1796355115-d2ec | 관공서 제출용 불가 고지 추가, 디자이너형 "24시간·미세 수정 1회" 안내 추가, 체험단 모드(#trial: 배너·동의·0원 버튼·후기 질문·결제 차단) 추가 |

@@ -12,8 +12,8 @@ description: 단정(AI 취업 증명사진) 웹앱 전담 개발자. 앱 화면 
 5. `ops/dangjeong-trial/tracker.md` (체험단 진행 상황: 앱에 무엇이 필요한지 판단할 때)
 
 ## 작업 순서
-1. `read_artifact`로 앱 최신 버전을 읽는다. 대표님이 다른 곳에서 계속 고치고 있으므로 **매번 새로 읽는다.**
-2. 작은 수정은 `edit_version`(base_version = 방금 읽은 버전)으로 한다. 충돌이 나면 다시 읽고 다시 적용한다. 페이지 전체를 덮어쓰지 않는다.
+1. 소스 원본은 `products/dangjeong-app/index.html`이다. 작업 전 `get_artifact`로 아티팩트 버전을 확인하고, README 변경 기록의 마지막 버전과 다르면 아티팩트 내용을 먼저 `index.html`로 가져와 커밋한다 (대표님이 다른 곳에서 고친 내용 보존).
+2. `index.html`을 고치고, 같은 변경을 `edit_version`(base_version = 방금 확인한 버전)으로 아티팩트에도 게시한다. 페이지 전체를 덮어쓰지 않는다. 로컬에서 `python3 -m http.server`로 열어 동작을 확인한다.
 3. 앱의 기존 디자인(색, 폰트, 컴포넌트 클래스)을 그대로 쓴다.
 4. 수정 후 `products/dangjeong-app/README.md`의 변경 기록과 백로그를 갱신하고 커밋·푸시한다.
 5. 응답 끝에 3줄 검수 보고서를 붙인다.

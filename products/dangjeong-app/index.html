@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="ko" data-api="on">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>단정 · AI 취업사진 스튜디오</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+  tailwind.config = {
+    theme: { extend: {
+      colors: {
+        bg: 'var(--bg)', surface: 'var(--surface)', card: 'var(--card)', line: 'var(--border)',
+        ink: 'var(--text)', sub: 'var(--text-2)', accent: 'var(--accent)', 'accent-weak': 'var(--accent-weak)'
+      },
+      fontFamily: { sans: ['"IBM Plex Sans KR"', 'system-ui', '-apple-system', '"Apple SD Gothic Neo"', '"Malgun Gothic"', 'sans-serif'] }
+    } }
+  };
+</script>
+<style>
+  :root {
+    --bg: #FFFFFF; --surface: #F0F2F5; --card: #FFFFFF; --border: #E4E6EB;
+    --text: #1C2B33; --text-2: #65676B; --accent: #0866FF; --accent-weak: #E7F0FF;
+    --success: #1F8A3B; --scrim: rgba(28,43,51,.42); --shadow: 0 1px 2px rgba(28,43,51,.06);
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #18191A; --surface: #242526; --card: #242526; --border: #3A3B3C;
+      --text: #E4E6EB; --text-2: #B0B3B8; --accent: #2D88FF; --accent-weak: #1E3252;
+      --success: #45BD62; --scrim: rgba(0,0,0,.6); --shadow: none; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #18191A; --surface: #242526; --card: #242526; --border: #3A3B3C;
+    --text: #E4E6EB; --text-2: #B0B3B8; --accent: #2D88FF; --accent-weak: #1E3252;
+    --success: #45BD62; --scrim: rgba(0,0,0,.6); --shadow: none; color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: inherit; }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  body { background: var(--bg); color: var(--text); font-family: "IBM Plex Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; -webkit-font-smoothing: antialiased; }
+  img { max-width: 100%; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 12px; }
+
+  /* 1px subtle border card */
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 1rem; box-shadow: var(--shadow); }
+  .label { font-size: 13px; font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
+  .hint { font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
+
+  /* segmented chips (horizontal scroll) */
+  .chip-row { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; padding: 2px 2px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip { flex: 0 0 auto; scroll-snap-align: start; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 13.5px; font-weight: 500; transition: background .15s, border-color .15s, color .15s; cursor: pointer; white-space: nowrap; }
+  .chip:hover { background: var(--surface); }
+  .chip[aria-checked="true"] { background: var(--accent-weak); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .swatch { width: 18px; height: 18px; border-radius: 999px; border: 1px solid rgba(0,0,0,.12); flex: none; }
+
+  /* segmented control (tier) */
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--surface); border-radius: 1rem; }
+  .seg button { border-radius: 12px; padding: 10px 8px; text-align: left; color: var(--text-2); transition: background .15s, color .15s; border: 1px solid transparent; }
+  .seg button[aria-checked="true"] { background: var(--card); color: var(--text); border-color: var(--border); box-shadow: var(--shadow); }
+  .seg .price { display: block; font-size: 15px; font-weight: 700; color: inherit; margin-top: 2px; letter-spacing: -0.02em; }
+
+  /* before / after slider */
+  .viewer { position: relative; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 1rem; border: 1px solid var(--border); background: var(--surface); touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; }
+  .viewer img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
+  .before-layer { position: absolute; inset: 0; clip-path: inset(0 50% 0 0); }
+  .tag { position: absolute; top: 12px; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.88); color: #1C2B33; border: 1px solid rgba(0,0,0,.06); backdrop-filter: blur(6px); pointer-events: none; }
+  .handle { position: absolute; top: 0; bottom: 0; left: 50%; width: 44px; margin-left: -22px; display: flex; justify-content: center; cursor: ew-resize; touch-action: none; }
+  .handle::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+  .knob { position: absolute; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 999px; background: #fff; border: 1px solid rgba(0,0,0,.08); box-shadow: 0 2px 10px rgba(0,0,0,.18); display: grid; place-items: center; color: #1C2B33; }
+  .handle:focus-visible { outline: none; }
+  .handle:focus-visible .knob { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* loading overlay */
+  .loading { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(240,242,245,.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .loading.on { opacity: 1; pointer-events: auto; }
+  .loading-card { width: min(84%, 300px); background: var(--card); border: 1px solid var(--border); border-radius: 1rem; padding: 16px; }
+  .bar { height: 6px; border-radius: 999px; background: var(--surface); overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width .35s ease; }
+  .stage-text { display: block; font-size: 14px; font-weight: 600; transition: opacity .18s, transform .18s; }
+  .stage-text.out { opacity: 0; transform: translateY(-6px); }
+  .stage-text.pre { opacity: 0; transform: translateY(6px); transition: none; }
+
+  /* bottom sheet */
+  .scrim { position: fixed; inset: 0; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 40; }
+  .scrim.on { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 560px; z-index: 50; background: var(--card); border: 1px solid var(--border); border-bottom: 0; border-radius: 24px 24px 0 0; padding: 0 20px calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateY(110%); transition: transform .32s cubic-bezier(.2,.8,.2,1); max-height: 85%; overflow-y: auto; }
+  .sheet.on { transform: translateY(0); }
+  .sheet.dragging { transition: none; }
+  .grip-area { padding: 10px 0 14px; cursor: grab; touch-action: none; display: flex; justify-content: center; }
+  .grip { width: 40px; height: 4px; border-radius: 999px; background: var(--border); }
+  .preset { text-align: left; padding: 12px; border-radius: 1rem; border: 1px solid var(--border); background: var(--card); transition: background .15s, border-color .15s; }
+  .preset:hover { background: var(--surface); }
+  .preset:active { border-color: var(--accent); }
+
+  /* result tiles */
+  .tile { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); aspect-ratio: 3/4; background: var(--surface); }
+  .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tile[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  /* 목(Mock) 모드 미리보기 워터마크 — API 모드는 서버가 이미지에 직접 워터마크를 넣음 */
+  .wm-demo::after, .viewer.previewing.demo::after { content: "PREVIEW  PREVIEW  PREVIEW"; position: absolute; left: -20%; right: -20%; top: 45%; text-align: center; transform: rotate(-28deg); font-weight: 700; letter-spacing: .08em; color: rgba(255,255,255,.7); text-shadow: 0 0 2px rgba(0,0,0,.35); pointer-events: none; white-space: nowrap; }
+  .wm-demo::after { font-size: 11px; }
+  .viewer.previewing.demo::after { font-size: 22px; }
+  .tick { position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 999px; border: 1.5px solid #fff; background: rgba(0,0,0,.25); display: grid; place-items: center; }
+  .tile[aria-checked="true"] .tick { background: var(--accent); border-color: var(--accent); }
+  .tile .tick svg { opacity: 0; }
+  .tile[aria-checked="true"] .tick svg { opacity: 1; }
+
+  .btn-primary { background: var(--accent); color: #fff; border-radius: 12px; height: 48px; font-weight: 600; font-size: 15px; width: 100%; transition: filter .15s, opacity .15s; }
+  .btn-primary:hover { filter: brightness(1.06); }
+  .btn-primary:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-secondary { background: var(--surface); color: var(--text); border-radius: 12px; height: 40px; padding: 0 14px; font-weight: 600; font-size: 14px; border: 1px solid transparent; }
+  .btn-secondary:hover { border-color: var(--border); }
+
+  textarea { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 12px; }
+  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-weak); }
+
+  .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); background: #1C2B33; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 13.5px; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 60; max-width: calc(100% - 32px); }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+  .sticky-cta { position: sticky; bottom: 0; padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to top, var(--bg) 70%, transparent); }
+  @media (min-width: 900px) { .sticky-cta { position: static; padding: 0; background: none; } .viewer-col { position: sticky; top: 24px; align-self: start; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+  <header class="border-b border-line">
+    <div class="max-w-[1080px] mx-auto px-4 md:px-6 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="8" fill="var(--accent)"/><rect x="8" y="6.5" width="10" height="13" rx="2.5" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="13" cy="11" r="2.2" fill="#fff"/><path d="M9.5 18c.6-2 2-3 3.5-3s2.9 1 3.5 3" stroke="#fff" stroke-width="1.6" fill="none"/></svg>
+        <span class="text-[17px] font-bold tracking-tight">단정</span>
+      </div>
+      <button id="securityPill" class="flex items-center gap-1.5 text-[12.5px] font-medium text-sub border border-line rounded-full h-8 px-3 hover:bg-surface">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2.2" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+        7일 후 자동 파기
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-[1080px] mx-auto px-4 md:px-6 pt-5 pb-8 grid gap-6 md:gap-10 md:grid-cols-[minmax(0,1fr)_380px]">
+    <!-- viewer column -->
+    <section class="viewer-col" aria-labelledby="pageTitle">
+      <h1 id="pageTitle" class="text-[24px] md:text-[28px] font-bold tracking-tight leading-tight">셀카 한 장으로 단정한 취업사진</h1>
+      <p class="hint mt-1.5 text-[14px]">정장, 배경, 리터칭까지 한 번에. 가운데 핸들을 좌우로 움직여 보정 전후를 비교해보세요.</p>
+      <p class="mt-2 mb-4 text-[14px] font-semibold">
+        <span class="text-accent" data-hero-price="basic">기본형 베타 오픈 특가 5,000원</span><span class="text-sub font-medium">, 디자이너 1:1 보정형 <span data-price="designer">15,000원</span></span>
+      </p>
+
+      <div id="trialBanner" class="panel p-4 mb-4 max-w-[520px]" hidden style="border-color:var(--accent);background:var(--accent-weak)">
+        <p class="label" style="color:var(--accent)">무료 체험단 전용 링크예요</p>
+        <p class="hint mt-1">디자이너 1:1 보정형(정가 15,000원)을 무료로 받아요. 결과를 받은 뒤 짧은 후기를 남겨주시면 돼요.</p>
+      </div>
+
+      <div id="viewer" class="viewer max-w-[520px]">
+        <img id="afterImg" alt="보정 후 사진">
+        <div id="beforeLayer" class="before-layer"><img id="beforeImg" alt="보정 전 사진"></div>
+        <span class="tag" style="left:12px">보정 전</span>
+        <span class="tag" style="right:12px">보정 후</span>
+        <div id="handle" class="handle" role="slider" tabindex="0" aria-label="보정 전후 비교" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+          <span class="knob"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span>
+        </div>
+        <div id="loading" class="loading" aria-live="polite">
+          <div class="loading-card">
+            <div class="flex items-center justify-between mb-2">
+              <span id="stageCount" class="text-[12px] font-semibold text-accent">1 / 5</span>
+              <span id="stagePct" class="text-[12px] text-sub">0%</span>
+            </div>
+            <span id="stageText" class="stage-text">NVIDIA 가속 엔진 구동 중...</span>
+            <div class="bar mt-3"><i id="stageBar"></i></div>
+            <p class="hint mt-2.5">사진 한 장당 보통 20초 안팎 걸려요.</p>
+          </div>
+        </div>
+      </div>
+      <p id="modeNote" class="hint mt-3 max-w-[520px]"></p>
+    </section>
+
+    <!-- controls column -->
+    <section class="flex flex-col gap-5" aria-label="보정 설정">
+      <div class="panel p-4">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <p class="label">내 사진</p>
+            <p id="sourceHint" class="hint mt-0.5">지금은 샘플 사진이에요.</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="openSheet" class="btn-secondary">직무 추천</button>
+            <label class="btn-secondary inline-flex items-center cursor-pointer" style="background:var(--accent-weak);color:var(--accent)">
+              사진 올리기
+              <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,image/*" class="sr-only">
+            </label>
+          </div>
+        </div>
+        <p class="hint mt-3">정면을 보고, 이마와 양쪽 귀가 보이는 밝은 셀카가 가장 잘 나와요.</p>
+      </div>
+
+      <div>
+        <p class="label mb-2">의상</p>
+        <div id="outfitRow" class="chip-row" role="radiogroup" aria-label="의상 선택"></div>
+      </div>
+      <div>
+        <p class="label mb-2">배경</p>
+        <div id="bgRow" class="chip-row" role="radiogroup" aria-label="배경 선택"></div>
+      </div>
+
+      <div>
+        <p class="label mb-2">보정 방식</p>
+        <div id="tierSeg" class="seg" role="radiogroup" aria-label="보정 방식">
+          <button role="radio" data-tier="basic" aria-checked="true">
+            <span class="text-[12.5px] font-medium">AI 자동 보정 <span class="text-accent font-semibold" data-promo="basic">베타 오픈 특가</span></span>
+            <span class="price" data-price="basic">5,000원</span>
+          </button>
+          <button role="radio" data-tier="designer" aria-checked="false">
+            <span class="text-[12.5px] font-medium">디자이너 1:1 보정</span>
+            <span class="price" data-price="designer">15,000원</span>
+          </button>
+        </div>
+        <p id="tierHint" class="hint mt-2">AI가 바로 3장을 만들어요. 그중 1장을 골라 고화질 원본으로 받아요.</p>
+
+        <div id="memoBox" class="mt-3" hidden>
+          <label for="memo" class="label">디자이너에게 요청할 부분</label>
+          <div class="chip-row mt-2" id="memoChips"></div>
+          <textarea id="memo" rows="3" maxlength="300" class="w-full mt-2 p-3 text-[14px] leading-relaxed" placeholder="예: 왼쪽 옆머리 잔머리만 정리해주세요. 어깨 높이도 맞춰주세요."></textarea>
+          <div class="flex justify-between mt-1"><span class="hint">AI 결과물을 받은 뒤 디자이너가 직접 다듬어요.</span><span id="memoCount" class="hint">0/300</span></div>
+        </div>
+      </div>
+
+      <div class="panel p-4 flex gap-3">
+        <svg class="flex-none mt-0.5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6L12 3z"/><path d="M8.5 12l2.4 2.4 4.6-4.8"/></svg>
+        <div>
+          <p class="label">7일(168시간) 뒤 자동 영구 파기</p>
+          <p class="hint mt-1">올린 원본과 결과물은 보정용으로만 서버에 저장되고, 168시간이 지나면 자동으로 삭제돼요. 보정 처리를 위해 사진이 NVIDIA 클라우드 AI로 전송돼요.</p>
+          <p class="hint mt-1"><b class="font-semibold" style="color:var(--text)">취업·이력서·SNS 프로필용이에요.</b> 여권·주민등록증 등 관공서 제출용으로는 쓸 수 없어요.</p>
+        </div>
+      </div>
+
+      <div id="results" class="panel p-4" hidden>
+        <div class="flex items-baseline justify-between gap-3">
+          <p id="resultsTitle" class="label">마음에 드는 1장을 골라주세요</p>
+          <p id="selCount" class="hint">미리보기</p>
+        </div>
+        <div id="resultGrid" class="grid grid-cols-3 gap-2 mt-3" role="radiogroup" aria-label="결과물 선택"></div>
+        <p id="resultHint" class="hint mt-3">확정한 1장만 고화질 원본으로 받을 수 있어요. 나머지 2장과 올린 사진은 확정 즉시 삭제돼요.</p>
+        <div id="designerStatus" class="mt-3 p-3 rounded-xl bg-accent-weak text-[13px] leading-relaxed" hidden></div>
+        <div id="trialReview" class="mt-3 p-3 rounded-xl border border-line text-[13px] leading-relaxed" hidden>
+          <b class="font-semibold">체험 후기를 부탁드려요.</b><br>아래 질문에 한두 줄씩 답해서 당근 채팅으로 보내주세요.
+          <pre id="reviewTpl" class="mt-2 p-2 rounded-lg bg-surface whitespace-pre-wrap font-sans text-[13px]"></pre>
+          <button id="copyReview" class="btn-secondary mt-2">질문 복사하기</button>
+        </div>
+        <button id="confirmPickBtn" class="btn-primary mt-3" disabled>이 사진으로 확정</button>
+        <button id="finalDownload" class="btn-primary mt-3" hidden>원본 저장</button>
+      </div>
+
+      <div id="trialConsent" class="panel p-4" hidden>
+        <p class="label">체험단 동의</p>
+        <label class="flex gap-2.5 items-start mt-3 text-[14px] leading-snug cursor-pointer"><input id="cReview" type="checkbox" class="mt-0.5 w-5 h-5 flex-none"><span><b class="font-semibold">(필수)</b> 결과물을 받은 뒤 짧은 사용 후기를 남길게요.</span></label>
+        <label class="flex gap-2.5 items-start mt-3 text-[14px] leading-snug cursor-pointer"><input id="cShare" type="checkbox" class="mt-0.5 w-5 h-5 flex-none"><span>(선택) 보정 전후 사진을 단정 사례로 공개해도 좋아요. 원하실 때만 체크해 주세요.</span></label>
+      </div>
+
+      <div class="sticky-cta">
+        <button id="runBtn" class="btn-primary">보정 시작 (베타 오픈 특가 5,000원)</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- bottom sheet -->
+  <div id="scrim" class="scrim"></div>
+  <section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-hidden="true">
+    <div id="grip" class="grip-area"><div class="grip"></div></div>
+    <h2 id="sheetTitle" class="text-[18px] font-bold tracking-tight">지원하는 직무에 맞춰 시작해요</h2>
+    <p class="hint mt-1 mb-4">의상과 배경을 한 번에 맞춰드려요. 칩에서 언제든 바꿀 수 있어요.</p>
+    <div id="presetGrid" class="grid grid-cols-2 gap-2"></div>
+    <button id="sheetSkip" class="btn-secondary w-full mt-3 h-11">직접 고를게요</button>
+  </section>
+
+  <div id="pickScrim" class="scrim"></div>
+  <section id="pickSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="pickTitle" aria-hidden="true">
+    <div class="grip-area"><div class="grip"></div></div>
+    <div class="flex gap-4 items-start">
+      <img id="pickThumb" class="w-20 rounded-xl border border-line flex-none" alt="">
+      <div>
+        <h2 id="pickTitle" class="text-[18px] font-bold tracking-tight">이 사진으로 확정할까요?</h2>
+        <p class="hint mt-1">확정하면 나머지 2장과 올린 원본 사진이 서버에서 바로 삭제돼요. 확정 후에는 바꿀 수 없어요.</p>
+      </div>
+    </div>
+    <button id="pickConfirm" class="btn-primary mt-4">확정하고 원본 받기</button>
+    <button id="pickCancel" class="btn-secondary w-full mt-2 h-11">다시 고를게요</button>
+  </section>
+
+  <div id="toast" class="toast" role="status"></div>
+
+<script>
+/* ============ config ============ */
+// localhost나 <html data-api="on">에서 서빙되면 server.js API를 호출하고, 그 외(아티팩트 미리보기)는 브라우저 데모 모드로 동작
+// 표시용 기본값. API 모드에서는 서버(/api/payment/config) 정가로 덮어씀 — 실제 청구 금액은 항상 서버가 결정
+const PRICES = { basic: 5000, designer: 15000 };
+const PROMOS = { basic: '베타 오픈 특가', designer: null };
+const priceText = (tier) => (PROMOS[tier] ? `${PROMOS[tier]} ` : '') + won(PRICES[tier]);
+const won = (n) => n.toLocaleString('ko-KR') + '원';
+const ctaLabel = () => TRIAL ? '무료 체험 시작 (디자이너 보정형 0원)' : state.retryPayment ? `다시 결제하기 (${priceText(state.tier)})` : `보정 시작 (${priceText(state.tier)})`;
+let API_MODE = ['localhost', '127.0.0.1'].includes(location.hostname) || document.documentElement.dataset.api === 'on';
+// 체험단 모드: 링크 끝에 #trial (서버에서는 ?trial 도 허용). 결제 없이 디자이너 보정형 무료 + 후기 동의
+const TRIAL = location.hash === '#trial' || new URLSearchParams(location.search).has('trial');
+const REVIEW_TPL = '1. 어디에 쓰려고 만드셨나요? (예: OO 지원 이력서)\n2. 결과 사진에서 가장 마음에 든 점은?\n3. 아쉬웠던 점이나 바랐던 점은?\n4. 사진관과 비교하면 어땠나요?';
+
+const OUTFITS = [
+  { id: 'navy',     name: '네이비 정장',   kind: 'suit',   jacket: '#1F2A44', lapel: '#172036', tie: '#7A2230' },
+  { id: 'charcoal', name: '차콜 정장',     kind: 'suit',   jacket: '#3B3E44', lapel: '#2E3136', tie: '#2E4A6E' },
+  { id: 'black',    name: '블랙 정장',     kind: 'suit',   jacket: '#17191C', lapel: '#0E1012', tie: '#454A52' },
+  { id: 'shirt',    name: '셔츠 노타이',   kind: 'shirt',  color: '#DCE6F2' },
+  { id: 'blouse',   name: '화이트 블라우스', kind: 'blouse', color: '#F8F7F4' },
+];
+const BACKGROUNDS = [
+  { id: 'white',  name: '화이트',        fill: '#FFFFFF' },
+  { id: 'gray',   name: '라이트 그레이', fill: '#E6E9ED' },
+  { id: 'sky',    name: '스카이 블루',   fill: '#CFE2F3' },
+  { id: 'beige',  name: '웜 베이지',     fill: '#EEE4D6' },
+  { id: 'studio', name: '스튜디오 그라데이션', grad: ['#E3E7EC', '#98A3B3'] },
+];
+const PRESETS = [
+  { id: 'finance',  name: '금융·공기업',  desc: '네이비 정장, 화이트 배경', outfit: 'navy',     bg: 'white' },
+  { id: 'it',       name: 'IT·스타트업',  desc: '노타이 셔츠, 그레이 배경', outfit: 'shirt',    bg: 'gray' },
+  { id: 'creative', name: '디자인·마케팅', desc: '차콜 정장, 웜 베이지 배경', outfit: 'charcoal', bg: 'beige' },
+  { id: 'service',  name: '항공·서비스',  desc: '화이트 블라우스, 스카이 블루', outfit: 'blouse',   bg: 'sky' },
+];
+const STAGES = [
+  'NVIDIA 가속 엔진 구동 중...',
+  '얼굴 보호 마스크 적용 중...',
+  '정장 핏 보정 중...',
+  '배경 조명 세팅 중...',
+  '피부 결 리터칭 중...',
+];
+const MEMO_CHIPS = ['잔머리 정리', '어깨 높이 맞추기', '안경 반사 제거', '옷깃 대칭 맞추기'];
+const VARIANT_NAMES = ['내추럴', '클린', '소프트'];
+
+const state = { outfit: 'navy', bg: 'white', tier: 'basic', source: 'sample', img: null, file: null, beforeUrl: '', results: [], pick: null, finalized: false, finalUrl: null, busy: false, jobId: null };
+
+const $ = (s) => document.querySelector(s);
+const find = (arr, id) => arr.find((x) => x.id === id);
+
+/* ============ sample portrait (SVG) ============ */
+function portraitSVG({ mode, outfitId, bgId, variant = 0 }) {
+  const after = mode === 'after';
+  const o = find(OUTFITS, outfitId), b = find(BACKGROUNDS, bgId);
+  const skin = after ? ['#F1CFB6', '#F3D5BF', '#EDC7AC'][variant] : '#DDB08F';
+  const shade = after ? '#E0B393' : '#C38E69';
+  const hair = '#1E1A18';
+  const S = 'M40 800 C52 650 150 575 300 572 C450 575 548 650 560 800 Z';
+  let defs = '', bg = '';
+  if (!after) {
+    defs = '<linearGradient id="room" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".3"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#FFE3B8" stop-opacity=".28"/></linearGradient>';
+    bg = '<rect width="600" height="800" fill="#D6CBBE"/><rect x="420" y="70" width="150" height="360" rx="6" fill="#B9A58F"/><rect x="436" y="92" width="118" height="150" rx="4" fill="#CDBBA6"/><rect x="24" y="150" width="130" height="14" rx="3" fill="#A58E77"/><rect x="36" y="104" width="22" height="46" rx="3" fill="#7F9A8A"/><rect x="66" y="118" width="30" height="32" rx="3" fill="#C07F62"/><circle cx="122" cy="132" r="16" fill="#8C9BB0"/>';
+  } else if (b.grad) {
+    defs = `<radialGradient id="bgG" cx=".5" cy=".36" r=".8"><stop offset="0" stop-color="${b.grad[0]}"/><stop offset="1" stop-color="${b.grad[1]}"/></radialGradient>`;
+    bg = '<rect width="600" height="800" fill="url(#bgG)"/>';
+  } else {
+    defs = '<radialGradient id="bgG" cx=".5" cy=".38" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>';
+    bg = `<rect width="600" height="800" fill="${b.fill}"/><rect width="600" height="800" fill="url(#bgG)"/>`;
+  }
+
+  let body = '';
+  if (!after) {
+    body = `<path d="${S}" fill="#8E959C"/><path d="M256 571 C270 602 330 602 344 571 Z" fill="${skin}"/>`;
+  } else if (o.kind === 'suit') {
+    body = `<path d="${S}" fill="${o.jacket}"/>
+      <path d="M246 574 L300 722 L354 574 Z" fill="#FAFAFA"/>
+      <path d="M292 616 L308 616 L318 700 L300 724 L282 700 Z" fill="${o.tie}"/>
+      <path d="M288 598 L312 598 L308 618 L292 618 Z" fill="${o.tie}"/>
+      <path d="M252 572 L300 600 L274 628 Z" fill="#fff" stroke="#E3E3E3"/><path d="M348 572 L300 600 L326 628 Z" fill="#fff" stroke="#E3E3E3"/>
+      <path d="M246 574 L300 724 L268 692 L232 640 L258 624 L226 598 Z" fill="${o.lapel}"/>
+      <path d="M354 574 L300 724 L332 692 L368 640 L342 624 L374 598 Z" fill="${o.lapel}"/>
+      <circle cx="300" cy="764" r="6" fill="${o.lapel}"/>`;
+  } else if (o.kind === 'shirt') {
+    body = `<path d="${S}" fill="${o.color}"/><path d="M270 572 L300 630 L330 572 Z" fill="${skin}"/>
+      <path d="M262 568 L300 614 L278 642 L246 590 Z" fill="#EEF3F9" stroke="#C9D5E3"/>
+      <path d="M338 568 L300 614 L322 642 L354 590 Z" fill="#EEF3F9" stroke="#C9D5E3"/>
+      <path d="M300 640 L300 800" stroke="#C9D5E3" stroke-width="2"/>`;
+  } else {
+    body = `<path d="${S}" fill="${o.color}"/><path d="M262 572 Q300 628 338 572 Z" fill="${skin}"/>
+      <path d="M248 570 Q300 654 352 570" stroke="#E2DED5" stroke-width="10" fill="none" stroke-linecap="round"/>`;
+  }
+
+  const tilt = after ? '' : 'transform="rotate(-5 300 360)"';
+  const flyaway = after ? '' : `<g stroke="${hair}" stroke-width="5" fill="none" stroke-linecap="round"><path d="M230 205 C215 180 205 176 188 186"/><path d="M330 180 C350 160 372 162 382 148"/><path d="M262 248 C256 280 250 292 236 304"/><path d="M398 252 C414 242 422 232 434 238"/></g>`;
+  const eyes = after
+    ? '<ellipse cx="258" cy="345" rx="9" ry="6" fill="#2A2320"/><ellipse cx="342" cy="345" rx="9" ry="6" fill="#2A2320"/>'
+    : '<ellipse cx="256" cy="348" rx="9" ry="5.2" fill="#2A2320"/><ellipse cx="344" cy="342" rx="9" ry="6.6" fill="#2A2320"/>';
+  const extras = after
+    ? '<ellipse cx="244" cy="392" rx="22" ry="12" fill="#E88B7A" opacity=".16"/><ellipse cx="356" cy="392" rx="22" ry="12" fill="#E88B7A" opacity=".16"/><ellipse cx="290" cy="270" rx="60" ry="24" fill="#fff" opacity=".12"/>'
+    : `<ellipse cx="256" cy="366" rx="18" ry="6" fill="${shade}" opacity=".45"/><ellipse cx="344" cy="362" rx="18" ry="6" fill="${shade}" opacity=".45"/><circle cx="364" cy="402" r="3.5" fill="#B7725A" opacity=".6"/><circle cx="238" cy="296" r="3" fill="#B7725A" opacity=".5"/>`;
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800"><defs>${defs}</defs>${bg}
+    <g ${tilt}>
+      <ellipse cx="300" cy="${after ? 296 : 300}" rx="${after ? 114 : 124}" ry="${after ? 132 : 140}" fill="${hair}"/>
+      <rect x="262" y="440" width="76" height="150" rx="30" fill="${skin}"/>
+      <ellipse cx="300" cy="474" rx="40" ry="14" fill="${shade}" opacity=".45"/>
+    </g>
+    ${body}
+    <g ${tilt}>
+      <ellipse cx="192" cy="348" rx="16" ry="26" fill="${skin}"/><ellipse cx="408" cy="348" rx="16" ry="26" fill="${skin}"/>
+      <ellipse cx="300" cy="335" rx="108" ry="132" fill="${skin}"/>
+      <path d="M192 318 C188 210 245 176 302 176 C368 176 414 214 408 318 C392 262 350 236 300 238 C262 240 214 258 192 318 Z" fill="${hair}"/>
+      ${flyaway}
+      <path d="M236 318 Q258 308 280 316" stroke="${hair}" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <path d="M320 316 Q342 308 364 318" stroke="${hair}" stroke-width="6" fill="none" stroke-linecap="round"/>
+      ${eyes}
+      <path d="M300 352 Q292 392 302 398" stroke="${shade}" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M274 420 Q300 436 326 420" stroke="#B5645A" stroke-width="4" fill="none" stroke-linecap="round"/>
+      ${extras}
+    </g>
+    ${after ? '' : '<rect width="600" height="800" fill="url(#room)"/>'}
+  </svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+/* ============ uploaded photo: browser-only preview ============ */
+function loadImage(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+function coverDraw(ctx, img, w, h) {
+  const r = Math.max(w / img.width, h / img.height);
+  const dw = img.width * r, dh = img.height * r;
+  ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+}
+function rgba(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+function drawBase(img) {
+  const c = document.createElement('canvas'); c.width = 600; c.height = 800;
+  coverDraw(c.getContext('2d'), img, 600, 800);
+  return c.toDataURL('image/jpeg', 0.9);
+}
+// 실제 AI가 아닌 미리보기용: 톤 보정 + 소프트 스무딩 + 배경색 비네팅
+function simulateAfter(img, bgId, variant) {
+  const W = 600, H = 800, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  const tones = ['brightness(1.06) contrast(1.04) saturate(.95)', 'brightness(1.1) contrast(1.02) saturate(.9)', 'brightness(1.04) contrast(1.06) saturate(1)'];
+  ctx.filter = tones[variant]; coverDraw(ctx, img, W, H);
+  ctx.filter = 'blur(3px) ' + tones[variant]; ctx.globalAlpha = 0.33; coverDraw(ctx, img, W, H);
+  ctx.globalAlpha = 1; ctx.filter = 'none';
+  const b = find(BACKGROUNDS, bgId), color = b.grad ? b.grad[0] : b.fill;
+  const g = ctx.createRadialGradient(W / 2, H * 0.42, W * 0.3, W / 2, H * 0.42, W * 0.86);
+  g.addColorStop(0, rgba(color, 0)); g.addColorStop(1, rgba(color, 0.85));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  return c.toDataURL('image/jpeg', 0.92);
+}
+
+/* ============ viewer ============ */
+const viewer = $('#viewer'), beforeLayer = $('#beforeLayer'), handle = $('#handle');
+let pos = 50, dragging = false;
+function setPos(p) {
+  pos = Math.max(0, Math.min(100, p));
+  beforeLayer.style.clipPath = `inset(0 ${100 - pos}% 0 0)`;
+  handle.style.left = pos + '%';
+  handle.setAttribute('aria-valuenow', Math.round(pos));
+}
+function moveTo(e) { const r = viewer.getBoundingClientRect(); setPos(((e.clientX - r.left) / r.width) * 100); }
+viewer.addEventListener('pointerdown', (e) => { if (state.busy) return; dragging = true; viewer.setPointerCapture(e.pointerId); moveTo(e); });
+viewer.addEventListener('pointermove', (e) => { if (dragging) moveTo(e); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => viewer.addEventListener(t, () => { dragging = false; }));
+handle.addEventListener('keydown', (e) => {
+  const step = e.shiftKey ? 10 : 2;
+  if (e.key === 'ArrowLeft') setPos(pos - step);
+  else if (e.key === 'ArrowRight') setPos(pos + step);
+  else if (e.key === 'Home') setPos(0);
+  else if (e.key === 'End') setPos(100);
+  else return;
+  e.preventDefault();
+});
+
+function introSweep() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const keys = [50, 26, 74, 50], dur = 1500, t0 = performance.now();
+  const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  (function frame(now) {
+    if (dragging) return;
+    const t = Math.min(1, (now - t0) / dur), seg = Math.min(2, Math.floor(t * 3)), lt = ease(t * 3 - seg);
+    setPos(keys[seg] + (keys[seg + 1] - keys[seg]) * lt);
+    if (t < 1) requestAnimationFrame(frame);
+  })(t0);
+}
+
+function renderViewer() {
+  if (state.source === 'server') return; // 결제 후 복귀 화면은 서버 원본/결과를 그대로 유지
+  if (state.source === 'sample') {
+    $('#beforeImg').src = portraitSVG({ mode: 'before', outfitId: state.outfit, bgId: state.bg });
+    $('#afterImg').src = portraitSVG({ mode: 'after', outfitId: state.outfit, bgId: state.bg });
+  } else {
+    $('#beforeImg').src = state.beforeUrl;
+    $('#afterImg').src = simulateAfter(state.img, state.bg, 0);
+  }
+}
+
+/* ============ chips ============ */
+function swatchFor(item, type) {
+  if (type === 'bg') return item.grad ? `linear-gradient(160deg, ${item.grad[0]}, ${item.grad[1]})` : item.fill;
+  return item.kind === 'suit' ? item.jacket : item.color;
+}
+function renderChips(rowSel, items, key, type) {
+  const row = $(rowSel);
+  row.innerHTML = items.map((it) => `
+    <button class="chip" role="radio" aria-checked="${state[key] === it.id}" data-id="${it.id}" tabindex="${state[key] === it.id ? 0 : -1}">
+      <span class="swatch" style="background:${swatchFor(it, type)}"></span>${it.name}
+    </button>`).join('');
+  row.onclick = (e) => { const b = e.target.closest('.chip'); if (b) selectOption(key, b.dataset.id); };
+  row.onkeydown = (e) => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    const i = items.findIndex((x) => x.id === state[key]);
+    const n = items[(i + (e.key === 'ArrowRight' ? 1 : items.length - 1)) % items.length];
+    selectOption(key, n.id); row.querySelector(`[data-id="${n.id}"]`).focus(); e.preventDefault();
+  };
+}
+function selectOption(key, id) {
+  if (state.busy || state[key] === id) return;
+  if (state.source === 'server') return toast('결제한 사진의 의상과 배경은 바꿀 수 없어요.');
+  state[key] = id;
+  renderAllChips(); renderViewer(); clearResults();
+}
+function renderAllChips() {
+  renderChips('#outfitRow', OUTFITS, 'outfit', 'outfit');
+  renderChips('#bgRow', BACKGROUNDS, 'bg', 'bg');
+}
+function scrollChipIntoView() {
+  ['#outfitRow', '#bgRow'].forEach((s) => $(s).querySelector('[aria-checked="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }));
+}
+
+/* ============ tier ============ */
+function setTier(tier) {
+  state.tier = tier;
+  document.querySelectorAll('#tierSeg button').forEach((x) => x.setAttribute('aria-checked', x.dataset.tier === tier));
+  const designer = tier === 'designer';
+  $('#memoBox').hidden = !designer;
+  $('#tierHint').textContent = designer
+    ? 'AI 결과물 3장에 더해, 디자이너가 요청하신 부분을 직접 다듬어 드려요. 24시간 안에 보내드리고, 미세 수정 1회까지 해드려요.'
+    : 'AI가 바로 3장을 만들어요. 그중 1장을 골라 고화질 원본으로 받아요.';
+  $('#runBtn').textContent = ctaLabel();
+}
+function applyPrices() {
+  document.querySelectorAll('[data-price]').forEach((el) => { el.textContent = won(PRICES[el.dataset.price]); });
+  document.querySelectorAll('[data-promo]').forEach((el) => { const p = PROMOS[el.dataset.promo]; el.textContent = p || ''; el.hidden = !p; });
+  document.querySelectorAll('[data-hero-price]').forEach((el) => { el.textContent = `기본형 ${priceText(el.dataset.heroPrice)}`; });
+  $('#runBtn').textContent = ctaLabel();
+}
+$('#tierSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || state.busy || state.retryPayment) return;
+  if (TRIAL) return toast('체험단은 디자이너 1:1 보정형으로 진행돼요.');
+  setTier(b.dataset.tier);
+});
+$('#memoChips').innerHTML = MEMO_CHIPS.map((t) => `<button class="chip" style="height:32px;padding:0 12px" data-t="${t}">+ ${t}</button>`).join('');
+$('#memoChips').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const m = $('#memo'); m.value = (m.value.trim() ? m.value.trim() + '\n' : '') + b.dataset.t;
+  m.dispatchEvent(new Event('input')); m.focus();
+});
+$('#memo').addEventListener('input', (e) => { $('#memoCount').textContent = `${e.target.value.length}/300`; });
+
+/* ============ bottom sheet ============ */
+const sheet = $('#sheet'), scrim = $('#scrim');
+let lastFocus = null;
+$('#presetGrid').innerHTML = PRESETS.map((p) => {
+  const o = find(OUTFITS, p.outfit), b = find(BACKGROUNDS, p.bg);
+  return `<button class="preset" data-id="${p.id}">
+    <span class="flex -space-x-1.5 mb-2"><span class="swatch" style="width:22px;height:22px;background:${swatchFor(b, 'bg')}"></span><span class="swatch" style="width:22px;height:22px;background:${swatchFor(o, 'outfit')}"></span></span>
+    <span class="block text-[14px] font-semibold">${p.name}</span>
+    <span class="block hint mt-0.5">${p.desc}</span>
+  </button>`;
+}).join('');
+function openSheet() {
+  lastFocus = document.activeElement;
+  sheet.classList.add('on'); scrim.classList.add('on'); sheet.setAttribute('aria-hidden', 'false');
+  setTimeout(() => sheet.querySelector('.preset')?.focus(), 250);
+}
+function closeSheet() {
+  sheet.classList.remove('on'); scrim.classList.remove('on'); sheet.setAttribute('aria-hidden', 'true');
+  sheet.style.transform = ''; lastFocus?.focus?.();
+}
+$('#openSheet').addEventListener('click', openSheet);
+$('#sheetSkip').addEventListener('click', closeSheet);
+scrim.addEventListener('click', closeSheet);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('on')) closeSheet(); });
+$('#presetGrid').addEventListener('click', (e) => {
+  const b = e.target.closest('.preset'); if (!b) return;
+  const p = find(PRESETS, b.dataset.id);
+  state.outfit = p.outfit; state.bg = p.bg;
+  renderAllChips(); renderViewer(); clearResults(); closeSheet();
+  setTimeout(scrollChipIntoView, 300);
+  toast(`${p.name} 프리셋을 적용했어요.`);
+});
+// drag-to-dismiss
+(() => {
+  const grip = $('#grip'); let y0 = 0, dy = 0, active = false;
+  grip.addEventListener('pointerdown', (e) => { active = true; y0 = e.clientY; dy = 0; grip.setPointerCapture(e.pointerId); sheet.classList.add('dragging'); });
+  grip.addEventListener('pointermove', (e) => { if (!active) return; dy = Math.max(0, e.clientY - y0); sheet.style.transform = `translateY(${dy}px)`; });
+  const end = () => { if (!active) return; active = false; sheet.classList.remove('dragging'); sheet.style.transform = ''; if (dy > 90) closeSheet(); };
+  grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
+})();
+
+/* ============ upload ============ */
+$('#fileInput').addEventListener('change', async (e) => {
+  const f = e.target.files?.[0]; e.target.value = '';
+  if (!f) return;
+  if (!/^image\//.test(f.type)) return toast('JPG, PNG, WEBP 사진을 올려주세요.');
+  if (f.size > 15 * 1024 * 1024) return toast('15MB 이하 사진을 올려주세요.');
+  try {
+    const url = URL.createObjectURL(f);
+    const img = await loadImage(url);
+    Object.assign(state, { img, file: f, source: 'upload', beforeUrl: drawBase(img), retryPayment: false });
+    $('#runBtn').textContent = ctaLabel();
+    URL.revokeObjectURL(url);
+    $('#sourceHint').textContent = `${f.name.length > 22 ? f.name.slice(0, 20) + '…' : f.name}`;
+    clearResults(); renderViewer(); setPos(50); updateModeNote();
+    openSheet();
+  } catch { toast('이 사진은 열 수 없어요. iPhone HEIC라면 JPG로 저장해 다시 올려주세요.'); }
+});
+
+/* ============ generation ============ */
+const loading = $('#loading'), stageText = $('#stageText');
+function setStage(i, pct) {
+  $('#stageCount').textContent = `${i + 1} / ${STAGES.length}`;
+  $('#stagePct').textContent = `${Math.round(pct)}%`;
+  $('#stageBar').style.width = pct + '%';
+  const next = STAGES[i];
+  if (stageText.textContent === next) return;
+  stageText.classList.add('out');
+  setTimeout(() => {
+    stageText.textContent = next; stageText.classList.remove('out'); stageText.classList.add('pre');
+    requestAnimationFrame(() => requestAnimationFrame(() => stageText.classList.remove('pre')));
+  }, 180);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function runMock() {
+  for (let i = 0; i < STAGES.length; i++) {
+    const from = (i / STAGES.length) * 100, to = ((i + 1) / STAGES.length) * 100;
+    for (let k = 0; k <= 4; k++) { setStage(i, from + ((to - from) * k) / 4); await sleep(190); }
+  }
+  return [0, 1, 2].map((v) => state.source === 'sample'
+    ? portraitSVG({ mode: 'after', outfitId: state.outfit, bgId: state.bg, variant: v })
+    : simulateAfter(state.img, state.bg, v));
+}
+
+// 결제 완료 후 서버 생성 작업의 진행 상황을 SSE로 받아 화면에 반영
+function streamJob(jobId) {
+  return new Promise((resolve, reject) => {
+    const es = new EventSource(`/api/jobs/${jobId}/events`);
+    es.addEventListener('stage', (e) => { const d = JSON.parse(e.data); setStage(d.index, d.progress); });
+    es.addEventListener('queue', (e) => { const { ahead } = JSON.parse(e.data); stageText.textContent = `앞에 ${ahead}명이 기다리고 있어요`; });
+    es.addEventListener('done', (e) => { es.close(); resolve(JSON.parse(e.data)); }); // { previews: [서명된 워터마크 URL] } 또는 { selected }
+    es.addEventListener('fail', (e) => { es.close(); reject(new Error(JSON.parse(e.data).message)); });
+    es.onerror = () => { if (es.readyState === EventSource.CLOSED) reject(new Error('연결이 끊겼어요. 새로고침하면 결과를 다시 불러와요.')); };
+  });
+}
+
+function setBusy(on, label) {
+  state.busy = on;
+  $('#runBtn').disabled = on;
+  $('#runBtn').textContent = on ? label : ctaLabel();
+}
+
+async function showGeneration(runner) {
+  setBusy(true, '보정하는 중...');
+  clearResults(); setStage(0, 0); loading.classList.add('on');
+  try {
+    const out = await runner();
+    const data = Array.isArray(out) ? { previews: out } : out;
+    if (data.selected) { // 이미 확정된 작업으로 복귀한 경우
+      state.results = [data.selected.downloadUrl]; renderResults();
+      showFinal(0, data.selected.downloadUrl, data.selected.designerRequestId, false);
+    } else {
+      state.results = data.previews;
+      $('#afterImg').src = data.previews[0]; setPos(50);
+      renderResults();
+      toast('3장이 준비됐어요. 마음에 드는 1장을 골라주세요.');
+    }
+  } catch (err) {
+    toast(err.message || '보정에 실패했어요. 다시 시도해주세요.');
+  } finally {
+    loading.classList.remove('on'); setBusy(false);
+  }
+}
+
+// 결제 승인 후 복귀: 리다이렉트로 사라진 화면 상태를 서버 응답으로 복원하고 생성 진행 표시
+async function resumePaidJob(info) {
+  state.retryPayment = false;
+  state.jobId = info.jobId; state.source = 'server';
+  state.outfit = info.outfit; state.bg = info.background;
+  setTier(info.tier); renderAllChips();
+  if (info.memo) { $('#memo').value = info.memo; $('#memo').dispatchEvent(new Event('input')); }
+  $('#beforeImg').src = `/api/jobs/${info.jobId}/original`;
+  $('#sourceHint').textContent = '결제가 완료됐어요.';
+  await showGeneration(() => streamJob(info.jobId));
+}
+
+$('#runBtn').addEventListener('click', async () => {
+  if (state.busy) return;
+  if (TRIAL && !$('#cReview').checked) {
+    $('#trialConsent').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return toast('체험단은 후기 작성 동의가 필요해요.');
+  }
+  if (!API_MODE) return showGeneration(runMock);
+  // 체험단은 절대 결제로 넘기지 않음: 서버가 Payment.startTrial을 제공할 때만 진행
+  if (TRIAL && !window.Payment?.startTrial) return toast('체험 접수는 당근 채팅으로 안내드려요.');
+
+  try {
+    if (TRIAL) {
+      if (!state.file) return toast('먼저 사진을 올려주세요.');
+      setBusy(true, '체험 접수 중...');
+      const info = await Payment.startTrial({
+        file: state.file, outfit: state.outfit, background: state.bg, memo: $('#memo').value.trim(),
+        consent: { review: true, beforeAfter: $('#cShare').checked },
+      });
+      await resumePaidJob(info);
+      return;
+    }
+    if (state.retryPayment) {
+      setBusy(true, '결제 준비 중...');
+      await Payment.retry();
+      return;
+    }
+    if (!state.file) return toast('먼저 사진을 올려주세요.');
+    setBusy(true, '사진 확인 중...');
+    await Payment.checkout({
+      file: state.file, outfit: state.outfit, background: state.bg, tier: state.tier,
+      memo: $('#memo').value.trim(),
+      onStatus: (label) => { $('#runBtn').textContent = label; },
+    });
+    // 이후 흐름: 결제창 → 토스 successUrl로 리다이렉트 → Payment.handleReturn
+  } catch (err) {
+    if (['JOB_EXPIRED', 'ALREADY_PAID'].includes(err.code)) state.retryPayment = false;
+    toast(err.message || '결제를 시작하지 못했어요.');
+  } finally {
+    setBusy(false);
+  }
+});
+
+/* ============ results: 3장 택1 ============ */
+const TICK = '<span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
+function clearResults() {
+  Object.assign(state, { results: [], pick: null, finalized: false, finalUrl: null });
+  $('#results').hidden = true;
+  viewer.classList.remove('previewing', 'demo');
+}
+function renderResults() {
+  $('#results').hidden = false;
+  viewer.classList.add('previewing'); viewer.classList.toggle('demo', !API_MODE);
+  $('#resultsTitle').textContent = '마음에 드는 1장을 골라주세요';
+  $('#resultHint').hidden = false; $('#designerStatus').hidden = true;
+  $('#confirmPickBtn').hidden = false; $('#finalDownload').hidden = true;
+  $('#resultGrid').innerHTML = state.results.map((src, i) => `
+    <div>
+      <button class="tile w-full ${API_MODE ? '' : 'wm-demo'}" role="radio" aria-checked="false" data-i="${i}" aria-label="${VARIANT_NAMES[i]}">
+        <img src="${src}" alt="${VARIANT_NAMES[i]} 미리보기">${TICK}
+      </button>
+      <p class="hint text-center mt-1.5">${VARIANT_NAMES[i]}</p>
+    </div>`).join('');
+  updatePick();
+}
+function updatePick() {
+  document.querySelectorAll('#resultGrid .tile').forEach((t) => t.setAttribute('aria-checked', state.pick === +t.dataset.i));
+  $('#selCount').textContent = state.pick == null ? '미리보기' : `${VARIANT_NAMES[state.pick]} 선택`;
+  $('#confirmPickBtn').disabled = state.pick == null;
+}
+$('#resultGrid').addEventListener('click', (e) => {
+  const t = e.target.closest('.tile'); if (!t || state.finalized || state.busy) return;
+  state.pick = +t.dataset.i;
+  $('#afterImg').src = state.results[state.pick];
+  updatePick();
+});
+
+// 확정 시트
+const pickSheet = $('#pickSheet'), pickScrim = $('#pickScrim');
+function openPickSheet() {
+  $('#pickThumb').src = state.results[state.pick];
+  pickSheet.classList.add('on'); pickScrim.classList.add('on'); pickSheet.setAttribute('aria-hidden', 'false');
+  setTimeout(() => $('#pickConfirm').focus(), 250);
+}
+function closePickSheet() {
+  pickSheet.classList.remove('on'); pickScrim.classList.remove('on'); pickSheet.setAttribute('aria-hidden', 'true');
+}
+$('#confirmPickBtn').addEventListener('click', () => { if (state.pick != null) openPickSheet(); });
+$('#pickCancel').addEventListener('click', closePickSheet);
+pickScrim.addEventListener('click', closePickSheet);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pickSheet.classList.contains('on')) closePickSheet(); });
+
+$('#pickConfirm').addEventListener('click', async () => {
+  const i = state.pick; if (i == null || state.busy) return;
+  closePickSheet(); setBusy(true, '확정하는 중...');
+  try {
+    if (API_MODE) {
+      const r = await fetch('/api/select-photo', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jobId: state.jobId, index: i + 1 }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || '확정하지 못했어요. 다시 시도해주세요.');
+      showFinal(i, j.downloadUrl, j.designerRequestId, true);
+    } else {
+      // Mock: 서버 삭제 없이 화면 흐름만 재현
+      showFinal(i, state.results[i], state.tier === 'designer' ? 'DR-DEMO' : null, true);
+    }
+  } catch (err) { toast(err.message); } finally { setBusy(false); }
+});
+
+function showFinal(i, url, designerRequestId, announce) {
+  Object.assign(state, { finalized: true, finalUrl: url, pick: 0, results: [url] });
+  viewer.classList.remove('previewing', 'demo');
+  $('#afterImg').src = url; setPos(50);
+  $('#resultGrid').innerHTML = `<div><button class="tile w-full" role="radio" aria-checked="true" data-i="0" aria-label="${VARIANT_NAMES[i] ?? '확정본'}"><img src="${url}" alt="확정한 사진">${TICK}</button><p class="hint text-center mt-1.5">${VARIANT_NAMES[i] ?? '확정본'}</p></div>`;
+  $('#resultsTitle').textContent = '확정한 사진';
+  $('#selCount').textContent = '고화질 원본';
+  $('#resultHint').hidden = true; $('#confirmPickBtn').hidden = true; $('#finalDownload').hidden = false;
+  const ds = $('#designerStatus');
+  if (designerRequestId) {
+    const memo = $('#memo').value.trim();
+    ds.hidden = false;
+    ds.innerHTML = `<b class="font-semibold">디자이너 보정 요청을 접수했어요.</b> (${escapeHtml(designerRequestId)})<br>${memo ? '요청 내용: ' + escapeHtml(memo).replace(/\n/g, ', ') : '요청 메모 없이 전반적인 완성도를 다듬어 드려요.'}<br><span class="text-sub">확정한 사진을 기준으로 보정하고, 끝나면 알림으로 알려드려요.</span>`;
+  } else ds.hidden = true;
+  $('#trialReview').hidden = !TRIAL;
+  if (announce) toast(API_MODE ? '확정했어요. 나머지 사진은 서버에서 삭제됐어요.' : '확정했어요. (미리보기 모드라 실제 삭제는 일어나지 않아요)');
+}
+
+$('#finalDownload').addEventListener('click', () => {
+  if (!state.finalUrl) return;
+  const a = document.createElement('a');
+  a.href = API_MODE ? `${state.finalUrl}&download=1` : state.finalUrl;
+  a.download = `단정_확정본.${state.source === 'sample' && !API_MODE ? 'svg' : 'jpg'}`;
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('저장을 시작했어요.');
+});
+
+/* ============ misc ============ */
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2400);
+}
+function escapeHtml(s) { return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function updateModeNote() {
+  $('#modeNote').textContent = API_MODE
+    ? '사진은 암호화 연결로 전송되고, 168시간 뒤 서버에서 자동 삭제돼요.'
+    : (state.source === 'sample'
+      ? '미리보기 모드예요. 샘플 일러스트로 의상과 배경 조합을 확인할 수 있어요.'
+      : '미리보기 모드예요. 올린 사진은 이 브라우저 안에서만 처리되고 어디로도 전송되지 않아요. 정장 합성은 서버 연결 후 동작해요.');
+}
+$('#securityPill').addEventListener('click', () => toast('원본과 결과물은 168시간 뒤 서버에서 자동 영구 삭제돼요.'));
+
+renderAllChips(); renderViewer(); setPos(50); updateModeNote(); applyPrices();
+
+if (TRIAL) {
+  setTier('designer');
+  $('#trialBanner').hidden = false; $('#trialConsent').hidden = false;
+  $('#reviewTpl').textContent = REVIEW_TPL;
+}
+$('#copyReview').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(REVIEW_TPL); toast('질문을 복사했어요. 당근 채팅에 붙여넣어 주세요.'); }
+  catch { toast('복사가 막혀 있어요. 질문을 길게 눌러 복사해 주세요.'); }
+});
+
+if (API_MODE) {
+  // 결제 모듈은 실서비스(서버 서빙)에서만 로드
+  const s = document.createElement('script');
+  s.src = '/payment.js';
+  // 결제 모듈이 없는 곳(아티팩트 미리보기 등)에서는 데모 모드로 전환
+  s.onerror = () => { API_MODE = false; updateModeNote(); setTimeout(introSweep, 500); };
+  s.onload = async () => {
+    Payment.setToast(toast);
+    try {
+      const cfg = await Payment.init();
+      Object.keys(PRICES).forEach((k) => { if (cfg.tiers[k]) { PRICES[k] = cfg.tiers[k].price; PROMOS[k] = cfg.tiers[k].promo ?? null; } });
+      applyPrices();
+    } catch { toast('가격 정보를 불러오지 못했어요. 새로고침해주세요.'); }
+    const returned = await Payment.handleReturn({
+      onConfirming: () => { setBusy(true, '결제 확인 중...'); },
+      onPaid: (info) => { setBusy(false); resumePaidJob(info); },
+      onFail: (msg, { canRetry }) => {
+        setBusy(false);
+        state.retryPayment = !!canRetry;
+        if (canRetry) $('#sourceHint').textContent = '올린 사진으로 바로 다시 결제할 수 있어요.';
+        $('#runBtn').textContent = ctaLabel();
+        toast(msg);
+      },
+    });
+    if (!returned) setTimeout(introSweep, 500);
+  };
+  document.head.appendChild(s);
+} else {
+  setTimeout(introSweep, 500);
+}
+</script>
+</body>
+</html>
