@@ -1,6 +1,7 @@
 # 단정 웹앱 — 개발 기준 문서 (담당: dangjeong-dev)
 
 - 앱: https://claude.ai/artifact/6aTSbTNQgYE6QWMsuSAZXa (slug `2d298860-b53c-4bfb-b2b5-e1b6d4b80b65`)
+- 공개 범위: **비공개(대표님만 보기) 유지** — 2026-12-06 대표님 결정. 공개 전환은 대표님 지시가 있을 때만
 - 체험단 링크: 위 주소 끝에 `#trial` (실서버에서는 `?trial`도 동작)
 - 화면·정책 기준: `company/products/ai-id-photo-app.md`, 가격: `company/pricing.md`
 - 체험단 운영: `ops/dangjeong-trial/tracker.md`, 사례: `ops/dangjeong-trial/cases/`
