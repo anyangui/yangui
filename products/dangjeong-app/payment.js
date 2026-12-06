@@ -17,7 +17,9 @@
   }
 
   async function api(url, opts) {
-    const r = await fetch(url, opts);
+    let r;
+    try { r = await fetch(url, opts); }
+    catch { throw new Error('서버에 연결하지 못했어요. 노트북의 서버 창이 켜져 있는지 확인해 주세요.'); }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(j.error || '서버와 연결하지 못했어요.'), { code: j.code });
     return j;

@@ -75,6 +75,9 @@
   .handle::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
   .knob { position: absolute; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 999px; background: #fff; border: 1px solid rgba(0,0,0,.08); box-shadow: 0 2px 10px rgba(0,0,0,.18); display: grid; place-items: center; color: #1C2B33; }
   .handle:focus-visible { outline: none; }
+  /* 서버 모드: AI 결과가 나오기 전에는 가짜 보정 없이 내 사진만 보여줌 */
+  .viewer.single .before-layer, .viewer.single .handle, .viewer.single .tag { display: none; }
+  .viewer.single { cursor: default; }
   .handle:focus-visible .knob { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   /* loading overlay */
@@ -180,6 +183,7 @@
           </div>
         </div>
       </div>
+      <p id="comboNote" class="mt-3 max-w-[520px] text-[14px] font-semibold" hidden></p>
       <p id="modeNote" class="hint mt-3 max-w-[520px]"></p>
     </section>
 
@@ -491,8 +495,13 @@ function renderViewer() {
     $('#afterImg').src = portraitSVG({ mode: 'after', outfitId: state.outfit, bgId: state.bg });
   } else {
     $('#beforeImg').src = state.beforeUrl;
-    $('#afterImg').src = simulateAfter(state.img, state.bg, 0);
+    // 서버 모드는 실제 AI 결과만 보여줌 (브라우저 가짜 보정 안 함)
+    $('#afterImg').src = API_MODE ? state.beforeUrl : simulateAfter(state.img, state.bg, 0);
   }
+  const waiting = API_MODE && state.source === 'upload' && !state.results.length;
+  viewer.classList.toggle('single', waiting);
+  $('#comboNote').hidden = !waiting;
+  if (waiting) $('#comboNote').textContent = `${find(OUTFITS, state.outfit).name} · ${find(BACKGROUNDS, state.bg).name} 조합으로 시작을 누르면 AI가 실제 사진 3장을 만들어요.`;
 }
 
 /* ============ chips ============ */
@@ -518,7 +527,7 @@ function selectOption(key, id) {
   if (state.busy || state[key] === id) return;
   if (state.source === 'server') return toast('결제한 사진의 의상과 배경은 바꿀 수 없어요.');
   state[key] = id;
-  renderAllChips(); renderViewer(); clearResults();
+  renderAllChips(); clearResults(); renderViewer();
 }
 function renderAllChips() {
   renderChips('#outfitRow', OUTFITS, 'outfit', 'outfit');
@@ -586,7 +595,7 @@ $('#presetGrid').addEventListener('click', (e) => {
   const b = e.target.closest('.preset'); if (!b) return;
   const p = find(PRESETS, b.dataset.id);
   state.outfit = p.outfit; state.bg = p.bg;
-  renderAllChips(); renderViewer(); clearResults(); closeSheet();
+  renderAllChips(); clearResults(); renderViewer(); closeSheet();
   setTimeout(scrollChipIntoView, 300);
   toast(`${p.name} 프리셋을 적용했어요.`);
 });
@@ -746,6 +755,7 @@ function clearResults() {
 }
 function renderResults() {
   $('#results').hidden = false;
+  viewer.classList.remove('single'); $('#comboNote').hidden = true;
   viewer.classList.add('previewing'); viewer.classList.toggle('demo', !API_MODE);
   $('#resultsTitle').textContent = '마음에 드는 1장을 골라주세요';
   $('#resultHint').hidden = false; $('#designerStatus').hidden = true;

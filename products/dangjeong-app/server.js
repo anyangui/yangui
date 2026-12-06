@@ -164,7 +164,7 @@ const err = (res, code, msg) => send(res, code, { error: msg });
 function readJson(req) {
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
-    req.on('data', (c) => { size += c.length; if (size > MAX_BODY) { reject(new Error('too big')); req.destroy(); } else chunks.push(c); });
+    req.on('data', (c) => { size += c.length; if (size > MAX_BODY) reject(Object.assign(new Error('사진 용량이 너무 커요. 다른 사진으로 올려주세요.'), { status: 413 })); else chunks.push(c); });
     req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch (e) { reject(e); } });
     req.on('error', reject);
   });
@@ -182,6 +182,7 @@ const trialCount = () => [...jobs.values()].filter((j) => j.trial && j.status !=
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const p = url.pathname;
+  if (p.startsWith('/api/') && !p.endsWith('/events')) console.log(`${new Date().toLocaleTimeString('ko-KR')} ${req.method} ${p}`);
   try {
     if (req.method === 'GET' && (p === '/' || p === '/index.html')) return sendFile(res, path.join(ROOT, 'index.html'), 'text/html; charset=utf-8');
     if (req.method === 'GET' && p === '/payment.js') return sendFile(res, path.join(ROOT, 'payment.js'), 'text/javascript; charset=utf-8');
@@ -262,7 +263,7 @@ const server = http.createServer(async (req, res) => {
     err(res, 404, '없는 주소예요.');
   } catch (e) {
     console.error(e);
-    if (!res.headersSent) err(res, 500, '서버 오류가 났어요. 잠시 후 다시 시도해주세요.');
+    if (!res.headersSent) err(res, e.status || 500, e.status ? e.message : '서버 오류가 났어요. 잠시 후 다시 시도해주세요.');
   }
 });
 
