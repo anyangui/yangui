@@ -309,6 +309,19 @@
     padding: 10px 8px; border-radius: 10px;
     background: rgba(140,123,255,0.08); border: 1px solid rgba(140,123,255,0.25);
   }
+  .gr-btn {
+    font-family: var(--font-mono); font-size: 9.5px; font-weight: 600;
+    padding: 4px 9px; border-radius: 7px; border: 1px solid var(--border-strong);
+    background: var(--bg-raised); color: var(--text-dim); cursor: pointer;
+  }
+  .gr-btn:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+  .gr-btn:disabled { opacity: 0.5; cursor: default; }
+  .gr-bars {
+    width: 100%; height: 16px; display: flex; align-items: flex-end; gap: 0;
+    border-radius: 4px; overflow: hidden; background: var(--bg-strip);
+  }
+  .gr-bar { flex: 1 1 0; min-width: 1px; background: var(--danger); opacity: 0.8; }
+  .gr-label { font-family: var(--font-mono); font-size: 8.5px; color: var(--text-faint); letter-spacing: 0.04em; }
 
   .channels-row {
     display: flex;
@@ -1745,6 +1758,80 @@ async function renderTrackPreview(buffer, trackState, isVocal) {
   return offline.startRendering();
 }
 
+// --- Estimated gain-reduction graphs. Web Audio only exposes a compressor's
+// live `.reduction` value during real-time playback, not for an offline
+// render — so instead, each of these isolates ONE dynamics stage (nothing
+// else: no EQ, no reverb, no panning) and renders dry vs through-that-stage-
+// only, then compareGrPeaks() below diffs their amplitude envelopes bucket by
+// bucket. It's an estimate from comparing rendered envelopes, not a sample-
+// accurate reading, which is why the UI labels it "추정".
+async function renderDeEsserOnly(buffer, humanizeValue) {
+  if (!buffer) return null;
+  const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const offline = new OfflineCtx(2, buffer.length, buffer.sampleRate);
+  const deEsser = buildDeEsser(offline);
+  deEsser.comp.threshold.value = -12 - (humanizeValue / 100) * 28;
+  deEsser.comp.ratio.value = 2 + (humanizeValue / 100) * 8;
+  deEsser.output.connect(offline.destination);
+  const src = offline.createBufferSource();
+  src.buffer = buffer;
+  src.connect(deEsser.input);
+  src.start(0);
+  return offline.startRendering();
+}
+// A plain, unprocessed sum of every loaded track (and a direct master file)
+// — the "dry mix" to compare the isolated bus compressor against.
+async function renderDryMix(buffers, duration) {
+  if (!(duration > 0)) return null;
+  const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const sampleRate = 44100;
+  const length = Math.max(1, Math.ceil(duration * sampleRate) + 1);
+  const offline = new OfflineCtx(2, length, sampleRate);
+  TRACKS.forEach((t) => {
+    const buf = buffers[t.id];
+    if (!buf) return;
+    const src = offline.createBufferSource();
+    src.buffer = buf;
+    src.connect(offline.destination);
+    src.start(0);
+  });
+  if (buffers.master) {
+    const src = offline.createBufferSource();
+    src.buffer = buffers.master;
+    src.connect(offline.destination);
+    src.start(0);
+  }
+  return offline.startRendering();
+}
+async function renderBusCompOnly(dryMixBuffer, compKnobValue) {
+  if (!dryMixBuffer) return null;
+  const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const offline = new OfflineCtx(2, dryMixBuffer.length, dryMixBuffer.sampleRate);
+  const comp = offline.createDynamicsCompressor();
+  comp.threshold.value = -8 - (compKnobValue / 100) * 10;
+  comp.ratio.value = 1.5 + (compKnobValue / 100) * 2.5;
+  comp.attack.value = 0.03; comp.release.value = 0.25; comp.knee.value = 15;
+  comp.connect(offline.destination);
+  const src = offline.createBufferSource();
+  src.buffer = dryMixBuffer;
+  src.connect(comp);
+  src.start(0);
+  return offline.startRendering();
+}
+// Per-bucket estimated reduction in dB (negative = quieter after the stage);
+// clamped to a sane display range so one stray transient doesn't blow out
+// the graph's scale.
+function computeGrCurve(rawPeaks, procPeaks) {
+  return rawPeaks.map((p, i) => {
+    const q = procPeaks[i] || [0, 0];
+    const ampRaw = Math.max(Math.abs(p[0]), Math.abs(p[1]));
+    const ampProc = Math.max(Math.abs(q[0]), Math.abs(q[1]));
+    if (ampRaw < 0.0005) return 0;
+    const db = 20 * Math.log10(Math.max(ampProc, 0.0000001) / ampRaw);
+    return Math.max(-24, Math.min(6, db));
+  });
+}
+
 function syncTrackParams(g, tracksState) {
   if (!g) return;
   const audibleMap = computeAudibleMap(tracksState);
@@ -1920,6 +2007,22 @@ function Meter({ level, height = 150 }) {
 }
 
 /* ---------- Waveform / upload slot ---------- */
+// A thin bar-graph of estimated gain reduction over time (see computeGrCurve)
+// — only the reduction (negative dB) is drawn, as bar height, so it reads
+// like a simple "how hard did this hit" meter rather than a signed graph.
+function GrBars({ curve }) {
+  if (!curve) return null;
+  return (
+    <div className="gr-bars" title="추정 게인리덕션(dB) — 해당 단계만 따로 오프라인 렌더링해 전/후 레벨을 비교한 추정치예요">
+      {curve.map((v, i) => {
+        const amt = Math.max(0, -v);
+        const pct = Math.min(1, amt / 18);
+        return <span key={i} className="gr-bar" style={{ height: (pct * 100) + '%' }} />;
+      })}
+    </div>
+  );
+}
+
 function WaveformSlot({ trackId, color, fileName, peaks, displayPeaks, bufferDuration, elapsed, error, onFile, onClear, headerExtra, height }) {
   const inputRef = useRef(null);
   const canvasRef = useRef(null);
@@ -2198,7 +2301,7 @@ function ChannelStrip({ track, state, level, onVolume, onPan, onMute, onSolo, on
 }
 
 /* ---------- Inspector: selected-channel EQ + Pan (Cubase-style left zone) ---------- */
-function Inspector({ track, state, onKnob, onPan, onHumanize, onFx }) {
+function Inspector({ track, state, onKnob, onPan, onHumanize, onFx, grCurve, onRefreshGr, isRenderingGr }) {
   if (!track) {
     return (
       <div className="inspector-panel inspector-empty">
@@ -2247,6 +2350,19 @@ function Inspector({ track, state, onKnob, onPan, onHumanize, onFx }) {
           <span className="inspector-hint-sm">65% 이하: 디에서 + 메탈릭 공명 감쇠 + 코러스 더블링 + 룸 앰비언스. 65% 초과: 트랜지언트 소프트닝 + 2차 더블링 보이스까지 더해 더 강하게 로봇 느낌을 줄여요.</span>
         ) : (
           <span className="inspector-hint-sm">메탈릭 공명 감쇠 + 코러스 더블링 + 룸 앰비언스로 AI 특유의 너무 깨끗하고 정적인 음색을 자연스럽게 풀어줘요.</span>
+        )}
+        {track.vocalFocus && (
+          <>
+            <button type="button" className="gr-btn" onClick={onRefreshGr} disabled={isRenderingGr}>
+              {isRenderingGr ? '렌더링 중…' : '디에서 게인리덕션 보기'}
+            </button>
+            {grCurve && (
+              <>
+                <span className="gr-label">추정 GR (디에서만, dB)</span>
+                <GrBars curve={grCurve} />
+              </>
+            )}
+          </>
         )}
       </div>
     </div>
@@ -2389,6 +2505,11 @@ function App() {
   const [trackPreviewPeaks, setTrackPreviewPeaks] = useState({});
   const [trackWaveView, setTrackWaveView] = useState({});
   const [renderingTrackId, setRenderingTrackId] = useState(null);
+  // Estimated gain-reduction graphs: vocal de-esser (per vocal track id) and
+  // master bus compressor (single curve) — see computeGrCurve.
+  const [vocalGrCurve, setVocalGrCurve] = useState({});
+  const [masterGrCurve, setMasterGrCurve] = useState(null);
+  const [renderingGrId, setRenderingGrId] = useState(null);
 
   const emptyAudioMap = () => { const m = {}; TRACKS.forEach((t) => { m[t.id] = null; }); m.master = null; return m; };
   const [buffers, setBuffers] = useState(emptyAudioMap);
@@ -2567,6 +2688,8 @@ function App() {
       setPeaksMap((prev) => ({ ...prev, [id]: peaks }));
       setTrackPreviewPeaks((prev) => ({ ...prev, [id]: null }));
       setTrackWaveView((prev) => ({ ...prev, [id]: 'raw' }));
+      setVocalGrCurve((prev) => ({ ...prev, [id]: null }));
+      setMasterGrCurve(null);
     } catch (err) {
       setFileErrors((prev) => ({ ...prev, [id]: '디코딩 실패 · 다시 시도' }));
       setTimeout(() => setFileErrors((prev) => ({ ...prev, [id]: null })), 2600);
@@ -2583,6 +2706,8 @@ function App() {
     setPeaksMap((prev) => ({ ...prev, [id]: null }));
     setTrackPreviewPeaks((prev) => ({ ...prev, [id]: null }));
     setTrackWaveView((prev) => ({ ...prev, [id]: 'raw' }));
+    setVocalGrCurve((prev) => ({ ...prev, [id]: null }));
+    setMasterGrCurve(null);
   };
 
   // switchView defaults to true (an explicit "마스터링 시작하기" or manual
@@ -2629,6 +2754,44 @@ function App() {
       // offline rendering can be unsupported in some embeds; raw waveform stays as fallback
     } finally {
       setRenderingTrackId(null);
+    }
+  };
+
+  const refreshVocalGr = async (trackId) => {
+    const buf = buffers[trackId];
+    if (!buf || renderingGrId) return;
+    setRenderingGrId(trackId);
+    try {
+      const processed = await renderDeEsserOnly(buf, tracksState[trackId].humanize);
+      if (processed) {
+        const rawPeaks = computePeaks(buf, 80);
+        const procPeaks = computePeaks(processed, 80);
+        setVocalGrCurve((prev) => ({ ...prev, [trackId]: computeGrCurve(rawPeaks, procPeaks) }));
+      }
+    } catch (err) {
+      // offline rendering can be unsupported in some embeds; graph just stays unavailable
+    } finally {
+      setRenderingGrId(null);
+    }
+  };
+
+  const refreshMasterGr = async () => {
+    if (!(duration > 0) || renderingGrId) return;
+    setRenderingGrId('master');
+    try {
+      const dryMix = await renderDryMix(buffers, duration);
+      if (dryMix) {
+        const processed = await renderBusCompOnly(dryMix, masterKnobs.comp);
+        if (processed) {
+          const rawPeaks = computePeaks(dryMix, 100);
+          const procPeaks = computePeaks(processed, 100);
+          setMasterGrCurve(computeGrCurve(rawPeaks, procPeaks));
+        }
+      }
+    } catch (err) {
+      // offline rendering can be unsupported in some embeds; graph just stays unavailable
+    } finally {
+      setRenderingGrId(null);
     }
   };
 
@@ -2928,6 +3091,9 @@ function App() {
               onPan={(v) => updateTrack(selectedTrackId, { pan: v })}
               onHumanize={(v) => updateTrack(selectedTrackId, { humanize: v })}
               onFx={(key, v) => updateTrack(selectedTrackId, { [key]: v })}
+              grCurve={vocalGrCurve[selectedTrackId]}
+              onRefreshGr={() => refreshVocalGr(selectedTrackId)}
+              isRenderingGr={renderingGrId === selectedTrackId}
             />
             <div className="channels-row">
               {TRACKS.map((t) => (
@@ -3034,6 +3200,15 @@ function App() {
                 </button>
               ))}
             </div>
+            <button type="button" className="gr-btn" onClick={refreshMasterGr} disabled={!hasAnyAudio || renderingGrId != null} style={{ marginBottom: '8px' }}>
+              {renderingGrId === 'master' ? '렌더링 중…' : '버스 컴프레서 게인리덕션 보기'}
+            </button>
+            {masterGrCurve && (
+              <div style={{ marginBottom: '10px' }}>
+                <span className="gr-label">추정 GR (버스 컴프레서만, dB)</span>
+                <GrBars curve={masterGrCurve} />
+              </div>
+            )}
             <button className={'master-btn' + (masteringStatus === 'done' ? ' is-done' : '')} onClick={startMastering} disabled={!hasAnyAudio || masteringStatus === 'running'} title={!hasAnyAudio ? '먼저 트랙이나 믹스 파일을 업로드해주세요' : undefined}>
               {masteringStatus === 'idle' && (<><IconSpark width="14" height="14" /> 마스터링 시작하기</>)}
               {masteringStatus === 'running' && '마스터링 진행 중...'}
