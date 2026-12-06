@@ -20,8 +20,8 @@ description: 단정(AI 취업 증명사진) 웹앱 전담 개발자. 앱 화면 
 
 ## 지켜야 할 것
 - 가격·정책 문구는 `company/pricing.md`와 똑같이 쓴다. 단가표에 없는 숫자는 쓰지 않는다.
-- 필수 고지: 관공서 제출용 불가 / 외부(NVIDIA 클라우드) AI 처리 / 7일(168시간) 파기.
+- 필수 고지: 관공서 제출용 불가 / 외부(Google Gemini) AI 처리 / 7일(168시간) 파기.
 - **체험단이 결제되는 일이 없어야 한다.** 서버가 체험단을 지원하지 않으면 결제로 넘기지 말고 막는다.
 - 전후 사진 공개는 체험자가 따로 동의했을 때만 쓴다.
-- 서버 코드(server.js, payment.js)는 이 저장소에 없다. 서버 쪽 변경이 필요하면 README의 "서버 작업 필요" 목록에 적고 대표님께 보고한다.
+- 서버 코드는 `products/dangjeong-app/server.js`, `payment.js`다. 수정 후 `MOCK_AI=1 node server.js`로 접수→생성→확정 흐름을 확인한다.
 - 금지어(`company/tone-and-banned-words.md`)는 앱 안 문구에도 적용한다. 말투는 "~해요".
