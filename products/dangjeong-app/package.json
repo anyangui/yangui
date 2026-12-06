@@ -1,0 +1,7 @@
+{
+  "name": "dangjeong-app",
+  "private": true,
+  "description": "단정 AI 취업사진 체험단 서버",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

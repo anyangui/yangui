@@ -174,9 +174,9 @@
               <span id="stageCount" class="text-[12px] font-semibold text-accent">1 / 5</span>
               <span id="stagePct" class="text-[12px] text-sub">0%</span>
             </div>
-            <span id="stageText" class="stage-text">NVIDIA 가속 엔진 구동 중...</span>
+            <span id="stageText" class="stage-text">AI 엔진 준비 중...</span>
             <div class="bar mt-3"><i id="stageBar"></i></div>
-            <p class="hint mt-2.5">사진 한 장당 보통 20초 안팎 걸려요.</p>
+            <p class="hint mt-2.5">3장을 한 번에 만들고 있어요. 창을 닫지 말고 기다려 주세요.</p>
           </div>
         </div>
       </div>
@@ -237,7 +237,7 @@
         <svg class="flex-none mt-0.5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6L12 3z"/><path d="M8.5 12l2.4 2.4 4.6-4.8"/></svg>
         <div>
           <p class="label">7일(168시간) 뒤 자동 영구 파기</p>
-          <p class="hint mt-1">올린 원본과 결과물은 보정용으로만 서버에 저장되고, 168시간이 지나면 자동으로 삭제돼요. 보정 처리를 위해 사진이 NVIDIA 클라우드 AI로 전송돼요.</p>
+          <p class="hint mt-1">올린 원본과 결과물은 보정용으로만 서버에 저장되고, 168시간이 지나면 자동으로 삭제돼요. 보정 처리를 위해 사진이 Google AI(Gemini)로 전송돼요.</p>
           <p class="hint mt-1"><b class="font-semibold" style="color:var(--text)">취업·이력서·SNS 프로필용이에요.</b> 여권·주민등록증 등 관공서 제출용으로는 쓸 수 없어요.</p>
         </div>
       </div>
@@ -262,7 +262,7 @@
       <div id="trialConsent" class="panel p-4" hidden>
         <p class="label">체험단 동의</p>
         <label class="flex gap-2.5 items-start mt-3 text-[14px] leading-snug cursor-pointer"><input id="cReview" type="checkbox" class="mt-0.5 w-5 h-5 flex-none"><span><b class="font-semibold">(필수)</b> 결과물을 받은 뒤 짧은 사용 후기를 남길게요.</span></label>
-        <label class="flex gap-2.5 items-start mt-3 text-[14px] leading-snug cursor-pointer"><input id="cShare" type="checkbox" class="mt-0.5 w-5 h-5 flex-none"><span>(선택) 보정 전후 사진을 단정 사례로 공개해도 좋아요. 원하실 때만 체크해 주세요.</span></label>
+        <label class="flex gap-2.5 items-start mt-3 text-[14px] leading-snug cursor-pointer"><input id="cShare" type="checkbox" class="mt-0.5 w-5 h-5 flex-none"><span>(선택) 보정 전후 사진을 단정 사례로 공개해도 좋아요. 체크하시면 원본은 사례 정리를 위해 확정 후에도 7일간 보관돼요.</span></label>
       </div>
 
       <div class="sticky-cta">
@@ -332,7 +332,7 @@ const PRESETS = [
   { id: 'service',  name: '항공·서비스',  desc: '화이트 블라우스, 스카이 블루', outfit: 'blouse',   bg: 'sky' },
 ];
 const STAGES = [
-  'NVIDIA 가속 엔진 구동 중...',
+  'AI 엔진 준비 중...',
   '얼굴 보호 마스크 적용 중...',
   '정장 핏 보정 중...',
   '배경 조명 세팅 중...',
@@ -691,7 +691,7 @@ async function resumePaidJob(info) {
   setTier(info.tier); renderAllChips();
   if (info.memo) { $('#memo').value = info.memo; $('#memo').dispatchEvent(new Event('input')); }
   $('#beforeImg').src = `/api/jobs/${info.jobId}/original`;
-  $('#sourceHint').textContent = '결제가 완료됐어요.';
+  $('#sourceHint').textContent = TRIAL ? '체험 접수가 완료됐어요.' : '결제가 완료됐어요.';
   await showGeneration(() => streamJob(info.jobId));
 }
 
