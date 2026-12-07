@@ -617,6 +617,14 @@
     border: 1px solid rgba(57,230,192,0.3);
     background: linear-gradient(155deg, rgba(57,230,192,0.12), rgba(140,123,255,0.08));
     flex: 0 0 auto;
+    /* This card grew a lot (GR graphs, presets) without ever getting its own
+       scroll — being a plain flex:0 0 auto block, it simply took whatever
+       height its content needed, squeezing the chat area below it until the
+       chat input row got pushed past the app shell's fixed height and
+       clipped (overflow:hidden there, with no scrollbar to reach it). Capping
+       it and scrolling internally keeps the chat input always reachable. */
+    max-height: 52vh;
+    overflow-y: auto;
   }
   .master-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
   .master-card-title { font-family: var(--font-display); font-weight: 600; font-size: 16px; }
@@ -809,12 +817,34 @@
       <a href="index.html#features">서비스 소개</a>
       <a href="index.html#about">회사 소개</a>
     </div>
-    <div class="site-nav-actions">
-      <button type="button" class="nav-btn" id="loginBtn">로그인</button>
-      <a class="nav-btn primary" href="studio.html">스튜디오 열기</a>
-    </div>
+    <div class="site-nav-actions" id="navAuthSlot"></div>
   </div>
 </nav>
+
+<div class="auth-modal-overlay" id="authModalOverlay" hidden>
+  <div class="auth-modal">
+    <div class="auth-modal-tabs">
+      <button type="button" class="auth-tab active" data-mode="login">로그인</button>
+      <button type="button" class="auth-tab" data-mode="signup">회원가입</button>
+    </div>
+    <p class="auth-demo-note">⚠ 데모 계정이에요 — 이 브라우저에만 저장되고 실제 서버로 전송/보호되지 않아요. 실제로 쓰는 비밀번호는 넣지 마세요.</p>
+    <div class="auth-field" id="authNicknameField">
+      <label for="authNickname">닉네임</label>
+      <input type="text" id="authNickname" class="auth-input" autocomplete="off">
+    </div>
+    <div class="auth-field">
+      <label for="authEmail">이메일</label>
+      <input type="email" id="authEmail" class="auth-input" autocomplete="off">
+    </div>
+    <div class="auth-field">
+      <label for="authPassword">비밀번호</label>
+      <input type="password" id="authPassword" class="auth-input" autocomplete="off">
+    </div>
+    <div class="auth-error" id="authError" hidden></div>
+    <button type="button" class="auth-submit-btn" id="authSubmitBtn">로그인</button>
+    <button type="button" class="auth-close-btn" id="authCloseBtn">닫기</button>
+  </div>
+</div>
 
 <div class="page-content">
 <div id="root"></div>
@@ -837,9 +867,100 @@
       setTimeout(function () { el.remove(); }, 250);
     }, 2600);
   };
-  document.getElementById('loginBtn').addEventListener('click', function () {
-    window.showToast('로그인 기능은 아직 준비 중이에요');
-  });
+  // --- Demo auth (localStorage-only; see styles.css comment for caveats) ---
+  var AUTH_ACCOUNTS_KEY = 'mixdeck_accounts_v1';
+  var AUTH_SESSION_KEY = 'mixdeck_session_v1';
+  function mdGetAccounts() { try { return JSON.parse(localStorage.getItem(AUTH_ACCOUNTS_KEY) || '[]'); } catch (e) { return []; } }
+  function mdSaveAccounts(list) { try { localStorage.setItem(AUTH_ACCOUNTS_KEY, JSON.stringify(list)); } catch (e) {} }
+  function mdGetSession() { try { return JSON.parse(localStorage.getItem(AUTH_SESSION_KEY) || 'null'); } catch (e) { return null; } }
+  function mdSetSession(email) { try { localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({ email: email, at: Date.now() })); } catch (e) {} }
+  function mdClearSession() { try { localStorage.removeItem(AUTH_SESSION_KEY); } catch (e) {} }
+
+  (function () {
+    var overlay = document.getElementById('authModalOverlay');
+    var tabs = document.querySelectorAll('.auth-tab');
+    var nicknameField = document.getElementById('authNicknameField');
+    var nicknameInput = document.getElementById('authNickname');
+    var emailInput = document.getElementById('authEmail');
+    var passwordInput = document.getElementById('authPassword');
+    var errorEl = document.getElementById('authError');
+    var submitBtn = document.getElementById('authSubmitBtn');
+    var closeBtn = document.getElementById('authCloseBtn');
+    var navSlot = document.getElementById('navAuthSlot');
+    var mode = 'login';
+
+    function showError(msg) { errorEl.textContent = msg; errorEl.hidden = false; }
+    function clearError() { errorEl.hidden = true; errorEl.textContent = ''; }
+    function setMode(m) {
+      mode = m;
+      tabs.forEach(function (t) { t.classList.toggle('active', t.dataset.mode === m); });
+      nicknameField.style.display = m === 'signup' ? '' : 'none';
+      submitBtn.textContent = m === 'signup' ? '가입하기' : '로그인';
+      clearError();
+    }
+    tabs.forEach(function (t) { t.addEventListener('click', function () { setMode(t.dataset.mode); }); });
+
+    function openModal(initialMode) {
+      setMode(initialMode || 'login');
+      nicknameInput.value = ''; emailInput.value = ''; passwordInput.value = '';
+      overlay.hidden = false;
+    }
+    function closeModal() { overlay.hidden = true; }
+    closeBtn.addEventListener('click', closeModal);
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) closeModal(); });
+
+    function renderNav() {
+      var session = mdGetSession();
+      navSlot.innerHTML = '';
+      if (session) {
+        var acc = mdGetAccounts().filter(function (a) { return a.email === session.email; })[0];
+        var span = document.createElement('span');
+        span.className = 'nav-user';
+        span.textContent = (acc ? acc.nickname : session.email) + '님';
+        var logoutBtn = document.createElement('button');
+        logoutBtn.type = 'button'; logoutBtn.className = 'nav-btn'; logoutBtn.textContent = '로그아웃';
+        logoutBtn.addEventListener('click', function () { mdClearSession(); renderNav(); window.showToast('로그아웃했어요'); });
+        navSlot.appendChild(span);
+        navSlot.appendChild(logoutBtn);
+        var adminLink = document.createElement('a');
+        adminLink.className = 'nav-btn'; adminLink.href = 'admin.html'; adminLink.textContent = '관리자 페이지';
+        navSlot.appendChild(adminLink);
+      } else {
+        var loginBtn = document.createElement('button');
+        loginBtn.type = 'button'; loginBtn.className = 'nav-btn'; loginBtn.id = 'loginBtn'; loginBtn.textContent = '로그인';
+        loginBtn.addEventListener('click', function () { openModal('login'); });
+        navSlot.appendChild(loginBtn);
+      }
+      var studioLink = document.createElement('a');
+      studioLink.className = 'nav-btn primary'; studioLink.href = 'studio.html'; studioLink.textContent = '스튜디오 열기';
+      navSlot.appendChild(studioLink);
+    }
+
+    submitBtn.addEventListener('click', function () {
+      var email = emailInput.value.trim().toLowerCase();
+      var password = passwordInput.value;
+      var nickname = nicknameInput.value.trim();
+      if (!email || !password) { showError('이메일과 비밀번호를 입력해주세요'); return; }
+      var accounts = mdGetAccounts();
+      if (mode === 'signup') {
+        if (!nickname) { showError('닉네임을 입력해주세요'); return; }
+        if (accounts.some(function (a) { return a.email === email; })) { showError('이미 가입된 이메일이에요'); return; }
+        accounts.push({ nickname: nickname, email: email, password: password, createdAt: Date.now() });
+        mdSaveAccounts(accounts);
+        mdSetSession(email);
+        closeModal(); renderNav();
+        window.showToast('회원가입 완료! (데모 계정)');
+      } else {
+        var found = accounts.filter(function (a) { return a.email === email && a.password === password; })[0];
+        if (!found) { showError('이메일 또는 비밀번호가 맞지 않아요'); return; }
+        mdSetSession(email);
+        closeModal(); renderNav();
+        window.showToast('로그인했어요');
+      }
+    });
+
+    renderNav();
+  })();
 </script>
 
 <script type="text/babel" data-presets="react">
@@ -3159,6 +3280,12 @@ function App() {
     if (!hasAnyAudio || masteringStatus === 'running') return;
     setMasteringStatus('running');
     setMasteringProgress(0);
+    // If "A 원본" happened to be selected, the live audio keeps routing
+    // through the dry bypass tap no matter how far the knobs move — so
+    // mastering could run to completion with the audible output never
+    // actually changing. Switch to "B 마스터링" up front so the transition
+    // is actually heard as it ramps, not just shown as a progress bar.
+    setMasterBypass(false);
     if (!isPlaying) startPlayback(elapsed >= duration - 0.05 ? 0 : elapsed);
     const preset = TARGET_PRESETS[loudnessTarget];
     const startVals = { ...masterKnobs };
