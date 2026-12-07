@@ -375,6 +375,34 @@
   .channel-strip.is-pinned { flex: 0 0 196px; min-width: 196px; max-width: 208px; }
   @media (max-width: 1300px) { .channel-strip.is-pinned { flex: 0 0 auto; width: 100%; max-width: none; } }
 
+  .channels-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+  .group-row-label { flex: 0 0 auto; font-size: 11px; color: var(--text-faint); margin: 2px 0 6px; }
+  .group-row { flex: 0 0 auto; display: flex; gap: 10px; margin-bottom: 2px; }
+  .group-strip {
+    flex: 1 1 0;
+    min-width: 0;
+    background: var(--bg-strip);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 8px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+  }
+  .group-strip::before {
+    content: "";
+    position: absolute; top: 0; left: 12px; right: 12px; height: 3px;
+    border-radius: 0 0 4px 4px;
+    background: var(--strip-color);
+    opacity: 0.85;
+  }
+  .group-strip-header { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; }
+  .group-strip-name { font-size: 12.5px; font-weight: 700; color: var(--text); }
+  .group-strip-members { font-family: var(--font-mono); font-size: 9px; color: var(--text-faint); text-align: center; line-height: 1.4; }
+  @media (max-width: 900px) { .group-row { flex-wrap: wrap; } .group-strip { flex: 1 1 45%; } }
+
   .strip-header { display: flex; align-items: center; gap: 7px; width: 100%; }
   .strip-icon {
     width: 24px; height: 24px; border-radius: 7px;
@@ -1095,6 +1123,19 @@ const EQ_KEYS = ['eqHigh', 'eqMid', 'eqLow'];
 const EQ_LABELS = ['HIGH', 'MID', 'LOW'];
 const MASTER = { id: 'master', name: '마스터', sub: 'MASTER BUS', color: 'var(--accent)', icon: 'speaker', knobKeys: ['comp', 'drive', 'width', 'limit'], knobLabels: ['COMP', 'DRIVE', 'WIDTH', 'LIMIT'] };
 
+/* ---------- Mix groups (submix buses) — like a DAW's group/bus tracks: every
+   channel feeds its group's own gain stage before the master bus, so related
+   stems (e.g. both vocal channels) can be pushed up/down, muted or soloed
+   together with one fader instead of touching each channel individually. ---------- */
+const GROUPS = [
+  { id: 'vocalGroup', name: '보컬 그룹', shortLabel: 'Vocal', color: 'var(--track-lead)', trackIds: ['leadVocal', 'backingVocals'] },
+  { id: 'drumsGroup', name: '드럼 그룹', shortLabel: 'Drums', color: 'var(--track-drums)', trackIds: ['drums', 'percussion'] },
+  { id: 'bassGroup', name: '베이스 그룹', shortLabel: 'Bass', color: 'var(--track-bass)', trackIds: ['bass'] },
+  { id: 'instGroup', name: '악기 그룹', shortLabel: 'Inst', color: 'var(--track-keys)', trackIds: ['guitar', 'keyboards', 'strings', 'synth', 'fx', 'other', 'brass', 'woodwinds'] },
+];
+const GROUP_OF_TRACK = {};
+GROUPS.forEach((g) => g.trackIds.forEach((id) => { GROUP_OF_TRACK[id] = g.id; }));
+
 const dbLabel = (v) => {
   if (v <= 0) return '-∞ dB';
   const db = -60 + (v / 100) * 66;
@@ -1670,6 +1711,22 @@ function computeAudibleMap(tracksState) {
   });
   return map;
 }
+// Same mute/solo logic as computeAudibleMap, one level up: a group's own
+// gain stage sits between its member channels and the master bus, so a
+// muted/non-soloed group silences everything inside it regardless of each
+// channel's own mute/solo state (the two levels multiply, they don't fight).
+function computeGroupAudibleMap(groupState) {
+  const anySolo = GROUPS.some((g) => groupState[g.id].solo);
+  const map = {};
+  GROUPS.forEach((g) => {
+    const st = groupState[g.id];
+    map[g.id] = !st.mute && (!anySolo || st.solo);
+  });
+  return map;
+}
+function applyGroupGainParams(node, state, audible) {
+  node.gain.value = audible ? faderToGain(state.volume) : 0;
+}
 
 // A transparent, "can't-clip" mastering bus. Real Suno exports already sit
 // close to 0dBFS, so the previous design's remaining gain stages (a
@@ -1836,20 +1893,27 @@ function initAudioGraph() {
   masterAnalyser.connect(ctx.destination);
   const lufsMeter = buildLufsMeter(ctx, mc.output);
 
+  const groupNodes = {};
+  GROUPS.forEach((g) => {
+    const node = ctx.createGain(); node.gain.value = 1;
+    node.connect(mc.busInput);
+    groupNodes[g.id] = node;
+  });
+
   const trackNodes = {};
   TRACKS.forEach((t) => {
     const chain = buildTrackChain(ctx, true, t.vocalFocus === true);
-    chain.output.connect(mc.busInput);
+    chain.output.connect(groupNodes[GROUP_OF_TRACK[t.id]]);
     trackNodes[t.id] = chain;
   });
 
-  return { ctx, trackNodes, mc, masterAnalyser, masterBuf, lufsMeter };
+  return { ctx, trackNodes, groupNodes, mc, masterAnalyser, masterBuf, lufsMeter };
 }
 
 // Renders the full mix through the exact same (offline) mastering chain, at
 // whatever knob values are passed in, so the "마스터링 후" waveform tab shows
 // what the processed audio really looks like — not a guess.
-async function renderMasteredBuffer({ buffers, tracksState, masterKnobs, masterVolume, duration }) {
+async function renderMasteredBuffer({ buffers, tracksState, masterKnobs, masterVolume, duration, groupState }) {
   if (!(duration > 0)) return null;
   const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const sampleRate = 44100;
@@ -1859,12 +1923,21 @@ async function renderMasteredBuffer({ buffers, tracksState, masterKnobs, masterV
   applyMasterChainParams(mc, masterKnobs, masterVolume, false, 0);
   mc.output.connect(offline.destination);
 
+  const groupNodes = {};
+  const groupAudibleMap = groupState ? computeGroupAudibleMap(groupState) : null;
+  GROUPS.forEach((g) => {
+    const node = offline.createGain(); node.gain.value = 1;
+    if (groupState) applyGroupGainParams(node, groupState[g.id], groupAudibleMap[g.id]);
+    node.connect(mc.busInput);
+    groupNodes[g.id] = node;
+  });
+
   const audibleMap = computeAudibleMap(tracksState);
   TRACKS.forEach((t) => {
     const buf = buffers[t.id];
     if (!buf) return;
     const chain = buildTrackChain(offline, false, t.vocalFocus === true);
-    chain.output.connect(mc.busInput);
+    chain.output.connect(groupNodes[GROUP_OF_TRACK[t.id]]);
     applyTrackChainParams(chain, tracksState[t.id], audibleMap[t.id]);
     const src = offline.createBufferSource();
     src.buffer = buf;
@@ -1982,6 +2055,13 @@ function syncTrackParams(g, tracksState) {
 function syncMasterParams(g, masterKnobs, masterVolume, bypass) {
   if (!g) return;
   applyMasterChainParams(g.mc, masterKnobs, masterVolume, bypass, g.ctx.currentTime);
+}
+function syncGroupParams(g, groupState) {
+  if (!g) return;
+  const audibleMap = computeGroupAudibleMap(groupState);
+  GROUPS.forEach((grp) => {
+    applyGroupGainParams(g.groupNodes[grp.id], groupState[grp.id], audibleMap[grp.id]);
+  });
 }
 function readLevel(node) {
   node.analyser.getByteTimeDomainData(node.buf);
@@ -2440,6 +2520,29 @@ function ChannelStrip({ track, state, level, onVolume, onPan, onMute, onSolo, on
   );
 }
 
+/* ---------- GroupStrip: a submix/group bus — a fader + mute/solo that sits
+   above several related channels (e.g. both vocal tracks), between them and
+   the master bus. Deliberately slimmer than ChannelStrip (no EQ/waveform/
+   upload — a group doesn't hold its own audio, just a shared gain stage). ---------- */
+function GroupStrip({ group, state, memberLabel, onVolume, onMute, onSolo }) {
+  return (
+    <div className="group-strip" style={{ '--strip-color': group.color }}>
+      <div className="group-strip-header">
+        <div className="group-strip-name">{group.name}</div>
+        <div className="group-strip-members">{memberLabel}</div>
+      </div>
+      <div className="strip-fader-row">
+        <Fader value={state.volume} onChange={onVolume} color={group.color} height={88} />
+      </div>
+      <div className="strip-readout">{dbLabel(state.volume)}</div>
+      <div className="strip-buttons">
+        <button className={'strip-btn solo' + (state.solo ? ' active' : '')} onClick={onSolo} aria-pressed={state.solo}>S</button>
+        <button className={'strip-btn mute' + (state.mute ? ' active' : '')} onClick={onMute} aria-pressed={state.mute}>M</button>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- Inspector: selected-channel EQ + Pan (Cubase-style left zone) ---------- */
 function Inspector({ track, state, onKnob, onPan, onHumanize, onFx, grCurve, onRefreshGr, isRenderingGr, hasBuffer, onDownloadTrack, isDownloadingTrack }) {
   if (!track) {
@@ -2633,6 +2736,19 @@ function buildInitialTracksState(saved) {
   return st;
 }
 
+// Group (submix bus) fader state — volume defaults to ~91, which is unity
+// gain (0dB) on the same fader curve channels use, so a freshly-loaded group
+// doesn't change the mix at all until someone actually touches its fader.
+function buildInitialGroupState(saved) {
+  const st = {};
+  GROUPS.forEach((g) => {
+    const base = { volume: 91, mute: false, solo: false };
+    const savedGroup = saved && saved[g.id];
+    st[g.id] = savedGroup ? { ...base, ...savedGroup } : base;
+  });
+  return st;
+}
+
 // Auto-save: knob/fader/EQ/HUMANIZE settings persist across a refresh (or a
 // different day) via localStorage. Uploaded audio files are NOT saved here
 // (too large, would blow past storage quotas) — only the numbers describing
@@ -2674,6 +2790,7 @@ const SAVED_MIX = loadSavedMix();
 
 function App() {
   const [tracksState, setTracksState] = useState(() => buildInitialTracksState(SAVED_MIX && SAVED_MIX.tracksState));
+  const [groupState, setGroupState] = useState(() => buildInitialGroupState(SAVED_MIX && SAVED_MIX.groupState));
   const [selectedTrackId, setSelectedTrackId] = useState(TRACKS[0].id);
   const [masterVolume, setMasterVolume] = useState(() => (SAVED_MIX && typeof SAVED_MIX.masterVolume === 'number' ? SAVED_MIX.masterVolume : 88));
   const [masterKnobs, setMasterKnobs] = useState(() => (SAVED_MIX && SAVED_MIX.masterKnobs ? { comp: 30, drive: 20, width: 50, limit: 40, ...SAVED_MIX.masterKnobs } : { comp: 30, drive: 20, width: 50, limit: 40 }));
@@ -2759,23 +2876,24 @@ function App() {
 
   useEffect(() => { syncTrackParams(audioRef.current, tracksState); }, [tracksState]);
   useEffect(() => { syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass); }, [masterKnobs, masterVolume, masterBypass]);
+  useEffect(() => { syncGroupParams(audioRef.current, groupState); }, [groupState]);
   useEffect(() => () => { if (masteringRafRef.current) cancelAnimationFrame(masteringRafRef.current); }, []);
 
   useEffect(() => {
     const t = setTimeout(() => {
-      saveMixToStorage({ tracksState, masterKnobs, masterVolume, loudnessTarget });
+      saveMixToStorage({ tracksState, masterKnobs, masterVolume, loudnessTarget, groupState });
     }, 400);
     return () => clearTimeout(t);
-  }, [tracksState, masterKnobs, masterVolume, loudnessTarget]);
+  }, [tracksState, masterKnobs, masterVolume, loudnessTarget, groupState]);
 
   useEffect(() => {
     if (historySkipRef.current) {
       historySkipRef.current = false;
-      historySnapshotRef.current = { tracksState, masterKnobs, masterVolume };
+      historySnapshotRef.current = { tracksState, masterKnobs, masterVolume, groupState };
       return;
     }
     if (historySnapshotRef.current == null) {
-      historySnapshotRef.current = { tracksState, masterKnobs, masterVolume };
+      historySnapshotRef.current = { tracksState, masterKnobs, masterVolume, groupState };
       return;
     }
     const before = historySnapshotRef.current;
@@ -2784,32 +2902,34 @@ function App() {
       historyPastRef.current.push(before);
       if (historyPastRef.current.length > 50) historyPastRef.current.shift();
       historyFutureRef.current = [];
-      historySnapshotRef.current = { tracksState, masterKnobs, masterVolume };
+      historySnapshotRef.current = { tracksState, masterKnobs, masterVolume, groupState };
       setHistoryTick((v) => v + 1);
     }, 500);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tracksState, masterKnobs, masterVolume]);
+  }, [tracksState, masterKnobs, masterVolume, groupState]);
 
   const undoManual = () => {
     if (!historyPastRef.current.length) return;
     if (historyBurstTimerRef.current) { clearTimeout(historyBurstTimerRef.current); historyBurstTimerRef.current = null; }
     const snapshot = historyPastRef.current.pop();
-    historyFutureRef.current.push({ tracksState, masterKnobs, masterVolume });
+    historyFutureRef.current.push({ tracksState, masterKnobs, masterVolume, groupState });
     historySkipRef.current = true;
     setTracksState(snapshot.tracksState);
     setMasterKnobs(snapshot.masterKnobs);
     setMasterVolume(snapshot.masterVolume);
+    setGroupState(snapshot.groupState || buildInitialGroupState(null));
     setHistoryTick((v) => v + 1);
   };
   const redoManual = () => {
     if (!historyFutureRef.current.length) return;
     if (historyBurstTimerRef.current) { clearTimeout(historyBurstTimerRef.current); historyBurstTimerRef.current = null; }
     const snapshot = historyFutureRef.current.pop();
-    historyPastRef.current.push({ tracksState, masterKnobs, masterVolume });
+    historyPastRef.current.push({ tracksState, masterKnobs, masterVolume, groupState });
     historySkipRef.current = true;
     setTracksState(snapshot.tracksState);
     setMasterKnobs(snapshot.masterKnobs);
     setMasterVolume(snapshot.masterVolume);
+    setGroupState(snapshot.groupState || buildInitialGroupState(null));
     setHistoryTick((v) => v + 1);
   };
   const canUndoManual = historyTick >= 0 && historyPastRef.current.length > 0;
@@ -2991,6 +3111,7 @@ function App() {
         masterKnobs: knobsOverride || masterKnobs,
         masterVolume: volOverride != null ? volOverride : masterVolume,
         duration,
+        groupState,
       });
       if (rendered) {
         setMasteredPeaks(computePeaks(rendered, 100));
@@ -3063,7 +3184,7 @@ function App() {
     if (!hasAnyAudio || isDownloading) return;
     setIsDownloading(true);
     try {
-      const rendered = await renderMasteredBuffer({ buffers, tracksState, masterKnobs, masterVolume, duration });
+      const rendered = await renderMasteredBuffer({ buffers, tracksState, masterKnobs, masterVolume, duration, groupState });
       if (!rendered) return;
       const blob = audioBufferToWavBlob(rendered);
       const url = URL.createObjectURL(blob);
@@ -3113,7 +3234,7 @@ function App() {
     const name = presetNameInput.trim();
     if (!name) return;
     setPresets((prev) => {
-      const next = [...prev.filter((p) => p.name !== name), { name, tracksState, masterKnobs, masterVolume, savedAt: Date.now() }];
+      const next = [...prev.filter((p) => p.name !== name), { name, tracksState, masterKnobs, masterVolume, groupState, savedAt: Date.now() }];
       savePresetsToStorage(next);
       return next;
     });
@@ -3126,6 +3247,7 @@ function App() {
     setTracksState(p.tracksState);
     setMasterKnobs(p.masterKnobs);
     setMasterVolume(p.masterVolume);
+    setGroupState(p.groupState || buildInitialGroupState(null));
     window.showToast && window.showToast('"' + name + '" 프리셋을 불러왔어요');
   };
   const deletePreset = (name) => {
@@ -3218,6 +3340,7 @@ function App() {
   const updateTrack = (id, patch) => setTracksState((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
   const updateKnob = (id, key, value) => setTracksState((prev) => ({ ...prev, [id]: { ...prev[id], knobs: { ...prev[id].knobs, [key]: value } } }));
   const updateMasterKnob = (key, value) => setMasterKnobs((prev) => ({ ...prev, [key]: value }));
+  const updateGroup = (id, patch) => setGroupState((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
 
   const applyChatAction = (a) => {
     if (a.kind === 'track') {
@@ -3398,7 +3521,7 @@ function App() {
           <div className="mixer-head">
             <div>
               <div className="mixer-title">믹서</div>
-              <div className="mixer-sub">13 스템 + 마스터 버스 · 채널을 클릭해 EQ·팬을 조절하세요</div>
+              <div className="mixer-sub">13 스템 + 4 믹스 그룹 + 마스터 버스 · 채널을 클릭해 EQ·팬을 조절하세요</div>
             </div>
           </div>
           <BatchUploadZone onFiles={handleBatchFiles} status={batchStatus} />
@@ -3427,6 +3550,7 @@ function App() {
               onDownloadTrack={() => downloadTrack(selectedTrackId)}
               isDownloadingTrack={downloadingTrackId === selectedTrackId}
             />
+            <div className="channels-col">
             <div className="channels-row">
               {TRACKS.map((t) => (
                 <ChannelStrip
@@ -3463,6 +3587,21 @@ function App() {
                   }}
                 />
               ))}
+            </div>
+            <div className="group-row-label">믹스 그룹 — 비슷한 채널을 묶어 한번에 조절해요</div>
+            <div className="group-row">
+              {GROUPS.map((g) => (
+                <GroupStrip
+                  key={g.id}
+                  group={g}
+                  state={groupState[g.id]}
+                  memberLabel={g.trackIds.map((id) => TRACKS.find((t) => t.id === id).shortLabel).join(' · ')}
+                  onVolume={(v) => updateGroup(g.id, { volume: v })}
+                  onMute={() => updateGroup(g.id, { mute: !groupState[g.id].mute })}
+                  onSolo={() => updateGroup(g.id, { solo: !groupState[g.id].solo })}
+                />
+              ))}
+            </div>
             </div>
             <ChannelStrip
               track={MASTER}
