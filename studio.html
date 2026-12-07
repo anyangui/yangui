@@ -2757,6 +2757,25 @@ function initAudioGraph() {
     lufsMeter
   };
 }
+let livePlaybackActive = false;
+function startRenderingThrottled(offline) {
+  if (!livePlaybackActive || typeof offline.suspend !== 'function') return offline.startRendering();
+  const sr = offline.sampleRate;
+  const quantum = 128;
+  const sliceFrames = Math.floor(4 * sr / quantum) * quantum;
+  let sliceStart = performance.now();
+  for (let f = sliceFrames; f < offline.length; f += sliceFrames) {
+    offline.suspend(f / sr).then(() => {
+      const busyMs = performance.now() - sliceStart;
+      const wait = livePlaybackActive ? Math.min(busyMs, 3000) : 0;
+      setTimeout(() => {
+        sliceStart = performance.now();
+        offline.resume();
+      }, wait);
+    }).catch(() => {});
+  }
+  return offline.startRendering();
+}
 async function renderMasteredBuffer({
   buffers,
   tracksState,
@@ -2800,7 +2819,7 @@ async function renderMasteredBuffer({
     src.connect(mc.directInput);
     src.start(0);
   }
-  return offline.startRendering();
+  return startRenderingThrottled(offline);
 }
 async function renderTrackPreview(buffer, trackState, isVocal) {
   if (!buffer) return null;
@@ -2813,7 +2832,7 @@ async function renderTrackPreview(buffer, trackState, isVocal) {
   src.buffer = buffer;
   src.connect(chain.gain);
   src.start(0);
-  return offline.startRendering();
+  return startRenderingThrottled(offline);
 }
 async function renderDeEsserOnly(buffer, humanizeValue, deEsserFix) {
   if (!buffer) return null;
@@ -2828,7 +2847,7 @@ async function renderDeEsserOnly(buffer, humanizeValue, deEsserFix) {
   src.buffer = buffer;
   src.connect(deEsser.input);
   src.start(0);
-  return offline.startRendering();
+  return startRenderingThrottled(offline);
 }
 async function renderDryMix(buffers, duration) {
   if (!(duration > 0)) return null;
@@ -2850,7 +2869,7 @@ async function renderDryMix(buffers, duration) {
     src.connect(offline.destination);
     src.start(0);
   }
-  return offline.startRendering();
+  return startRenderingThrottled(offline);
 }
 async function renderBusCompOnly(dryMixBuffer, compKnobValue) {
   if (!dryMixBuffer) return null;
@@ -2867,7 +2886,7 @@ async function renderBusCompOnly(dryMixBuffer, compKnobValue) {
   src.buffer = dryMixBuffer;
   src.connect(comp);
   src.start(0);
-  return offline.startRendering();
+  return startRenderingThrottled(offline);
 }
 function computeGrCurve(rawPeaks, procPeaks) {
   return rawPeaks.map((p, i) => {
@@ -2926,7 +2945,7 @@ async function renderBandOnly(buffer, freq, q) {
   src.buffer = buffer;
   src.connect(band);
   src.start(0);
-  return offline.startRendering();
+  return startRenderingThrottled(offline);
 }
 function computeSoundCharacter(buffers) {
   const groupSum = ids => ids.reduce((sum, id) => {
@@ -4392,6 +4411,7 @@ function App() {
     const g = audioRef.current;
     if (!g) return;
     g.ctx.resume();
+    livePlaybackActive = true;
     const now = g.ctx.currentTime;
     const sources = {};
     TRACKS.forEach(t => {
@@ -4428,6 +4448,7 @@ function App() {
       });
     }
     activeSourcesRef.current = {};
+    livePlaybackActive = false;
     setIsPlaying(false);
     setLevels(emptyLevels());
     setSpectrumData(null);

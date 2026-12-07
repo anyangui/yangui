@@ -2133,6 +2133,29 @@ function initAudioGraph() {
 // Renders the full mix through the exact same (offline) mastering chain, at
 // whatever knob values are passed in, so the "마스터링 후" waveform tab shows
 // what the processed audio really looks like — not a guess.
+// True while the live audio graph is playing (set by startPlayback/stopPlayback).
+let livePlaybackActive = false;
+// An OfflineAudioContext renders flat out on its own thread. On a laptop that's
+// already busy feeding the live graph, a minutes-long preview render (the
+// "보정 미리듣기" / "마스터링 후" waveforms) starves playback — it stops, then
+// resumes once the render finishes. While playing, render in 4-second slices
+// and sleep as long as each slice took (~50% duty) so the live audio keeps
+// its share of the CPU; when nothing is playing, render at full speed.
+function startRenderingThrottled(offline) {
+  if (!livePlaybackActive || typeof offline.suspend !== 'function') return offline.startRendering();
+  const sr = offline.sampleRate;
+  const quantum = 128;
+  const sliceFrames = Math.floor((4 * sr) / quantum) * quantum;
+  let sliceStart = performance.now();
+  for (let f = sliceFrames; f < offline.length; f += sliceFrames) {
+    offline.suspend(f / sr).then(() => {
+      const busyMs = performance.now() - sliceStart;
+      const wait = livePlaybackActive ? Math.min(busyMs, 3000) : 0;
+      setTimeout(() => { sliceStart = performance.now(); offline.resume(); }, wait);
+    }).catch(() => {});
+  }
+  return offline.startRendering();
+}
 async function renderMasteredBuffer({ buffers, tracksState, masterKnobs, masterVolume, duration, groupState }) {
   if (!(duration > 0)) return null;
   const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -2170,7 +2193,7 @@ async function renderMasteredBuffer({ buffers, tracksState, masterKnobs, masterV
     src.connect(mc.directInput);
     src.start(0);
   }
-  return offline.startRendering();
+  return startRenderingThrottled(offline);
 }
 
 // Renders a SINGLE channel's own chain (EQ + FX sends + AI texture
@@ -2188,7 +2211,7 @@ async function renderTrackPreview(buffer, trackState, isVocal) {
   src.buffer = buffer;
   src.connect(chain.gain);
   src.start(0);
-  return offline.startRendering();
+  return startRenderingThrottled(offline);
 }
 
 // --- Estimated gain-reduction graphs. Web Audio only exposes a compressor's
@@ -2211,7 +2234,7 @@ async function renderDeEsserOnly(buffer, humanizeValue, deEsserFix) {
   src.buffer = buffer;
   src.connect(deEsser.input);
   src.start(0);
-  return offline.startRendering();
+  return startRenderingThrottled(offline);
 }
 // A plain, unprocessed sum of every loaded track (and a direct master file)
 // — the "dry mix" to compare the isolated bus compressor against.
@@ -2235,7 +2258,7 @@ async function renderDryMix(buffers, duration) {
     src.connect(offline.destination);
     src.start(0);
   }
-  return offline.startRendering();
+  return startRenderingThrottled(offline);
 }
 async function renderBusCompOnly(dryMixBuffer, compKnobValue) {
   if (!dryMixBuffer) return null;
@@ -2250,7 +2273,7 @@ async function renderBusCompOnly(dryMixBuffer, compKnobValue) {
   src.buffer = dryMixBuffer;
   src.connect(comp);
   src.start(0);
-  return offline.startRendering();
+  return startRenderingThrottled(offline);
 }
 // Per-bucket estimated reduction in dB (negative = quieter after the stage);
 // clamped to a sane display range so one stray transient doesn't blow out
@@ -2317,7 +2340,7 @@ async function renderBandOnly(buffer, freq, q) {
   src.buffer = buffer;
   src.connect(band);
   src.start(0);
-  return offline.startRendering();
+  return startRenderingThrottled(offline);
 }
 // Which section of the mix carries the most energy — measured directly from
 // each loaded stem's RMS, not a genre label. Still gives a "different per
@@ -3482,6 +3505,7 @@ function App() {
     const g = audioRef.current;
     if (!g) return;
     g.ctx.resume();
+    livePlaybackActive = true;
     const now = g.ctx.currentTime;
     const sources = {};
     TRACKS.forEach((t) => {
@@ -3515,6 +3539,7 @@ function App() {
       Object.values(activeSourcesRef.current).forEach((src) => { try { src.stop(); } catch (e) {} });
     }
     activeSourcesRef.current = {};
+    livePlaybackActive = false;
     setIsPlaying(false);
     setLevels(emptyLevels());
     setSpectrumData(null);
