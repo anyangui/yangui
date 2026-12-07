@@ -240,6 +240,24 @@
     transition: filter 120ms, transform 120ms;
   }
   .stem-banner-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .stem-banner-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  .analysis-banner {
+    flex: 0 0 auto;
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(57,230,192,0.3);
+    background: linear-gradient(135deg, rgba(57,230,192,0.08), rgba(140,123,255,0.05));
+  }
+  .analysis-banner-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .analysis-banner-text { font-size: 13.5px; color: var(--text-dim); line-height: 1.55; }
+  .analysis-banner-text strong { color: var(--text); }
+  .analysis-result-title { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.05em; color: var(--accent); text-transform: uppercase; }
+  .analysis-result-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+  .analysis-result-list li { font-size: 13px; color: var(--text-dim); line-height: 1.5; }
+  .analysis-result-empty { font-size: 13px; color: var(--text-faint); }
+  .analysis-result-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
   .modal-overlay {
     position: fixed; inset: 0; z-index: 300;
@@ -1089,6 +1107,7 @@ const IconUpload = (p) => (<svg viewBox="0 0 24 24" width="12" height="12" fill=
 const IconWarn = (p) => (<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9L2.5 18a1.5 1.5 0 001.3 2.2h16.4a1.5 1.5 0 001.3-2.2L13.7 3.9a1.5 1.5 0 00-2.6 0z" /></svg>);
 const IconRefresh = (p) => (<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M3 12a9 9 0 0115-6.7M21 12a9 9 0 01-15 6.7" /><path d="M16 3v5h-5" /><path d="M8 21v-5h5" /></svg>);
 const IconSplit = (p) => (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M6 3v6a3 3 0 003 3h6a3 3 0 003-3V3" /><path d="M12 12v9" /></svg>);
+const IconAnalyze = (p) => (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><circle cx="10.5" cy="10.5" r="6.5" /><path d="M19 19l-4.3-4.3" /><path d="M8 10.5h5" /></svg>);
 const IconLoop = (p) => (<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M17 2l4 4-4 4" /><path d="M3 12v-2a4 4 0 014-4h14" /><path d="M7 22l-4-4 4-4" /><path d="M21 12v2a4 4 0 01-4 4H3" /></svg>);
 const IconDownload = (p) => (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M12 4v12" /><path d="M7 11l5 5 5-5" /><path d="M4 19h16" /></svg>);
 
@@ -2053,6 +2072,158 @@ function computeGrCurve(rawPeaks, procPeaks) {
   });
 }
 
+// ---------- "곡 분석" (song analysis) ----------
+// Measures actual signal properties of the uploaded audio — dynamics,
+// stereo width, headroom, which section (vocal/drums/bass) carries the most
+// energy, and how much energy sits in the harsh/metallic vocal band — and
+// maps those measurements to suggested starting knob values. This is NOT a
+// trained model and recognizes no musical genre; it is plain signal
+// measurement (RMS/peak/band-energy), explicitly labeled "추정" in the UI,
+// the same way the LUFS meter and GR graphs already are.
+function computeRmsPeakDb(buffer) {
+  const ch0 = buffer.getChannelData(0);
+  const ch1 = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : null;
+  const len = ch0.length;
+  let sumSq = 0, peak = 0;
+  for (let i = 0; i < len; i++) {
+    const v = ch1 ? (ch0[i] + ch1[i]) / 2 : ch0[i];
+    sumSq += v * v;
+    const a = Math.abs(v);
+    if (a > peak) peak = a;
+  }
+  const rms = Math.sqrt(sumSq / Math.max(1, len));
+  return {
+    rmsDb: rms > 0 ? 20 * Math.log10(rms) : -100,
+    peakDb: peak > 0 ? 20 * Math.log10(peak) : -100,
+  };
+}
+function computeStereoWidthRatio(buffer) {
+  if (buffer.numberOfChannels < 2) return 0;
+  const ch0 = buffer.getChannelData(0);
+  const ch1 = buffer.getChannelData(1);
+  const len = ch0.length;
+  let sumMid = 0, sumSide = 0;
+  for (let i = 0; i < len; i++) {
+    const mid = (ch0[i] + ch1[i]) / 2;
+    const side = (ch0[i] - ch1[i]) / 2;
+    sumMid += mid * mid;
+    sumSide += side * side;
+  }
+  const rmsMid = Math.sqrt(sumMid / Math.max(1, len));
+  const rmsSide = Math.sqrt(sumSide / Math.max(1, len));
+  return rmsMid > 0.0001 ? rmsSide / rmsMid : 0;
+}
+async function renderBandOnly(buffer, freq, q) {
+  const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const offline = new OfflineCtx(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
+  const band = offline.createBiquadFilter();
+  band.type = 'bandpass'; band.frequency.value = freq; band.Q.value = q;
+  band.connect(offline.destination);
+  const src = offline.createBufferSource();
+  src.buffer = buffer;
+  src.connect(band);
+  src.start(0);
+  return offline.startRendering();
+}
+// Which section of the mix carries the most energy — measured directly from
+// each loaded stem's RMS, not a genre label. Still gives a "different per
+// song" feel: a drum-heavy upload gets different bias than a vocal-heavy one.
+function computeSoundCharacter(buffers) {
+  const groupSum = (ids) => ids.reduce((sum, id) => {
+    const b = buffers[id];
+    if (!b) return sum;
+    const { rmsDb } = computeRmsPeakDb(b);
+    const rms = Math.pow(10, rmsDb / 20);
+    return sum + rms * rms;
+  }, 0);
+  const vocalE = groupSum(['leadVocal', 'backingVocals']);
+  const drumsE = groupSum(['drums', 'percussion']);
+  const bassE = groupSum(['bass']);
+  const totalE = TRACKS.reduce((sum, t) => {
+    const b = buffers[t.id];
+    if (!b) return sum;
+    const { rmsDb } = computeRmsPeakDb(b);
+    const rms = Math.pow(10, rmsDb / 20);
+    return sum + rms * rms;
+  }, 0);
+  if (totalE <= 0) return null;
+  const shares = { vocal: vocalE / totalE, drums: drumsE / totalE, bass: bassE / totalE };
+  const top = Object.keys(shares).reduce((a, b) => (shares[b] > shares[a] ? b : a), 'vocal');
+  if (shares[top] < 0.32) return { label: '균형 잡힌 믹스', bias: null };
+  if (top === 'drums') return { label: '타격감 있는 리듬 중심', bias: 'drums' };
+  if (top === 'vocal') return { label: '보컬 중심', bias: 'vocal' };
+  return { label: '베이스 중심', bias: 'bass' };
+}
+async function analyzeMix({ buffers, duration }) {
+  const findings = [];
+  const suggestions = { masterKnobs: {}, tracks: {} };
+  if (!(duration > 0)) return { findings, suggestions, character: null };
+
+  const character = computeSoundCharacter(buffers);
+  if (character) {
+    findings.push('사운드 특성(측정 기반, 장르 인식 아님): ' + character.label);
+  }
+
+  const dryMix = await renderDryMix(buffers, duration);
+  if (dryMix) {
+    const { rmsDb, peakDb } = computeRmsPeakDb(dryMix);
+    const crest = peakDb - rmsDb;
+    const widthRatio = computeStereoWidthRatio(dryMix);
+    const headroom = -peakDb;
+
+    let compSuggestion = clamp(Math.round((crest - 6) / 14 * 100), 15, 85);
+    let widthSuggestion = clamp(Math.round(50 - widthRatio * 40), 20, 75);
+    const limitSuggestion = clamp(Math.round(100 - headroom * 8), 15, 85);
+    if (character && character.bias === 'drums') { compSuggestion = clamp(compSuggestion + 10, 15, 90); widthSuggestion = clamp(widthSuggestion - 10, 15, 75); }
+    if (character && character.bias === 'bass') { widthSuggestion = clamp(widthSuggestion - 10, 15, 75); }
+
+    suggestions.masterKnobs.comp = compSuggestion;
+    suggestions.masterKnobs.width = widthSuggestion;
+    suggestions.masterKnobs.limit = limitSuggestion;
+
+    findings.push('다이내믹(추정 크레스트 팩터) ' + crest.toFixed(1) + 'dB → 컴프레서 ' + compSuggestion + '% 추천');
+    findings.push('현재 헤드룸 ' + headroom.toFixed(1) + 'dB → 리미터 ' + limitSuggestion + '% 추천');
+    findings.push('현재 스테레오 폭 비율 ' + widthRatio.toFixed(2) + ' → WIDTH ' + widthSuggestion + '% 추천');
+  }
+
+  const vocalIds = ['leadVocal', 'backingVocals'];
+  const vocalBufs = vocalIds.map((id) => buffers[id]).filter(Boolean);
+  const otherIds = TRACKS.filter((t) => !vocalIds.includes(t.id)).map((t) => t.id);
+  const otherBufs = otherIds.map((id) => buffers[id]).filter(Boolean);
+  if (vocalBufs.length && otherBufs.length) {
+    const avgVocal = vocalBufs.reduce((sum, b) => sum + computeRmsPeakDb(b).rmsDb, 0) / vocalBufs.length;
+    const avgOther = otherBufs.reduce((sum, b) => sum + computeRmsPeakDb(b).rmsDb, 0) / otherBufs.length;
+    const diff = avgVocal - avgOther;
+    const threshold = character && character.bias === 'vocal' ? -4 : -6;
+    if (diff < threshold && buffers.leadVocal) {
+      const bump = diff < -12 ? Math.round(VOLUME_STEP * 1.5) : VOLUME_STEP;
+      suggestions.tracks.leadVocal = { ...(suggestions.tracks.leadVocal || {}), volumeBump: bump };
+      findings.push('보컬이 다른 악기보다 약 ' + Math.abs(diff).toFixed(1) + 'dB 조용해요 → 리드 보컬 볼륨 올리기 추천');
+    }
+  }
+
+  for (const id of vocalIds) {
+    const buf = buffers[id];
+    if (!buf) continue;
+    try {
+      const harsh = await renderBandOnly(buf, 5200, 1.0);
+      const full = computeRmsPeakDb(buf);
+      const band = computeRmsPeakDb(harsh);
+      const fraction = band.rmsDb - full.rmsDb;
+      const fixSuggestion = clamp(Math.round((fraction + 25) / 17 * 100), 0, 100);
+      if (fixSuggestion >= 40) {
+        suggestions.tracks[id] = { ...(suggestions.tracks[id] || {}), deEsserFix: fixSuggestion };
+        const t = TRACKS.find((tt) => tt.id === id);
+        findings.push((t ? t.name : id) + '에서 쇳소리 대역(5.2kHz) 에너지가 도드라져요 → 쇳소리·치찰음 추가 억제 ' + fixSuggestion + '% 추천');
+      }
+    } catch (e) {
+      // offline rendering unsupported in some embeds — skip this finding silently
+    }
+  }
+
+  return { findings, suggestions, character };
+}
+
 function syncTrackParams(g, tracksState) {
   if (!g) return;
   const audibleMap = computeAudibleMap(tracksState);
@@ -2879,6 +3050,8 @@ function App() {
   const [masteringProgress, setMasteringProgress] = useState(0);
 
   const [batchStatus, setBatchStatus] = useState(null);
+  const [analysisResult, setAnalysisResult] = useState(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const audioRef = useRef(null);
   const activeSourcesRef = useRef({});
@@ -3222,6 +3395,38 @@ function App() {
     }
   };
 
+  const runAnalysis = async () => {
+    if (!(duration > 0) || isAnalyzing) return;
+    setIsAnalyzing(true);
+    try {
+      const result = await analyzeMix({ buffers, duration });
+      setAnalysisResult(result);
+    } catch (err) {
+      window.showToast && window.showToast('분석에 실패했어요. 다시 시도해주세요.');
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+  const applyAnalysisSuggestions = () => {
+    if (!analysisResult) return;
+    const { suggestions } = analysisResult;
+    if (suggestions.masterKnobs && Object.keys(suggestions.masterKnobs).length) {
+      setMasterKnobs((prev) => ({ ...prev, ...suggestions.masterKnobs }));
+    }
+    Object.keys(suggestions.tracks || {}).forEach((id) => {
+      const s = suggestions.tracks[id];
+      setTracksState((prev) => {
+        const cur = prev[id];
+        const patch = {};
+        if (typeof s.volumeBump === 'number') patch.volume = clamp(cur.volume + s.volumeBump, 0, 100);
+        if (typeof s.deEsserFix === 'number') patch.deEsserFix = s.deEsserFix;
+        return { ...prev, [id]: { ...cur, ...patch } };
+      });
+    });
+    setAnalysisResult(null);
+    window.showToast && window.showToast('추천 세팅을 적용했어요');
+  };
+
   const downloadTrack = async (trackId) => {
     const buf = buffers[trackId];
     if (!buf || downloadingTrackId) return;
@@ -3551,6 +3756,37 @@ function App() {
               <button type="button" className="stem-banner-btn" onClick={() => setShowStemModal(true)}>
                 <IconSplit /> 스템 자동 분리하기
               </button>
+            </div>
+          )}
+          {hasAnyAudio && (
+            <div className="analysis-banner">
+              {!analysisResult ? (
+                <div className="analysis-banner-row">
+                  <div className="analysis-banner-text">
+                    <strong>곡 분석 (베타)</strong> 다이내믹·스테레오 폭·쇳소리 대역을 측정해 마스터링·보정 시작값을 추천해요. 학습된 AI 모델이 아니라 신호 측정 기반 추정이에요.
+                  </div>
+                  <button type="button" className="stem-banner-btn" onClick={runAnalysis} disabled={isAnalyzing}>
+                    <IconAnalyze /> {isAnalyzing ? '분석 중…' : '곡 분석하고 추천 세팅 보기'}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="analysis-result-title">분석 결과 (추정)</div>
+                  {analysisResult.findings.length === 0 ? (
+                    <div className="analysis-result-empty">뚜렷한 문제가 측정되지 않았어요 — 지금 세팅도 괜찮아 보여요.</div>
+                  ) : (
+                    <ul className="analysis-result-list">
+                      {analysisResult.findings.map((f, i) => <li key={i}>{f}</li>)}
+                    </ul>
+                  )}
+                  <div className="analysis-result-actions">
+                    {(Object.keys(analysisResult.suggestions.masterKnobs).length > 0 || Object.keys(analysisResult.suggestions.tracks).length > 0) && (
+                      <button type="button" className="stem-banner-btn" onClick={applyAnalysisSuggestions}>추천 세팅 적용</button>
+                    )}
+                    <button type="button" className="gr-btn" onClick={() => setAnalysisResult(null)}>닫기</button>
+                  </div>
+                </>
+              )}
             </div>
           )}
           <div className="mixer-body">
