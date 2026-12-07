@@ -3364,6 +3364,7 @@ function App() {
   const [referenceFavorites, setReferenceFavorites] = useState([]);
 
   const audioRef = useRef(null);
+  const audioUnlockedRef = useRef(false);
   const activeSourcesRef = useRef({});
   const playStartCtxTimeRef = useRef(0);
   const playStartOffsetRef = useRef(0);
@@ -3437,6 +3438,26 @@ function App() {
   const canRedoManual = historyTick >= 0 && historyFutureRef.current.length > 0;
 
   const startPlayback = (offset) => {
+    if (!audioUnlockedRef.current) {
+      // The audio graph is normally built lazily on first file upload, which
+      // can happen well after (and asynchronously from, especially for a
+      // batch/ZIP upload) the user's actual click/drop — on some Chrome
+      // setups an AudioContext born that way can report state "running"
+      // after resume() yet never actually reach real speaker output. This
+      // button press IS a direct, synchronous user gesture, so the first
+      // time it's pressed we throw away whatever context exists and build a
+      // brand new one right here — decoded AudioBuffers aren't tied to the
+      // context that decoded them, so every already-loaded track still plays
+      // through the new graph with no re-decoding needed.
+      const old = audioRef.current;
+      audioRef.current = initAudioGraph();
+      if (old) { try { old.ctx.close(); } catch (e) {} }
+      syncTrackParams(audioRef.current, tracksState);
+      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass);
+      syncGroupParams(audioRef.current, groupState);
+      window.__mixdeckAudio = audioRef.current; // temporary debug hook — see console instructions
+      audioUnlockedRef.current = true;
+    }
     const g = audioRef.current;
     if (!g) return;
     g.ctx.resume();
