@@ -292,6 +292,13 @@
   .analysis-result-list li { font-size: 13px; color: var(--text-dim); line-height: 1.5; }
   .analysis-result-empty { font-size: 13px; color: var(--text-faint); }
   .analysis-result-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .reference-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px dashed var(--border); }
+  .reference-upload-label {
+    font-size: 13px; color: var(--accent); cursor: pointer; text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .reference-filename { font-size: 13px; color: var(--text-dim); }
+  .reference-error { font-size: 12px; color: var(--danger); }
 
   .modal-overlay {
     position: fixed; inset: 0; z-index: 300;
@@ -368,6 +375,8 @@
   }
   .gr-btn:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
   .gr-btn:disabled { opacity: 0.5; cursor: default; }
+  .inspector-download-row { display: flex; gap: 6px; width: 100%; }
+  .inspector-download-row .gr-btn { flex: 1; width: auto; }
   .gr-bars {
     width: 100%; height: 16px; display: flex; align-items: flex-end; gap: 0;
     border-radius: 4px; overflow: hidden; background: var(--bg-strip);
@@ -765,6 +774,10 @@
     border: 1px solid var(--accent);
   }
   .download-btn:hover:not(:disabled) { background: var(--accent-soft); filter: none; }
+  .download-row { display: flex; gap: 8px; margin-top: 8px; }
+  .download-row .download-btn { flex: 1; margin-top: 0; font-size: 13.5px; padding: 10px 6px; }
+  .download-row .download-btn.secondary { color: var(--text-dim); border-color: var(--border-strong); }
+  .download-row .download-btn.secondary:hover:not(:disabled) { background: var(--bg-raised); border-color: var(--text-dim); }
 
   .loudness-presets { display: flex; gap: 6px; margin-bottom: 10px; }
   .preset-btn {
@@ -955,6 +968,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.0/lame.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
 <script>
   window.showToast = function showToast(msg) {
@@ -1565,6 +1579,40 @@ function audioBufferToWavBlob(buffer) {
     }
   }
   return new Blob([arrayBuffer], { type: 'audio/wav' });
+}
+
+// MP3 encoding via lamejs (loaded from a <script> tag — see window.lamejs),
+// purely for a smaller, more shareable download alongside the lossless WAV
+// above. 128kbps mono/stereo, encoded in 1152-sample MPEG-frame chunks since
+// that's what lamejs's encoder expects per call.
+function audioBufferToMp3Blob(buffer, kbps) {
+  const Lame = window.lamejs;
+  if (!Lame) throw new Error('lamejs not loaded');
+  const numChannels = Math.min(2, buffer.numberOfChannels);
+  const sampleRate = buffer.sampleRate;
+  const encoder = new Lame.Mp3Encoder(numChannels, sampleRate, kbps || 128);
+  const toInt16 = (f32) => {
+    const i16 = new Int16Array(f32.length);
+    for (let i = 0; i < f32.length; i++) {
+      const s = Math.max(-1, Math.min(1, f32[i]));
+      i16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+    }
+    return i16;
+  };
+  const left = toInt16(buffer.getChannelData(0));
+  const right = numChannels > 1 ? toInt16(buffer.getChannelData(1)) : null;
+  const blockSize = 1152;
+  const chunks = [];
+  for (let i = 0; i < left.length; i += blockSize) {
+    const leftChunk = left.subarray(i, i + blockSize);
+    const mp3buf = right
+      ? encoder.encodeBuffer(leftChunk, right.subarray(i, i + blockSize))
+      : encoder.encodeBuffer(leftChunk);
+    if (mp3buf.length > 0) chunks.push(mp3buf);
+  }
+  const end = encoder.flush();
+  if (end.length > 0) chunks.push(end);
+  return new Blob(chunks, { type: 'audio/mpeg' });
 }
 
 // AI-generated vocals tend to sound "too clean": no sibilance control, no
@@ -2210,7 +2258,7 @@ function computeSoundCharacter(buffers) {
   if (top === 'vocal') return { label: '보컬 중심', bias: 'vocal' };
   return { label: '베이스 중심', bias: 'bass' };
 }
-async function analyzeMix({ buffers, duration }) {
+async function analyzeMix({ buffers, duration, referenceBuffer }) {
   const findings = [];
   const suggestions = { masterKnobs: {}, tracks: {} };
   if (!(duration > 0)) return { findings, suggestions, character: null };
@@ -2227,19 +2275,49 @@ async function analyzeMix({ buffers, duration }) {
     const widthRatio = computeStereoWidthRatio(dryMix);
     const headroom = -peakDb;
 
-    let compSuggestion = clamp(Math.round((crest - 6) / 14 * 100), 15, 85);
-    let widthSuggestion = clamp(Math.round(50 - widthRatio * 40), 20, 75);
-    const limitSuggestion = clamp(Math.round(100 - headroom * 8), 15, 85);
-    if (character && character.bias === 'drums') { compSuggestion = clamp(compSuggestion + 10, 15, 90); widthSuggestion = clamp(widthSuggestion - 10, 15, 75); }
-    if (character && character.bias === 'bass') { widthSuggestion = clamp(widthSuggestion - 10, 15, 75); }
+    if (referenceBuffer) {
+      // Reference-track mode: instead of a generic heuristic, measure the
+      // SAME properties on the reference and suggest knob values that close
+      // the gap toward it — the same idea LANDR/eMastered call "reference
+      // mastering", just measured rather than modeled. This replaces (not
+      // adds to) the generic suggestions below for comp/width/limit, since
+      // "match this specific song" is a more deliberate signal than a
+      // generic heuristic. Tonal/frequency-response matching isn't included
+      // here — the master bus has no user-facing tone EQ to apply it to,
+      // only COMP/DRIVE/WIDTH/LIMIT.
+      const ref = computeRmsPeakDb(referenceBuffer);
+      const refCrest = ref.peakDb - ref.rmsDb;
+      const refWidth = computeStereoWidthRatio(referenceBuffer);
+      const crestDiff = crest - refCrest; // + = my mix is more dynamic than the reference
+      const loudnessDiff = ref.rmsDb - rmsDb; // + = the reference is louder than my mix
+      const widthDiff = refWidth - widthRatio; // + = the reference is wider than my mix
 
-    suggestions.masterKnobs.comp = compSuggestion;
-    suggestions.masterKnobs.width = widthSuggestion;
-    suggestions.masterKnobs.limit = limitSuggestion;
+      const compSuggestion = clamp(Math.round(50 + crestDiff * 4), 15, 90);
+      const widthSuggestion = clamp(Math.round(45 + widthDiff * 60), 15, 85);
+      const limitSuggestion = clamp(Math.round(50 + loudnessDiff * 6), 15, 90);
 
-    findings.push('다이내믹(추정 크레스트 팩터) ' + crest.toFixed(1) + 'dB → 컴프레서 ' + compSuggestion + '% 추천');
-    findings.push('현재 헤드룸 ' + headroom.toFixed(1) + 'dB → 리미터 ' + limitSuggestion + '% 추천');
-    findings.push('현재 스테레오 폭 비율 ' + widthRatio.toFixed(2) + ' → WIDTH ' + widthSuggestion + '% 추천');
+      suggestions.masterKnobs.comp = compSuggestion;
+      suggestions.masterKnobs.width = widthSuggestion;
+      suggestions.masterKnobs.limit = limitSuggestion;
+
+      findings.push('레퍼런스 대비 다이내믹 차이 ' + (crestDiff >= 0 ? '+' : '') + crestDiff.toFixed(1) + 'dB → 컴프레서 ' + compSuggestion + '% 추천');
+      findings.push('레퍼런스 대비 러프니스 차이 ' + (loudnessDiff >= 0 ? '+' : '') + loudnessDiff.toFixed(1) + 'dB → 리미터 ' + limitSuggestion + '% 추천');
+      findings.push('레퍼런스 대비 스테레오 폭 차이 ' + (widthDiff >= 0 ? '+' : '') + widthDiff.toFixed(2) + ' → WIDTH ' + widthSuggestion + '% 추천');
+    } else {
+      let compSuggestion = clamp(Math.round((crest - 6) / 14 * 100), 15, 85);
+      let widthSuggestion = clamp(Math.round(50 - widthRatio * 40), 20, 75);
+      const limitSuggestion = clamp(Math.round(100 - headroom * 8), 15, 85);
+      if (character && character.bias === 'drums') { compSuggestion = clamp(compSuggestion + 10, 15, 90); widthSuggestion = clamp(widthSuggestion - 10, 15, 75); }
+      if (character && character.bias === 'bass') { widthSuggestion = clamp(widthSuggestion - 10, 15, 75); }
+
+      suggestions.masterKnobs.comp = compSuggestion;
+      suggestions.masterKnobs.width = widthSuggestion;
+      suggestions.masterKnobs.limit = limitSuggestion;
+
+      findings.push('다이내믹(추정 크레스트 팩터) ' + crest.toFixed(1) + 'dB → 컴프레서 ' + compSuggestion + '% 추천');
+      findings.push('현재 헤드룸 ' + headroom.toFixed(1) + 'dB → 리미터 ' + limitSuggestion + '% 추천');
+      findings.push('현재 스테레오 폭 비율 ' + widthRatio.toFixed(2) + ' → WIDTH ' + widthSuggestion + '% 추천');
+    }
   }
 
   const vocalIds = ['leadVocal', 'backingVocals'];
@@ -2797,9 +2875,14 @@ function Inspector({ track, state, onKnob, onPan, onHumanize, onFx, grCurve, onR
         </div>
       </div>
       {hasBuffer && (
-        <button type="button" className="gr-btn" onClick={onDownloadTrack} disabled={isDownloadingTrack} style={{ width: '100%' }}>
-          {isDownloadingTrack ? '렌더링 중…' : '이 채널 WAV 다운로드'}
-        </button>
+        <div className="inspector-download-row">
+          <button type="button" className="gr-btn" onClick={() => onDownloadTrack('wav')} disabled={isDownloadingTrack}>
+            {isDownloadingTrack ? '렌더링 중…' : 'WAV 다운로드'}
+          </button>
+          <button type="button" className="gr-btn" onClick={() => onDownloadTrack('mp3')} disabled={isDownloadingTrack}>
+            {isDownloadingTrack ? '렌더링 중…' : 'MP3 다운로드'}
+          </button>
+        </div>
       )}
 
       <span className="inspector-section-label inspector-section-label-first">채널 믹싱</span>
@@ -2951,10 +3034,15 @@ const MASTER_STEPS = ['헤드룸 트림 적용 중...', '정밀 EQ 보정 중...
 // controlled" rather than forcing extra volume on material that's already
 // loud — its vol sits much closer to 다이나믹's than before, and 라우드 no
 // longer leans on a loudness-boosting limiter push to get there.
+// Labeled after the platforms that actually normalize to roughly these
+// loudness levels (Spotify/YouTube target around -14 LUFS integrated, Apple
+// Music's Sound Check around -16, and a "club loud" CD-era master still
+// commonly sits near -9) — not a guarantee any platform's own normalizer
+// behaves identically, just a more concrete anchor than an abstract label.
 const TARGET_PRESETS = {
-  dynamic: { label: '다이나믹', lufs: '-16 LUFS', comp: 20, drive: 20, width: 40, limit: 15, vol: 80 },
-  streaming: { label: '스트리밍', lufs: '-14 LUFS', comp: 40, drive: 50, width: 50, limit: 25, vol: 82 },
-  loud: { label: '라우드', lufs: '-9 LUFS', comp: 60, drive: 80, width: 58, limit: 45, vol: 86 },
+  dynamic: { label: 'Apple Music', lufs: '-16 LUFS', comp: 20, drive: 20, width: 40, limit: 15, vol: 80 },
+  streaming: { label: 'Spotify·YouTube', lufs: '-14 LUFS', comp: 40, drive: 50, width: 50, limit: 25, vol: 82 },
+  loud: { label: 'CD·라우드', lufs: '-9 LUFS', comp: 60, drive: 80, width: 58, limit: 45, vol: 86 },
 };
 
 function buildInitialTracksState(saved) {
@@ -3113,6 +3201,12 @@ function App() {
   const [mobileTab, setMobileTab] = useState('mixer');
   const [analysisResult, setAnalysisResult] = useState(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  // "레퍼런스 트랙 매칭" — a second, separate audio file the user wants
+  // their mix to sound closer to (not a mixer channel: never played back or
+  // mixed in, only measured).
+  const [referenceBuffer, setReferenceBuffer] = useState(null);
+  const [referenceFileName, setReferenceFileName] = useState(null);
+  const [referenceError, setReferenceError] = useState(null);
 
   const audioRef = useRef(null);
   const activeSourcesRef = useRef({});
@@ -3332,6 +3426,31 @@ function App() {
     }
   };
 
+  const handleReferenceFileLoad = async (file) => {
+    setReferenceError(null);
+    if (!audioRef.current) {
+      audioRef.current = initAudioGraph();
+      syncTrackParams(audioRef.current, tracksState);
+      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass);
+    }
+    const g = audioRef.current;
+    try {
+      const arr = await file.arrayBuffer();
+      const audioBuffer = await g.ctx.decodeAudioData(arr);
+      setReferenceBuffer(audioBuffer);
+      setReferenceFileName(file.name);
+      setAnalysisResult(null); // any earlier analysis didn't know about this reference
+    } catch (err) {
+      setReferenceError('디코딩 실패 · 다시 시도');
+      setTimeout(() => setReferenceError(null), 2600);
+    }
+  };
+  const clearReference = () => {
+    setReferenceBuffer(null);
+    setReferenceFileName(null);
+    setAnalysisResult(null);
+  };
+
   const clearFile = (id) => {
     if (isPlaying) {
       const e = stopPlayback();
@@ -3432,23 +3551,27 @@ function App() {
     }
   };
 
-  const downloadMastered = async () => {
+  const saveBlobAs = (blob, filename) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+
+  const downloadMastered = async (format) => {
     if (!hasAnyAudio || isDownloading) return;
     setIsDownloading(true);
     try {
       const rendered = await renderMasteredBuffer({ buffers, tracksState, masterKnobs, masterVolume, duration, groupState });
       if (!rendered) return;
-      const blob = audioBufferToWavBlob(rendered);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
       const stamp = new Date().toISOString().slice(0, 10);
-      a.href = url;
-      a.download = 'mixdeck-mastered-' + stamp + '.wav';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-      window.showToast && window.showToast('마스터링된 WAV 파일을 다운로드했어요');
+      const blob = format === 'mp3' ? audioBufferToMp3Blob(rendered, 192) : audioBufferToWavBlob(rendered);
+      saveBlobAs(blob, 'mixdeck-mastered-' + stamp + '.' + (format === 'mp3' ? 'mp3' : 'wav'));
+      window.showToast && window.showToast('마스터링된 ' + (format === 'mp3' ? 'MP3' : 'WAV') + ' 파일을 다운로드했어요');
     } catch (err) {
       window.showToast && window.showToast('다운로드에 실패했어요. 다시 시도해주세요.');
     } finally {
@@ -3460,7 +3583,7 @@ function App() {
     if (!(duration > 0) || isAnalyzing) return;
     setIsAnalyzing(true);
     try {
-      const result = await analyzeMix({ buffers, duration });
+      const result = await analyzeMix({ buffers, duration, referenceBuffer });
       setAnalysisResult(result);
     } catch (err) {
       window.showToast && window.showToast('분석에 실패했어요. 다시 시도해주세요.');
@@ -3488,7 +3611,7 @@ function App() {
     window.showToast && window.showToast('추천 세팅을 적용했어요');
   };
 
-  const downloadTrack = async (trackId) => {
+  const downloadTrack = async (trackId, format) => {
     const buf = buffers[trackId];
     if (!buf || downloadingTrackId) return;
     setDownloadingTrackId(trackId);
@@ -3496,17 +3619,10 @@ function App() {
       const t = TRACKS.find((tt) => tt.id === trackId);
       const rendered = await renderTrackPreview(buf, tracksState[trackId], t.vocalFocus === true);
       if (!rendered) return;
-      const blob = audioBufferToWavBlob(rendered);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
       const stamp = new Date().toISOString().slice(0, 10);
-      a.href = url;
-      a.download = 'mixdeck-' + trackId + '-' + stamp + '.wav';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-      window.showToast && window.showToast(t.name + ' 채널 WAV를 다운로드했어요');
+      const blob = format === 'mp3' ? audioBufferToMp3Blob(rendered, 192) : audioBufferToWavBlob(rendered);
+      saveBlobAs(blob, 'mixdeck-' + trackId + '-' + stamp + '.' + (format === 'mp3' ? 'mp3' : 'wav'));
+      window.showToast && window.showToast(t.name + ' 채널 ' + (format === 'mp3' ? 'MP3' : 'WAV') + '를 다운로드했어요');
     } catch (err) {
       window.showToast && window.showToast('다운로드에 실패했어요. 다시 시도해주세요.');
     } finally {
@@ -3826,18 +3942,34 @@ function App() {
           )}
           {hasAnyAudio && (
             <div className="analysis-banner">
+              <div className="reference-row">
+                {referenceFileName ? (
+                  <>
+                    <span className="reference-filename">🎯 레퍼런스: {referenceFileName}</span>
+                    <button type="button" className="gr-btn" onClick={clearReference}>제거</button>
+                  </>
+                ) : (
+                  <label className="reference-upload-label">
+                    <input type="file" accept="audio/*" style={{ display: 'none' }} onChange={(e) => { if (e.target.files[0]) handleReferenceFileLoad(e.target.files[0]); e.target.value = ''; }} />
+                    + 레퍼런스 곡 추가 (선택) — 이 곡 느낌에 맞춰 추천해드려요
+                  </label>
+                )}
+                {referenceError && <span className="reference-error">{referenceError}</span>}
+              </div>
               {!analysisResult ? (
                 <div className="analysis-banner-row">
                   <div className="analysis-banner-text">
-                    <strong>곡 분석 (베타)</strong> 다이내믹·스테레오 폭·쇳소리 대역을 측정해 마스터링·보정 시작값을 추천해요. 학습된 AI 모델이 아니라 신호 측정 기반 추정이에요.
+                    <strong>곡 분석 (베타)</strong> {referenceFileName
+                      ? '레퍼런스 곡과 다이내믹·러프니스·스테레오 폭을 비교해서 가까워지는 방향으로 추천해요.'
+                      : '다이내믹·스테레오 폭·쇳소리 대역을 측정해 마스터링·보정 시작값을 추천해요.'} 학습된 AI 모델이 아니라 신호 측정 기반 추정이에요.
                   </div>
                   <button type="button" className="stem-banner-btn" onClick={runAnalysis} disabled={isAnalyzing}>
-                    <IconAnalyze /> {isAnalyzing ? '분석 중…' : '곡 분석하고 추천 세팅 보기'}
+                    <IconAnalyze /> {isAnalyzing ? '분석 중…' : (referenceFileName ? '레퍼런스와 비교하기' : '곡 분석하고 추천 세팅 보기')}
                   </button>
                 </div>
               ) : (
                 <>
-                  <div className="analysis-result-title">분석 결과 (추정)</div>
+                  <div className="analysis-result-title">{referenceFileName ? '레퍼런스 매칭 결과 (추정)' : '분석 결과 (추정)'}</div>
                   {analysisResult.findings.length === 0 ? (
                     <div className="analysis-result-empty">뚜렷한 문제가 측정되지 않았어요 — 지금 세팅도 괜찮아 보여요.</div>
                   ) : (
@@ -3867,7 +3999,7 @@ function App() {
               onRefreshGr={() => refreshVocalGr(selectedTrackId)}
               isRenderingGr={renderingGrId === selectedTrackId}
               hasBuffer={!!buffers[selectedTrackId]}
-              onDownloadTrack={() => downloadTrack(selectedTrackId)}
+              onDownloadTrack={(format) => downloadTrack(selectedTrackId, format)}
               isDownloadingTrack={downloadingTrackId === selectedTrackId}
             />
             <div className="channels-col">
@@ -4011,14 +4143,24 @@ function App() {
                 <div className="master-step">{masteringStep}</div>
               </>
             )}
-            <button
-              className="master-btn download-btn"
-              onClick={downloadMastered}
-              disabled={!hasAnyAudio || isDownloading}
-              title={!hasAnyAudio ? '먼저 트랙이나 믹스 파일을 업로드해주세요' : '현재 설정대로 마스터링된 WAV 파일을 저장합니다'}
-            >
-              {isDownloading ? '렌더링 중...' : (<><IconDownload /> 마스터링 다운로드 (WAV)</>)}
-            </button>
+            <div className="download-row">
+              <button
+                className="master-btn download-btn"
+                onClick={() => downloadMastered('wav')}
+                disabled={!hasAnyAudio || isDownloading}
+                title={!hasAnyAudio ? '먼저 트랙이나 믹스 파일을 업로드해주세요' : '현재 설정대로 마스터링된 무손실 WAV 파일을 저장합니다'}
+              >
+                {isDownloading ? '렌더링 중...' : (<><IconDownload /> WAV (무손실)</>)}
+              </button>
+              <button
+                className="master-btn download-btn secondary"
+                onClick={() => downloadMastered('mp3')}
+                disabled={!hasAnyAudio || isDownloading}
+                title={!hasAnyAudio ? '먼저 트랙이나 믹스 파일을 업로드해주세요' : '공유하기 좋은 작은 용량의 MP3(192kbps)로 저장합니다'}
+              >
+                {isDownloading ? '렌더링 중...' : (<><IconDownload /> MP3 (공유용)</>)}
+              </button>
+            </div>
 
             <div className="preset-section">
               <span className="gr-label">내 믹스 프리셋</span>
