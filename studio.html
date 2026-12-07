@@ -194,6 +194,7 @@
      state comment). Both .mobile-tabbar and .mobile-hidden are no-ops above
      this breakpoint, so the desktop side-by-side layout is untouched. ---------- */
   .mobile-tabbar { display: none; }
+  .mobile-tip { display: none; }
   @media (max-width: 860px) {
     .mobile-tabbar {
       flex: 0 0 auto;
@@ -211,6 +212,10 @@
     }
     .mobile-tab.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
     .mobile-hidden { display: none !important; }
+    .mobile-tip {
+      display: block; font-size: 11.5px; color: var(--text-faint); line-height: 1.5;
+      padding: 8px 14px; background: var(--bg-panel); border-bottom: 1px solid var(--border);
+    }
   }
 
   .mixer-pane {
@@ -299,6 +304,20 @@
   }
   .reference-filename { font-size: 13px; color: var(--text-dim); }
   .reference-error { font-size: 12px; color: var(--danger); }
+  .reference-favorites { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px dashed var(--border); }
+  .reference-favorites-label { font-size: 11.5px; color: var(--text-faint); }
+  .reference-fav-chip {
+    display: flex; align-items: stretch; border-radius: 999px; overflow: hidden;
+    border: 1px solid var(--border-strong); background: var(--bg-raised);
+  }
+  .reference-fav-chip.active { border-color: var(--accent); }
+  .reference-fav-chip button {
+    border: none; background: transparent; color: var(--text-dim); cursor: pointer;
+    font-size: 12px; padding: 5px 10px;
+  }
+  .reference-fav-chip.active button:first-child { color: var(--accent); }
+  .reference-fav-remove { color: var(--text-faint); padding-left: 4px !important; padding-right: 8px !important; }
+  .reference-fav-remove:hover { color: var(--danger); }
 
   .modal-overlay {
     position: fixed; inset: 0; z-index: 300;
@@ -448,6 +467,11 @@
     .channels-col { order: 1; }
     .inspector-panel { order: 2; }
     .channel-strip.is-pinned { order: 3; }
+    /* A finger is a much blunter pointer than a mouse cursor — these small
+       controls (originally sized for precise mouse clicks) get bigger
+       touch targets here rather than shrinking to fit more on screen. */
+    .strip-btn { width: 34px; height: 30px; font-size: 13px; }
+    .strip-buttons { gap: 8px; }
   }
   .group-row-label { flex: 0 0 auto; font-size: 11px; color: var(--text-faint); margin: 2px 0 6px; }
   .group-row { flex: 0 0 auto; display: flex; gap: 10px; margin-bottom: 2px; }
@@ -2424,8 +2448,13 @@ function Knob({ value, onChange, label, color, size = 30 }) {
   };
   const onMove = (e) => {
     if (!dragRef.current) return;
+    // A finger covers a lot more screen than a mouse cursor, and there's no
+    // hover feedback to help land an exact spot — the same pixels-per-100%
+    // sweep that feels right with a mouse is twitchy on a touchscreen, so
+    // touch gets a gentler ratio (more drag distance per unit of change).
+    const sensitivity = e.pointerType === 'touch' ? 0.35 : 0.6;
     const delta = dragRef.current.startY - e.clientY;
-    const next = Math.min(100, Math.max(0, dragRef.current.startValue + delta * 0.6));
+    const next = Math.min(100, Math.max(0, dragRef.current.startValue + delta * sensitivity));
     onChange(Math.round(next));
   };
   const onUp = (e) => {
@@ -3207,6 +3236,11 @@ function App() {
   const [referenceBuffer, setReferenceBuffer] = useState(null);
   const [referenceFileName, setReferenceFileName] = useState(null);
   const [referenceError, setReferenceError] = useState(null);
+  // Named reference tracks kept for quick re-selection within this session
+  // only (like every other uploaded audio file in this app, none of it
+  // survives a refresh — only the numeric settings do, via the separate
+  // auto-save system).
+  const [referenceFavorites, setReferenceFavorites] = useState([]);
 
   const audioRef = useRef(null);
   const activeSourcesRef = useRef({});
@@ -3333,6 +3367,23 @@ function App() {
     }
   };
 
+  // Keyboard shortcuts — a PC-only power-user layer (there's no keyboard on
+  // a touchscreen, so this never conflicts with the mobile tab/carousel
+  // UI): Space toggles play/pause, Z/X undo/redo the same manual history
+  // the topbar buttons do. Skipped while typing anywhere (chat box, preset
+  // name field, nickname/email fields, etc.) so letters still type normally.
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
+      if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+      else if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); undoManual(); }
+      else if (e.key === 'x' || e.key === 'X') { e.preventDefault(); redoManual(); }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [togglePlay, undoManual, redoManual]);
+
   const seekTo = (t) => {
     if (!hasAnyAudio) return;
     const clamped = Math.max(0, Math.min(duration, t));
@@ -3449,6 +3500,19 @@ function App() {
     setReferenceBuffer(null);
     setReferenceFileName(null);
     setAnalysisResult(null);
+  };
+  const saveReferenceFavorite = () => {
+    if (!referenceBuffer || !referenceFileName) return;
+    setReferenceFavorites((prev) => [...prev.filter((f) => f.name !== referenceFileName), { name: referenceFileName, buffer: referenceBuffer }]);
+    window.showToast && window.showToast('"' + referenceFileName + '" 즐겨찾기에 저장했어요 (이번 세션 동안 유지돼요)');
+  };
+  const loadReferenceFavorite = (fav) => {
+    setReferenceBuffer(fav.buffer);
+    setReferenceFileName(fav.name);
+    setAnalysisResult(null);
+  };
+  const deleteReferenceFavorite = (name) => {
+    setReferenceFavorites((prev) => prev.filter((f) => f.name !== name));
   };
 
   const clearFile = (id) => {
@@ -3867,13 +3931,13 @@ function App() {
         </div>
         <div className="transport">
           <span className={'live-dot' + (isPlaying ? ' on' : '')} />
-          <button className={'transport-btn' + (isPlaying ? ' play' : '')} onClick={togglePlay} disabled={!hasAnyAudio} aria-label={isPlaying ? '일시정지' : '재생'}>
+          <button className={'transport-btn' + (isPlaying ? ' play' : '')} onClick={togglePlay} disabled={!hasAnyAudio} aria-label={isPlaying ? '일시정지' : '재생'} title={(isPlaying ? '일시정지' : '재생') + ' (Space)'}>
             {isPlaying ? <IconPause /> : <IconPlay />}
           </button>
-          <button className="transport-btn" onClick={undoManual} disabled={!canUndoManual} aria-label="실행취소" title="실행취소 — 수동 조작 포함">
+          <button className="transport-btn" onClick={undoManual} disabled={!canUndoManual} aria-label="실행취소" title="실행취소 — 수동 조작 포함 (Z)">
             <IconUndo />
           </button>
-          <button className="transport-btn" onClick={redoManual} disabled={!canRedoManual} aria-label="다시실행" title="다시실행">
+          <button className="transport-btn" onClick={redoManual} disabled={!canRedoManual} aria-label="다시실행" title="다시실행 (X)">
             <IconRedo />
           </button>
           <span className="time-readout font-mono"><b>{formatTime(elapsed)}</b> / {formatTime(duration)}</span>
@@ -3918,8 +3982,9 @@ function App() {
 
       <div className="mobile-tabbar">
         <button type="button" className={'mobile-tab' + (mobileTab === 'mixer' ? ' active' : '')} onClick={() => setMobileTab('mixer')}>믹서</button>
-        <button type="button" className={'mobile-tab' + (mobileTab === 'chat' ? ' active' : '')} onClick={() => setMobileTab('chat')}>AI 어시스턴트</button>
+        <button type="button" className={'mobile-tab' + (mobileTab === 'chat' ? ' active' : '')} onClick={() => setMobileTab('chat')}>💬 AI 어시스턴트</button>
       </div>
+      {mobileTab === 'mixer' && <div className="mobile-tip">손가락으로 노브 돌리기 어려우면, "AI 어시스턴트" 탭에서 말로 지시하거나 추천 버튼을 탭 하세요</div>}
 
       <div className="workspace">
         <section className={'mixer-pane' + (mobileTab !== 'mixer' ? ' mobile-hidden' : '')}>
@@ -3946,6 +4011,7 @@ function App() {
                 {referenceFileName ? (
                   <>
                     <span className="reference-filename">🎯 레퍼런스: {referenceFileName}</span>
+                    <button type="button" className="gr-btn" onClick={saveReferenceFavorite}>즐겨찾기에 저장</button>
                     <button type="button" className="gr-btn" onClick={clearReference}>제거</button>
                   </>
                 ) : (
@@ -3956,6 +4022,17 @@ function App() {
                 )}
                 {referenceError && <span className="reference-error">{referenceError}</span>}
               </div>
+              {referenceFavorites.length > 0 && (
+                <div className="reference-favorites">
+                  <span className="reference-favorites-label">즐겨찾기:</span>
+                  {referenceFavorites.map((fav) => (
+                    <span key={fav.name} className={'reference-fav-chip' + (referenceFileName === fav.name ? ' active' : '')}>
+                      <button type="button" onClick={() => loadReferenceFavorite(fav)}>{fav.name}</button>
+                      <button type="button" className="reference-fav-remove" onClick={() => deleteReferenceFavorite(fav.name)} aria-label={fav.name + ' 즐겨찾기 삭제'}>×</button>
+                    </span>
+                  ))}
+                </div>
+              )}
               {!analysisResult ? (
                 <div className="analysis-banner-row">
                   <div className="analysis-banner-text">
