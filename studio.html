@@ -1651,6 +1651,21 @@ function audioBufferToMp3Blob(buffer, kbps) {
 //  - room send: a synthesized short impulse response through a ConvolverNode,
 //    giving the voice a touch of the space a real microphone would have
 //    picked up, instead of sounding pasted on top of the mix.
+// Every channel carries several wet/dry effect branches (convolver reverbs,
+// chorus delays, a compressor), and Web Audio keeps processing a branch for
+// as long as it's connected — even when its wet gain is 0 and nothing it
+// produces is audible. With all 13 stems loaded that was enough work to
+// starve the audio thread (constant underruns = silence/stutter). This lets a
+// branch be unplugged at its input while its wet level is 0 and plugged back
+// in the moment the level rises.
+function makeBranchGate(from, to) {
+  let on = true;
+  return (next) => {
+    if (next === on) return;
+    on = next;
+    if (next) from.connect(to); else from.disconnect(to);
+  };
+}
 function buildDeEsser(ctx) {
   const input = ctx.createGain();
   const lowSplit = ctx.createBiquadFilter(); lowSplit.type = 'lowpass'; lowSplit.frequency.value = 4000; lowSplit.Q.value = 0.7071;
@@ -1680,7 +1695,7 @@ function buildChorus(ctx, delayTimeSec, lfoRate) {
   input.connect(dry); input.connect(delay); delay.connect(wetHp); wetHp.connect(wet);
   const output = ctx.createGain();
   dry.connect(output); wet.connect(output);
-  return { input, output, wet, lfoGain };
+  return { input, output, wet, lfoGain, setActive: makeBranchGate(input, delay) };
 }
 function makeReverbImpulse(ctx, durationSec, decay) {
   const rate = ctx.sampleRate || 44100;
@@ -1707,7 +1722,7 @@ function buildRoomSend(ctx) {
   input.connect(dry); input.connect(convolver); convolver.connect(wetHp); wetHp.connect(wet);
   const output = ctx.createGain();
   dry.connect(output); wet.connect(output);
-  return { input, output, wet };
+  return { input, output, wet, setActive: makeBranchGate(input, convolver) };
 }
 
 // Generic per-channel send effects (REVERB / DELAY), available on every
@@ -1725,7 +1740,7 @@ function buildReverbSend(ctx) {
   input.connect(dry); input.connect(convolver); convolver.connect(wetHp); wetHp.connect(wet);
   const output = ctx.createGain();
   dry.connect(output); wet.connect(output);
-  return { input, output, wet };
+  return { input, output, wet, setActive: makeBranchGate(input, convolver) };
 }
 function buildDelaySend(ctx) {
   const input = ctx.createGain();
@@ -1738,7 +1753,7 @@ function buildDelaySend(ctx) {
   input.connect(dry); input.connect(delay); delay.connect(wetHp); wetHp.connect(wet);
   const output = ctx.createGain();
   dry.connect(output); wet.connect(output);
-  return { input, output, wet };
+  return { input, output, wet, setActive: makeBranchGate(input, delay) };
 }
 // A very fast, gentle compressor that only rounds off the ultra-precise
 // note-onset transients AI vocal models tend to produce — part of the
@@ -1752,7 +1767,7 @@ function buildTransientSoften(ctx) {
   input.connect(dry); input.connect(comp); comp.connect(wet);
   const output = ctx.createGain();
   dry.connect(output); wet.connect(output);
-  return { input, output, wet };
+  return { input, output, wet, setActive: makeBranchGate(input, comp) };
 }
 
 // One track's signal path: fader → 3-band EQ → generic REVERB/DELAY sends →
@@ -1852,6 +1867,8 @@ function applyTrackChainParams(chain, state, audible) {
   if (chain.fx) {
     chain.fx.reverb.wet.gain.value = ((state.reverb || 0) / 100) * 0.35;
     chain.fx.delay.wet.gain.value = ((state.delay || 0) / 100) * 0.3;
+    chain.fx.reverb.setActive(chain.fx.reverb.wet.gain.value > 0.0001);
+    chain.fx.delay.setActive(chain.fx.delay.wet.gain.value > 0.0001);
   }
   if (chain.humanizer && typeof state.humanize === 'number') {
     const h = state.humanize;
@@ -1871,6 +1888,8 @@ function applyTrackChainParams(chain, state, audible) {
     chain.humanizer.chorus.wet.gain.value = (h / 100) * 0.22 + fixN * 0.12;
     chain.humanizer.chorus.lfoGain.gain.value = 0.001 + (h / 100) * 0.0045 + fixN * 0.002;
     chain.humanizer.room.wet.gain.value = (h / 100) * 0.16 + fixN * 0.1;
+    chain.humanizer.chorus.setActive(chain.humanizer.chorus.wet.gain.value > 0.0001);
+    chain.humanizer.room.setActive(chain.humanizer.room.wet.gain.value > 0.0001);
     if (chain.humanizer.deEsser) {
       chain.humanizer.deEsser.comp.threshold.value = -12 - (h / 100) * 28 - fixD * 10;
       chain.humanizer.deEsser.comp.ratio.value = 2 + (h / 100) * 8 + fixD * 4;
@@ -1878,9 +1897,11 @@ function applyTrackChainParams(chain, state, audible) {
     if (chain.humanizer.chorus2) {
       chain.humanizer.chorus2.wet.gain.value = extra * 0.17 + fixN * 0.08;
       chain.humanizer.chorus2.lfoGain.gain.value = 0.0012 + extra * 0.004;
+      chain.humanizer.chorus2.setActive(chain.humanizer.chorus2.wet.gain.value > 0.0001);
     }
     if (chain.humanizer.transientSoften) {
       chain.humanizer.transientSoften.wet.gain.value = extra * 0.45;
+      chain.humanizer.transientSoften.setActive(chain.humanizer.transientSoften.wet.gain.value > 0.0001);
     }
     // Three more vocal-only, frequency-targeted fine-tune sliders — same
     // additive-on-top-of-HUMANIZE, default-0-means-unchanged pattern as
