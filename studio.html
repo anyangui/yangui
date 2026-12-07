@@ -1765,8 +1765,25 @@ function buildTrackChain(ctx, withMeter, isVocal) {
   const eqMid = ctx.createBiquadFilter(); eqMid.type = 'peaking'; eqMid.frequency.value = 1000; eqMid.Q.value = 0.9;
   const eqHigh = ctx.createBiquadFilter(); eqHigh.type = 'highshelf'; eqHigh.frequency.value = 4000;
   const panner = ctx.createStereoPanner();
-  gain.connect(eqLow); eqLow.connect(eqMid); eqMid.connect(eqHigh);
   const chain = { gain, eqLow, eqMid, eqHigh, panner, output: panner };
+
+  // Vocal-only pre-EQ stage: a dedicated sub-rumble highpass ahead of
+  // everything else. Real sung vocals (and the mic that would have recorded
+  // one) rarely carry real energy below ~60-80Hz even for a low male voice —
+  // AI vocal generation sometimes leaves unnatural low-end rumble there
+  // anyway. A broad EQ LOW shelf cut would also eat into wanted bass the
+  // user might want to keep; a dedicated highpass this low only removes
+  // content a real vocal wouldn't have had in the first place. Inert at its
+  // default (20Hz, below anything meaningful) until the RUMBLE slider raises
+  // the cutoff.
+  let preEq = gain;
+  if (isVocal) {
+    const rumbleCut = ctx.createBiquadFilter(); rumbleCut.type = 'highpass'; rumbleCut.frequency.value = 20; rumbleCut.Q.value = 0.7071;
+    gain.connect(rumbleCut);
+    preEq = rumbleCut;
+    chain.rumbleCut = rumbleCut;
+  }
+  preEq.connect(eqLow); eqLow.connect(eqMid); eqMid.connect(eqHigh);
 
   // Generic per-channel send effects (REVERB/DELAY) — available on every
   // track, independent of the AI texture correction below.
@@ -1795,13 +1812,23 @@ function buildTrackChain(ctx, withMeter, isVocal) {
     // HUMANIZE (see applyTrackChainParams) for a fuller, multi-voice "two
     // singers" ensemble effect that the single chorus voice alone can't give.
     const chorus2 = buildChorus(ctx, 0.027, 1.3);
+    // Two more vocal-only, frequency-targeted stages, both inert at their
+    // default (0dB) until their own slider is raised: bodyBoost adds
+    // low-mid warmth/fullness around a voice's chest-resonance region that
+    // a thin-sounding AI take can lack; airShelf adds the gentle high-
+    // frequency "breath/air" a real vocal mic naturally picks up and a dry
+    // AI render often doesn't have.
+    const bodyBoost = ctx.createBiquadFilter(); bodyBoost.type = 'peaking'; bodyBoost.frequency.value = 300; bodyBoost.Q.value = 1.0; bodyBoost.gain.value = 0;
+    const airShelf = ctx.createBiquadFilter(); airShelf.type = 'highshelf'; airShelf.frequency.value = 11000; airShelf.gain.value = 0;
     harshDip.connect(transientSoften.input);
     transientSoften.output.connect(deEsser.input);
-    deEsser.output.connect(chorus.input);
+    deEsser.output.connect(bodyBoost);
+    bodyBoost.connect(chorus.input);
     chorus.output.connect(chorus2.input);
     chorus2.output.connect(room.input);
-    room.output.connect(panner);
-    Object.assign(chain.humanizer, { transientSoften, deEsser, chorus2 });
+    room.output.connect(airShelf);
+    airShelf.connect(panner);
+    Object.assign(chain.humanizer, { transientSoften, deEsser, chorus2, bodyBoost, airShelf });
   } else {
     harshDip.connect(chorus.input);
     chorus.output.connect(room.input);
@@ -1854,6 +1881,22 @@ function applyTrackChainParams(chain, state, audible) {
     }
     if (chain.humanizer.transientSoften) {
       chain.humanizer.transientSoften.wet.gain.value = extra * 0.45;
+    }
+    // Three more vocal-only, frequency-targeted fine-tune sliders — same
+    // additive-on-top-of-HUMANIZE, default-0-means-unchanged pattern as
+    // deEsserFix/doubleFix above, just each aimed at a specific register
+    // instead of the broader "AI feel" HUMANIZE already covers.
+    const fixR = clamp((state.rumbleFix || 0) / 100, 0, 1);
+    const fixB = clamp((state.bodyFix || 0) / 100, 0, 1);
+    const fixA = clamp((state.airFix || 0) / 100, 0, 1);
+    if (chain.rumbleCut) {
+      chain.rumbleCut.frequency.value = 20 + fixR * 100;
+    }
+    if (chain.humanizer.bodyBoost) {
+      chain.humanizer.bodyBoost.gain.value = fixB * 3;
+    }
+    if (chain.humanizer.airShelf) {
+      chain.humanizer.airShelf.gain.value = fixA * 4;
     }
   }
 }
@@ -3009,11 +3052,24 @@ function Inspector({ track, state, onKnob, onPan, onHumanize, onFx, grCurve, onR
         )}
         {track.vocalFocus && (
           <>
-            <span className="inspector-hint-sm">위 HUMANIZE로도 AI 특유의 느낌이 남아있다면, 아래 두 슬라이더로 두 요소를 따로 더 세게 조정할 수 있어요.</span>
+            <span className="inspector-hint-sm">위 HUMANIZE로도 AI 특유의 느낌이 남아있다면, 아래 슬라이더로 요소별로 따로 더 세게 조정할 수 있어요.</span>
             <span className="inspector-pan-label">쇳소리·치찰음 추가 억제</span>
             <IntensitySlider value={state.deEsserFix || 0} onChange={(v) => onFx('deEsserFix', v)} size="lg" />
             <span className="inspector-pan-label">더블링·공간감 추가</span>
             <IntensitySlider value={state.doubleFix || 0} onChange={(v) => onFx('doubleFix', v)} size="lg" />
+
+            <span className="inspector-section-label">음역대별 세부 조정</span>
+            <span className="inspector-hint-sm">사람 목소리처럼 들리게 특정 음역대만 따로 다듬어요 — 전부 0%면 지금 소리와 완전히 같아요.</span>
+            <span className="inspector-pan-label">저음 럼블 제거</span>
+            <IntensitySlider value={state.rumbleFix || 0} onChange={(v) => onFx('rumbleFix', v)} size="lg" />
+            <span className="inspector-hint-sm">60Hz 이하 — 실제 사람 목소리엔 거의 없는, AI 생성 특유의 저음 웅웅거림만 걷어내요.</span>
+            <span className="inspector-pan-label">보컬 바디감(온기)</span>
+            <IntensitySlider value={state.bodyFix || 0} onChange={(v) => onFx('bodyFix', v)} size="lg" />
+            <span className="inspector-hint-sm">300Hz 부근 — 가슴 공명감을 더해 얇고 가벼운 느낌을 줄여요.</span>
+            <span className="inspector-pan-label">브레스·에어감</span>
+            <IntensitySlider value={state.airFix || 0} onChange={(v) => onFx('airFix', v)} size="lg" />
+            <span className="inspector-hint-sm">11kHz 이상 — 실제 마이크 녹음에서 느껴지는 숨소리·공기감을 더해요.</span>
+
             <button type="button" className="gr-btn" onClick={onRefreshGr} disabled={isRenderingGr}>
               {isRenderingGr ? '렌더링 중…' : '디에서 게인리덕션 보기'}
             </button>
@@ -3148,6 +3204,9 @@ function buildInitialTracksState(saved) {
       // channel's metallic/sibilance suppression and doubling/space be pushed
       // further than HUMANIZE alone reaches, independently of each other.
       deEsserFix: 0, doubleFix: 0,
+      // Same pattern, three more specific registers: sub-bass rumble,
+      // low-mid body/warmth, and high-frequency air/breath.
+      rumbleFix: 0, bodyFix: 0, airFix: 0,
     };
     // Merge rather than trust blindly — a save made before a field existed
     // (e.g. reverb/delay) should still fill in sane defaults for it.
