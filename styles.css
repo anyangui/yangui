@@ -132,6 +132,14 @@ a { color: inherit; }
 @media (max-width: 720px) {
   .site-nav-links { display: none; }
 }
+@media (max-width: 480px) {
+  .site-nav-inner { gap: 8px; }
+  .site-logo { font-size: 16px; gap: 6px; }
+  .site-logo svg { width: 17px; height: 17px; }
+  .nav-btn { font-size: 13px; padding: 7px 10px; }
+  .nav-user { display: none; }
+  .nav-btn-admin { display: none; }
+}
 
 /* ---------- Toast (used for the "login coming soon" notice) ---------- */
 #toast-root {
