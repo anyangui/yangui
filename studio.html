@@ -2682,7 +2682,7 @@ function App() {
   const [clipLit, setClipLit] = useState(false);
   const lufsSmoothedRef = useRef(null);
   const clipTimerRef = useRef(null);
-  const [masterBypass, setMasterBypass] = useState(false);
+  const [masterBypass, setMasterBypass] = useState(true);
   const [showStemModal, setShowStemModal] = useState(false);
   const [loudnessTarget, setLoudnessTarget] = useState(() => (SAVED_MIX && SAVED_MIX.loudnessTarget) || 'streaming');
   const [masteredPeaks, setMasteredPeaks] = useState(null);
