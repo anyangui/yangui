@@ -1685,16 +1685,23 @@ function applyTrackChainParams(chain, state, audible) {
     // a transient softener, and a second detuned chorus voice) — vocal-only,
     // since de-essing/transient-softening an instrument doesn't make sense.
     const extra = clamp((h - 65) / 35, 0, 1);
-    chain.humanizer.harshDip.gain.value = -1 - (h / 100) * 6 - (chain.humanizer.deEsser ? extra * 3 : 0);
-    chain.humanizer.chorus.wet.gain.value = (h / 100) * 0.22;
-    chain.humanizer.chorus.lfoGain.gain.value = 0.001 + (h / 100) * 0.0045;
-    chain.humanizer.room.wet.gain.value = (h / 100) * 0.16;
+    // Fine-tune layer, vocal-only, additive on top of the HUMANIZE macro above
+    // (0 by default = identical to before these existed): lets "쇳소리 억제"
+    // (harsh dip + de-esser) and "더블링·공간감" (chorus/chorus2/room) be
+    // pushed further, and independently of each other, than one HUMANIZE
+    // slider alone reaches.
+    const fixD = clamp((state.deEsserFix || 0) / 100, 0, 1);
+    const fixN = clamp((state.doubleFix || 0) / 100, 0, 1);
+    chain.humanizer.harshDip.gain.value = -1 - (h / 100) * 6 - (chain.humanizer.deEsser ? extra * 3 : 0) - fixD * 4;
+    chain.humanizer.chorus.wet.gain.value = (h / 100) * 0.22 + fixN * 0.12;
+    chain.humanizer.chorus.lfoGain.gain.value = 0.001 + (h / 100) * 0.0045 + fixN * 0.002;
+    chain.humanizer.room.wet.gain.value = (h / 100) * 0.16 + fixN * 0.1;
     if (chain.humanizer.deEsser) {
-      chain.humanizer.deEsser.comp.threshold.value = -12 - (h / 100) * 28;
-      chain.humanizer.deEsser.comp.ratio.value = 2 + (h / 100) * 8;
+      chain.humanizer.deEsser.comp.threshold.value = -12 - (h / 100) * 28 - fixD * 10;
+      chain.humanizer.deEsser.comp.ratio.value = 2 + (h / 100) * 8 + fixD * 4;
     }
     if (chain.humanizer.chorus2) {
-      chain.humanizer.chorus2.wet.gain.value = extra * 0.17;
+      chain.humanizer.chorus2.wet.gain.value = extra * 0.17 + fixN * 0.08;
       chain.humanizer.chorus2.lfoGain.gain.value = 0.0012 + extra * 0.004;
     }
     if (chain.humanizer.transientSoften) {
@@ -1978,13 +1985,14 @@ async function renderTrackPreview(buffer, trackState, isVocal) {
 // only, then compareGrPeaks() below diffs their amplitude envelopes bucket by
 // bucket. It's an estimate from comparing rendered envelopes, not a sample-
 // accurate reading, which is why the UI labels it "추정".
-async function renderDeEsserOnly(buffer, humanizeValue) {
+async function renderDeEsserOnly(buffer, humanizeValue, deEsserFix) {
   if (!buffer) return null;
   const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const offline = new OfflineCtx(2, buffer.length, buffer.sampleRate);
   const deEsser = buildDeEsser(offline);
-  deEsser.comp.threshold.value = -12 - (humanizeValue / 100) * 28;
-  deEsser.comp.ratio.value = 2 + (humanizeValue / 100) * 8;
+  const fixD = ((deEsserFix || 0) / 100);
+  deEsser.comp.threshold.value = -12 - (humanizeValue / 100) * 28 - fixD * 10;
+  deEsser.comp.ratio.value = 2 + (humanizeValue / 100) * 8 + fixD * 4;
   deEsser.output.connect(offline.destination);
   const src = offline.createBufferSource();
   src.buffer = buffer;
@@ -2601,6 +2609,11 @@ function Inspector({ track, state, onKnob, onPan, onHumanize, onFx, grCurve, onR
         )}
         {track.vocalFocus && (
           <>
+            <span className="inspector-hint-sm">위 HUMANIZE로도 AI 특유의 느낌이 남아있다면, 아래 두 슬라이더로 두 요소를 따로 더 세게 조정할 수 있어요.</span>
+            <span className="inspector-pan-label">쇳소리·치찰음 추가 억제</span>
+            <IntensitySlider value={state.deEsserFix || 0} onChange={(v) => onFx('deEsserFix', v)} size="lg" />
+            <span className="inspector-pan-label">더블링·공간감 추가</span>
+            <IntensitySlider value={state.doubleFix || 0} onChange={(v) => onFx('doubleFix', v)} size="lg" />
             <button type="button" className="gr-btn" onClick={onRefreshGr} disabled={isRenderingGr}>
               {isRenderingGr ? '렌더링 중…' : '디에서 게인리덕션 보기'}
             </button>
@@ -2725,6 +2738,11 @@ function buildInitialTracksState(saved) {
       knobs: { eqLow: 50, eqMid: 50, eqHigh: 50 },
       humanize: t.vocalFocus ? 65 : 0,
       reverb: 0, delay: 0,
+      // Fine-grained, vocal-only extras layered ON TOP OF the HUMANIZE macro
+      // above (default 0 = no change from before these existed): lets a vocal
+      // channel's metallic/sibilance suppression and doubling/space be pushed
+      // further than HUMANIZE alone reaches, independently of each other.
+      deEsserFix: 0, doubleFix: 0,
     };
     // Merge rather than trust blindly — a save made before a field existed
     // (e.g. reverb/delay) should still fill in sane defaults for it.
@@ -3147,7 +3165,7 @@ function App() {
     if (!buf || renderingGrId) return;
     setRenderingGrId(trackId);
     try {
-      const processed = await renderDeEsserOnly(buf, tracksState[trackId].humanize);
+      const processed = await renderDeEsserOnly(buf, tracksState[trackId].humanize, tracksState[trackId].deEsserFix);
       if (processed) {
         const rawPeaks = computePeaks(buf, 80);
         const procPeaks = computePeaks(processed, 80);
