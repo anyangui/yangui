@@ -3579,6 +3579,7 @@ function App() {
     }
     if (!audioRef.current) {
       audioRef.current = initAudioGraph();
+      window.__mixdeckAudio = audioRef.current; // temporary debug hook — see console instructions
       syncTrackParams(audioRef.current, tracksState);
       syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass);
     }
