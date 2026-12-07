@@ -618,6 +618,7 @@
 
   .strip-fader-row { display: flex; gap: 7px; align-items: flex-end; }
   .meter-canvas { width: 12px; border-radius: 4px; background: #0a0c10; display: block; }
+  .spectrum-canvas { width: 100%; height: 44px; border-radius: 6px; background: #0a0c10; display: block; }
 
   .fader-track {
     position: relative;
@@ -2043,6 +2044,7 @@ function initAudioGraph() {
   const mc = buildMasterChain(ctx);
   const masterAnalyser = ctx.createAnalyser(); masterAnalyser.fftSize = 1024;
   const masterBuf = new Uint8Array(masterAnalyser.fftSize);
+  const masterFreqBuf = new Uint8Array(masterAnalyser.frequencyBinCount);
   mc.output.connect(masterAnalyser);
   masterAnalyser.connect(ctx.destination);
   const lufsMeter = buildLufsMeter(ctx, mc.output);
@@ -2061,7 +2063,7 @@ function initAudioGraph() {
     trackNodes[t.id] = chain;
   });
 
-  return { ctx, trackNodes, groupNodes, mc, masterAnalyser, masterBuf, lufsMeter };
+  return { ctx, trackNodes, groupNodes, mc, masterAnalyser, masterBuf, masterFreqBuf, lufsMeter };
 }
 
 // Renders the full mix through the exact same (offline) mastering chain, at
@@ -2421,6 +2423,13 @@ function readMasterMetrics(g) {
   const rms = Math.sqrt(sum / g.masterBuf.length);
   return { rms: rms > 0 ? 20 * Math.log10(rms) : -60, peak: peak > 0 ? 20 * Math.log10(peak) : -60 };
 }
+// A fresh copy each call (not the live buffer getByteFrequencyData wrote
+// into) so React's state setter actually sees a new reference and re-renders
+// the spectrum canvas every frame.
+function readMasterSpectrum(g) {
+  g.masterAnalyser.getByteFrequencyData(g.masterFreqBuf);
+  return g.masterFreqBuf.slice();
+}
 // BS.1770's own constant: integrated loudness = 10*log10(mean square) - 0.691.
 // Applied to the K-weighted analyser's instantaneous RMS — a real-time
 // estimate, not the gated, multi-second-integrated value a certified meter
@@ -2566,6 +2575,57 @@ function Meter({ level, height = 150 }) {
     ctx.fillRect(0, h - barH, w, barH);
   }, [level, height]);
   return <canvas ref={canvasRef} className="meter-canvas" style={{ height }} />;
+}
+
+// Real-time frequency display for the master bus, fed each animation frame
+// (while playing) from the SAME AnalyserNode the level meter already reads —
+// getByteFrequencyData() and getByteTimeDomainData() are just two different
+// views into one running FFT, so this doesn't need a second analyser. Raw
+// FFT bins are linear in Hz, which crams almost the whole visible spectrum
+// into a handful of bass bins and wastes most of the width on ultra-highs;
+// grouping them into log-spaced bands (how every real spectrum analyzer
+// displays) gives bass/mid/treble roughly equal visual weight instead. The
+// bin→Hz mapping assumes a 44.1kHz context (true for every AudioContext this
+// app creates) — it only shapes where bars fall, not any measurement show
+// elsewhere, so an unusual device sample rate would just skew band edges
+// slightly, not break anything.
+function SpectrumAnalyzer({ data, height = 44 }) {
+  const canvasRef = useRef(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth || 200;
+    const h = canvas.clientHeight || height;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, w, h);
+    if (!data || data.length === 0) return;
+    const barsCount = 48;
+    const binCount = data.length;
+    const nyquist = 22050;
+    const minFreq = 30;
+    const barW = w / barsCount;
+    const grad = ctx.createLinearGradient(0, h, 0, 0);
+    grad.addColorStop(0, 'rgba(57,230,192,0.9)');
+    grad.addColorStop(1, 'rgba(140,123,255,0.9)');
+    ctx.fillStyle = grad;
+    for (let i = 0; i < barsCount; i++) {
+      const f0 = minFreq * Math.pow(nyquist / minFreq, i / barsCount);
+      const f1 = minFreq * Math.pow(nyquist / minFreq, (i + 1) / barsCount);
+      const bin0 = Math.max(0, Math.floor((f0 / nyquist) * binCount));
+      const bin1 = Math.min(binCount, Math.max(bin0 + 1, Math.ceil((f1 / nyquist) * binCount)));
+      let maxV = 0;
+      for (let b = bin0; b < bin1; b++) { if (data[b] > maxV) maxV = data[b]; }
+      const amp = maxV / 255;
+      const barH = Math.max(1, amp * h);
+      ctx.fillRect(i * barW + 1, h - barH, Math.max(1, barW - 2), barH);
+    }
+  }, [data, height]);
+  return <canvas ref={canvasRef} className="spectrum-canvas" title="실시간 스펙트럼(주파수 분포) — 마스터 버스 출력 기준" />;
 }
 
 /* ---------- Waveform / upload slot ---------- */
@@ -2806,7 +2866,7 @@ function BatchUploadZone({ onFiles, status }) {
 }
 
 /* ---------- Channel strip ---------- */
-function ChannelStrip({ track, state, level, onVolume, onPan, onMute, onSolo, onKnob, isMaster, selected, onSelect, metrics, waveformProps, bypass, onBypassChange, lufs, clipLit }) {
+function ChannelStrip({ track, state, level, onVolume, onPan, onMute, onSolo, onKnob, isMaster, selected, onSelect, metrics, waveformProps, bypass, onBypassChange, lufs, clipLit, spectrum }) {
   const isEmpty = !waveformProps.fileName && !waveformProps.error;
   const classes = 'channel-strip'
     + (isMaster ? ' is-master is-pinned' : '')
@@ -2838,6 +2898,7 @@ function ChannelStrip({ track, state, level, onVolume, onPan, onMute, onSolo, on
       <div className="strip-readout">{dbLabel(state.volume)}</div>
       {isMaster ? (
         <>
+          <SpectrumAnalyzer data={spectrum} />
           <div className="strip-metrics">
             <span className="metrics-row">
               {'PEAK ' + (metrics.peak != null ? metrics.peak.toFixed(1) + 'dB' : '—')}
@@ -3157,6 +3218,7 @@ function App() {
   const [masterVolume, setMasterVolume] = useState(() => (SAVED_MIX && typeof SAVED_MIX.masterVolume === 'number' ? SAVED_MIX.masterVolume : 88));
   const [masterKnobs, setMasterKnobs] = useState(() => (SAVED_MIX && SAVED_MIX.masterKnobs ? { comp: 30, drive: 20, width: 50, limit: 40, ...SAVED_MIX.masterKnobs } : { comp: 30, drive: 20, width: 50, limit: 40 }));
   const [masterMetrics, setMasterMetrics] = useState({ rms: null, peak: null });
+  const [spectrumData, setSpectrumData] = useState(null);
   const [lufsEstimate, setLufsEstimate] = useState(null);
   const [clipLit, setClipLit] = useState(false);
   const lufsSmoothedRef = useRef(null);
@@ -3354,6 +3416,7 @@ function App() {
     activeSourcesRef.current = {};
     setIsPlaying(false);
     setLevels(emptyLevels());
+    setSpectrumData(null);
     return elapsedNow;
   };
 
@@ -3426,6 +3489,7 @@ function App() {
           setLevels(nextLevels);
           const metrics = readMasterMetrics(g);
           setMasterMetrics(metrics);
+          setSpectrumData(readMasterSpectrum(g));
 
           const instantLufs = readLufsEstimate(g);
           if (instantLufs != null) {
@@ -4142,6 +4206,7 @@ function App() {
               metrics={masterMetrics}
               lufs={lufsEstimate}
               clipLit={clipLit}
+              spectrum={spectrumData}
               bypass={masterBypass}
               onBypassChange={setMasterBypass}
               waveformProps={{
