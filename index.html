@@ -89,6 +89,43 @@
   .about-stat .n { font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--accent); }
   .about-stat .l { font-size: 12.5px; color: var(--text-faint); margin-top: 4px; }
 
+  /* ---------- How it works (3-step flow) ---------- */
+  .steps-flow { display: flex; flex-direction: column; align-items: center; gap: 0; max-width: 640px; margin: 0 auto; }
+  .step-card {
+    width: 100%; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 16px;
+    padding: 22px 24px; display: flex; gap: 16px; align-items: flex-start;
+  }
+  .step-num { font-family: var(--font-mono); font-size: 12px; color: var(--accent); font-weight: 700; flex: 0 0 auto; padding-top: 10px; }
+  .step-icon {
+    width: 40px; height: 40px; border-radius: 12px; flex: 0 0 auto;
+    background: var(--accent-soft); color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .step-body h3 { font-size: 16px; font-weight: 600; margin: 0 0 6px; }
+  .step-body p { font-size: 13.5px; color: var(--text-dim); line-height: 1.6; margin: 0; }
+  .step-arrow { color: var(--text-faint); margin: 6px 0; }
+
+  /* ---------- Pricing ---------- */
+  .pricing-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; max-width: 720px; margin: 0 auto; }
+  @media (max-width: 640px) { .pricing-grid { grid-template-columns: 1fr; } }
+  .price-card {
+    background: var(--bg-panel); border: 1px solid var(--border); border-radius: 18px;
+    padding: 26px 24px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .price-card.is-active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--bg-panel)); }
+  .price-card.is-soon { opacity: 0.8; }
+  .price-tier { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.06em; color: var(--text-faint); text-transform: uppercase; }
+  .price-amount { font-family: var(--font-display); font-size: 30px; font-weight: 700; }
+  .price-amount span { font-size: 13px; font-weight: 500; color: var(--text-faint); margin-left: 4px; }
+  .price-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .price-list li { font-size: 13px; color: var(--text-dim); line-height: 1.5; }
+  .price-note { font-size: 11.5px; color: var(--text-faint); line-height: 1.6; margin: 0; }
+  .price-btn-disabled {
+    width: 100%; text-align: center; padding: 13px 24px; border-radius: 12px;
+    background: var(--bg-raised); color: var(--text-faint); border: 1px solid var(--border-strong);
+    font-size: 14.5px; font-weight: 600; cursor: not-allowed;
+  }
+
   .cta-band {
     text-align: center; padding: 64px 0;
     background: linear-gradient(155deg, rgba(57,230,192,0.08), rgba(140,123,255,0.06));
@@ -116,7 +153,9 @@
       Mix<span>Deck</span> AI
     </a>
     <div class="site-nav-links">
+      <a href="#how">이용 방법</a>
       <a href="#features">서비스 소개</a>
+      <a href="#pricing">요금</a>
       <a href="#about">회사 소개</a>
     </div>
     <div class="site-nav-actions" id="navAuthSlot"></div>
@@ -162,6 +201,44 @@
         <a class="btn btn-ghost" href="#features">기능 살펴보기</a>
       </div>
       <div class="hero-wave" id="heroWave"></div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-eyebrow">이용 방법</div>
+        <h2>모든 곡을 똑같이 처리하지 않아요</h2>
+        <p>업로드한 스템 구성에 맞춰 필요한 작업만 거쳐요. 3단계면 충분합니다.</p>
+      </div>
+      <div class="steps-flow">
+        <div class="step-card">
+          <span class="step-num">01</span>
+          <span class="step-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M7 8l5-5 5 5"/><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg></span>
+          <div class="step-body">
+            <h3>스템을 그대로 가져와요</h3>
+            <p>Suno Studio가 추출하는 13개 스템 ZIP을 통째로 드롭하면 파일명을 인식해 각 채널에 자동으로 매칭해요.</p>
+          </div>
+        </div>
+        <div class="step-arrow">↓</div>
+        <div class="step-card">
+          <span class="step-num">02</span>
+          <span class="step-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg></span>
+          <div class="step-body">
+            <h3>채팅으로 말하거나 직접 조정해요</h3>
+            <p>"보컬 선명하게", "AI 쇳소리 줄여줘"처럼 편하게 말하거나, 노브·슬라이더로 EQ·이펙트·AI 질감까지 세밀하게 손볼 수 있어요.</p>
+          </div>
+        </div>
+        <div class="step-arrow">↓</div>
+        <div class="step-card">
+          <span class="step-num">03</span>
+          <span class="step-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
+          <div class="step-body">
+            <h3>클리핑 없이 완성해요</h3>
+            <p>헤드룸 트림부터 리미터까지 투명하게 설계된 체인을 거쳐, 전체 믹스든 채널 하나든 원하는 대로 WAV로 저장해요.</p>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -239,6 +316,40 @@
     </div>
   </section>
 
+  <section id="pricing">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-eyebrow">요금</div>
+        <h2>필요한 만큼만, 곡 단위로</h2>
+        <p>월 구독이 아니라 완성해서 받아간 곡 수만큼만 내는 방식을 준비하고 있어요. 베타 기간에는 전체 기능이 무료입니다.</p>
+      </div>
+      <div class="pricing-grid">
+        <div class="price-card is-active">
+          <div class="price-tier">베타 · 지금</div>
+          <div class="price-amount">₩0<span>/ 곡</span></div>
+          <ul class="price-list">
+            <li>13-스템 믹서 전체 기능</li>
+            <li>AI 채팅 조작 + 투명 마스터링</li>
+            <li>전체·채널별 WAV 다운로드</li>
+            <li>자동 저장·되돌리기·프리셋</li>
+          </ul>
+          <a class="btn btn-primary" href="studio.html" style="justify-content:center;">무료로 스튜디오 열기</a>
+        </div>
+        <div class="price-card is-soon">
+          <div class="price-tier">출시 예정</div>
+          <div class="price-amount">곡당 요금제<span>준비 중</span></div>
+          <ul class="price-list">
+            <li>완성해서 다운로드한 곡 수만큼만 결제</li>
+            <li>월 구독·약정 없음</li>
+            <li>베타 기간 사용분은 계속 무료 유지</li>
+          </ul>
+          <p class="price-note">실제 결제 연동 전까지는 과금되지 않아요. 준비되는 대로 여기에서 먼저 안내해드릴게요.</p>
+          <button type="button" class="price-btn-disabled" disabled>준비 중</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <div class="cta-band">
     <div class="wrap">
       <h2>지금 바로 믹싱을 시작해보세요</h2>
@@ -253,7 +364,9 @@
     <div class="footer-row">
       <div class="footer-brand">Mix<span>Deck</span> AI</div>
       <div class="footer-links">
+        <a href="#how">이용 방법</a>
         <a href="#features">서비스 소개</a>
+        <a href="#pricing">요금</a>
         <a href="#about">회사 소개</a>
         <a href="studio.html">스튜디오</a>
       </div>
