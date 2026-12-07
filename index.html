@@ -119,19 +119,41 @@
       <a href="#features">서비스 소개</a>
       <a href="#about">회사 소개</a>
     </div>
-    <div class="site-nav-actions">
-      <button type="button" class="nav-btn" id="loginBtn">로그인</button>
-      <a class="nav-btn primary" href="studio.html">스튜디오 열기</a>
-    </div>
+    <div class="site-nav-actions" id="navAuthSlot"></div>
   </div>
 </nav>
+
+<div class="auth-modal-overlay" id="authModalOverlay" hidden>
+  <div class="auth-modal">
+    <div class="auth-modal-tabs">
+      <button type="button" class="auth-tab active" data-mode="login">로그인</button>
+      <button type="button" class="auth-tab" data-mode="signup">회원가입</button>
+    </div>
+    <p class="auth-demo-note">⚠ 데모 계정이에요 — 이 브라우저에만 저장되고 실제 서버로 전송/보호되지 않아요. 실제로 쓰는 비밀번호는 넣지 마세요.</p>
+    <div class="auth-field" id="authNicknameField">
+      <label for="authNickname">닉네임</label>
+      <input type="text" id="authNickname" class="auth-input" autocomplete="off">
+    </div>
+    <div class="auth-field">
+      <label for="authEmail">이메일</label>
+      <input type="email" id="authEmail" class="auth-input" autocomplete="off">
+    </div>
+    <div class="auth-field">
+      <label for="authPassword">비밀번호</label>
+      <input type="password" id="authPassword" class="auth-input" autocomplete="off">
+    </div>
+    <div class="auth-error" id="authError" hidden></div>
+    <button type="button" class="auth-submit-btn" id="authSubmitBtn">로그인</button>
+    <button type="button" class="auth-close-btn" id="authCloseBtn">닫기</button>
+  </div>
+</div>
 
 <main>
   <section class="hero" style="border-top:none;">
     <div class="wrap">
       <span class="hero-eyebrow">● AI 음악 마스터링 스튜디오</span>
       <h1>Suno로 만든 음악을,<br>전문 스튜디오급 <span>사운드</span>로.</h1>
-      <p>Suno Studio가 추출하는 13개 스템을 그대로 불러와 믹싱하고, 멀티밴드 컴프레서·AI 보컬 보정·마스터링 체인을 거쳐 WAV로 바로 저장하세요. 설치 없이 브라우저에서 바로 동작합니다.</p>
+      <p>Suno Studio가 추출하는 13개 스템을 그대로 불러와 믹싱하고, "AI 수석 엔지니어" 채팅에 말로 지시하거나 직접 노브를 돌려 EQ·이펙트·AI 질감 보정까지 다듬은 뒤, 클리핑 없는 투명한 마스터링 체인을 거쳐 채널별로도 WAV 저장이 가능합니다. 설치·가입 없이 브라우저에서 바로 동작합니다.</p>
       <div class="hero-ctas">
         <a class="btn btn-primary" href="studio.html">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
@@ -162,24 +184,34 @@
           <p>Suno에서 받은 ZIP을 통째로 드롭하면 파일명을 인식해 각 채널에 자동으로 매칭합니다.</p>
         </div>
         <div class="feature-card">
-          <span class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg></span>
-          <h3>채널별 EQ·팬</h3>
-          <p>Cubase식 채널 스트립으로 선택한 트랙의 3밴드 EQ와 팬을 전문가처럼 조절합니다.</p>
+          <span class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg></span>
+          <h3>AI 채팅으로 믹서 조작</h3>
+          <p>"보컬 좀 선명하게", "베이스 줄이고 드럼 키워줘"처럼 말하면 실제로 믹서가 움직이고, 배지로 바로 되돌릴 수 있습니다.</p>
         </div>
         <div class="feature-card">
           <span class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h3l2-7 3 14 3-11 2 4h3l2-4 2 4"/></svg></span>
-          <h3>멀티밴드 마스터링</h3>
-          <p>저·중·고역 컴프레서, 하모닉 새추레이션, 스테레오 폭, 리미터로 이어지는 실시간 마스터링 체인.</p>
+          <h3>투명한 마스터링 체인</h3>
+          <p>헤드룸 트림·정밀 EQ·버스 컴프레서·스테레오 폭·리미터로 이어지되, 왜곡 없이 깨끗하게 설계해 Suno 특유의 꽉 찬 음원도 찌그러지지 않습니다.</p>
         </div>
         <div class="feature-card">
           <span class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M9 21h6"/></svg></span>
-          <h3>AI 보컬 보정</h3>
-          <p>디에서, 메탈릭 공명 감쇠, 코러스 더블링, 룸 앰비언스로 AI 보컬 특유의 "티"를 줄여줍니다.</p>
+          <h3>AI 질감 보정</h3>
+          <p>보컬뿐 아니라 악기 채널까지, 메탈릭 공명 감쇠·코러스 더블링·룸 앰비언스로 AI 특유의 너무 매끈한 느낌을 줄여줍니다.</p>
+        </div>
+        <div class="feature-card">
+          <span class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg></span>
+          <h3>채널별 EQ·이펙트·전후 비교</h3>
+          <p>3밴드 EQ·팬에 더해 채널마다 리버브·딜레이 센드가 있고, "원본 ⇄ 보정" 파형 비교와 게인리덕션 그래프로 무엇이 바뀌었는지 눈으로 확인합니다.</p>
+        </div>
+        <div class="feature-card">
+          <span class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12h-1"/></svg></span>
+          <h3>자동 저장 · 되돌리기 · 프리셋</h3>
+          <p>새로고침해도 믹스 설정이 유지되고, 수동 조작까지 되돌리기/다시실행이 가능하며, 마음에 든 세팅은 이름 붙여 저장해뒀다 불러올 수 있습니다.</p>
         </div>
         <div class="feature-card">
           <span class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="M7 11l5 5 5-5"/><path d="M4 19h16"/></svg></span>
           <h3>WAV 다운로드</h3>
-          <p>마음에 드는 설정이 나오면 마스터링된 결과를 바로 WAV 파일로 저장할 수 있습니다.</p>
+          <p>마스터링된 전체 믹스는 물론, 채널 하나만 따로도 지금 설정 그대로 WAV 파일로 저장할 수 있습니다.</p>
         </div>
       </div>
     </div>
@@ -199,7 +231,7 @@
         </div>
         <div class="about-stats">
           <div class="about-stat"><div class="n">13</div><div class="l">지원 스템 채널</div></div>
-          <div class="about-stat"><div class="n">3</div><div class="l">대역 멀티밴드 컴프레서</div></div>
+          <div class="about-stat"><div class="n">-1dB</div><div class="l">클리핑 방지 리미터 천장</div></div>
           <div class="about-stat"><div class="n">0원</div><div class="l">설치·가입 비용</div></div>
           <div class="about-stat"><div class="n">100%</div><div class="l">브라우저 내 처리</div></div>
         </div>
@@ -244,9 +276,100 @@
       setTimeout(function () { el.remove(); }, 250);
     }, 2600);
   };
-  document.getElementById('loginBtn').addEventListener('click', function () {
-    window.showToast('로그인 기능은 아직 준비 중이에요');
-  });
+  // --- Demo auth (localStorage-only; see styles.css comment for caveats) ---
+  var AUTH_ACCOUNTS_KEY = 'mixdeck_accounts_v1';
+  var AUTH_SESSION_KEY = 'mixdeck_session_v1';
+  function mdGetAccounts() { try { return JSON.parse(localStorage.getItem(AUTH_ACCOUNTS_KEY) || '[]'); } catch (e) { return []; } }
+  function mdSaveAccounts(list) { try { localStorage.setItem(AUTH_ACCOUNTS_KEY, JSON.stringify(list)); } catch (e) {} }
+  function mdGetSession() { try { return JSON.parse(localStorage.getItem(AUTH_SESSION_KEY) || 'null'); } catch (e) { return null; } }
+  function mdSetSession(email) { try { localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({ email: email, at: Date.now() })); } catch (e) {} }
+  function mdClearSession() { try { localStorage.removeItem(AUTH_SESSION_KEY); } catch (e) {} }
+
+  (function () {
+    var overlay = document.getElementById('authModalOverlay');
+    var tabs = document.querySelectorAll('.auth-tab');
+    var nicknameField = document.getElementById('authNicknameField');
+    var nicknameInput = document.getElementById('authNickname');
+    var emailInput = document.getElementById('authEmail');
+    var passwordInput = document.getElementById('authPassword');
+    var errorEl = document.getElementById('authError');
+    var submitBtn = document.getElementById('authSubmitBtn');
+    var closeBtn = document.getElementById('authCloseBtn');
+    var navSlot = document.getElementById('navAuthSlot');
+    var mode = 'login';
+
+    function showError(msg) { errorEl.textContent = msg; errorEl.hidden = false; }
+    function clearError() { errorEl.hidden = true; errorEl.textContent = ''; }
+    function setMode(m) {
+      mode = m;
+      tabs.forEach(function (t) { t.classList.toggle('active', t.dataset.mode === m); });
+      nicknameField.style.display = m === 'signup' ? '' : 'none';
+      submitBtn.textContent = m === 'signup' ? '가입하기' : '로그인';
+      clearError();
+    }
+    tabs.forEach(function (t) { t.addEventListener('click', function () { setMode(t.dataset.mode); }); });
+
+    function openModal(initialMode) {
+      setMode(initialMode || 'login');
+      nicknameInput.value = ''; emailInput.value = ''; passwordInput.value = '';
+      overlay.hidden = false;
+    }
+    function closeModal() { overlay.hidden = true; }
+    closeBtn.addEventListener('click', closeModal);
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) closeModal(); });
+
+    function renderNav() {
+      var session = mdGetSession();
+      navSlot.innerHTML = '';
+      if (session) {
+        var acc = mdGetAccounts().filter(function (a) { return a.email === session.email; })[0];
+        var span = document.createElement('span');
+        span.className = 'nav-user';
+        span.textContent = (acc ? acc.nickname : session.email) + '님';
+        var logoutBtn = document.createElement('button');
+        logoutBtn.type = 'button'; logoutBtn.className = 'nav-btn'; logoutBtn.textContent = '로그아웃';
+        logoutBtn.addEventListener('click', function () { mdClearSession(); renderNav(); window.showToast('로그아웃했어요'); });
+        navSlot.appendChild(span);
+        navSlot.appendChild(logoutBtn);
+        var adminLink = document.createElement('a');
+        adminLink.className = 'nav-btn'; adminLink.href = 'admin.html'; adminLink.textContent = '관리자 페이지';
+        navSlot.appendChild(adminLink);
+      } else {
+        var loginBtn = document.createElement('button');
+        loginBtn.type = 'button'; loginBtn.className = 'nav-btn'; loginBtn.id = 'loginBtn'; loginBtn.textContent = '로그인';
+        loginBtn.addEventListener('click', function () { openModal('login'); });
+        navSlot.appendChild(loginBtn);
+      }
+      var studioLink = document.createElement('a');
+      studioLink.className = 'nav-btn primary'; studioLink.href = 'studio.html'; studioLink.textContent = '스튜디오 열기';
+      navSlot.appendChild(studioLink);
+    }
+
+    submitBtn.addEventListener('click', function () {
+      var email = emailInput.value.trim().toLowerCase();
+      var password = passwordInput.value;
+      var nickname = nicknameInput.value.trim();
+      if (!email || !password) { showError('이메일과 비밀번호를 입력해주세요'); return; }
+      var accounts = mdGetAccounts();
+      if (mode === 'signup') {
+        if (!nickname) { showError('닉네임을 입력해주세요'); return; }
+        if (accounts.some(function (a) { return a.email === email; })) { showError('이미 가입된 이메일이에요'); return; }
+        accounts.push({ nickname: nickname, email: email, password: password, createdAt: Date.now() });
+        mdSaveAccounts(accounts);
+        mdSetSession(email);
+        closeModal(); renderNav();
+        window.showToast('회원가입 완료! (데모 계정)');
+      } else {
+        var found = accounts.filter(function (a) { return a.email === email && a.password === password; })[0];
+        if (!found) { showError('이메일 또는 비밀번호가 맞지 않아요'); return; }
+        mdSetSession(email);
+        closeModal(); renderNav();
+        window.showToast('로그인했어요');
+      }
+    });
+
+    renderNav();
+  })();
   (function () {
     var wave = document.getElementById('heroWave');
     var bars = 48;
