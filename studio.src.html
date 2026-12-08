@@ -326,7 +326,7 @@
     padding: 20px;
   }
   .modal-card {
-    width: 100%; max-width: 420px;
+    width: 100%; max-width: 460px;
     background: var(--bg-app); border: 1px solid var(--border-strong);
     border-radius: 16px; padding: 22px;
     box-shadow: 0 30px 80px -20px rgba(0,0,0,0.7);
@@ -335,6 +335,16 @@
   .modal-head h3 { font-family: var(--font-display); font-size: 17.5px; font-weight: 600; color: var(--text); margin: 0; }
   .modal-card p { font-size: 15px; color: var(--text-dim); line-height: 1.6; margin: 0 0 10px; }
   .modal-note { color: var(--warn); }
+  .sep-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; margin: 0 0 8px; border: 1px solid var(--border-strong); border-radius: 10px; cursor: pointer; background: var(--bg-raised); }
+  .sep-opt.active { border-color: var(--accent); background: var(--accent-soft); }
+  .sep-opt input { margin-top: 4px; accent-color: var(--accent); }
+  .sep-opt b { display: block; font-size: 14.5px; color: var(--text); }
+  .sep-opt span { font-size: 13px; color: var(--text-dim); line-height: 1.5; }
+  .sep-bar { height: 8px; background: var(--bg-raised); border-radius: 8px; overflow: hidden; margin: 6px 0 4px; }
+  .sep-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 300ms; }
+  .sep-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .sep-actions .stem-banner-btn { flex: 1; justify-content: center; }
+  .modal-card a { color: var(--accent); }
   .modal-close-btn {
     width: 100%; margin-top: 6px; padding: 10px; border-radius: 10px;
     background: var(--bg-raised); border: 1px solid var(--border-strong); color: var(--text);
@@ -704,6 +714,11 @@
     font-family: var(--font-mono); font-size: 10.5px; padding: 4px 0; cursor: pointer;
   }
   .ab-toggle button.active { background: var(--accent); color: #05120f; }
+  .ab-match { display: flex; align-items: center; gap: 6px; justify-content: center; font-size: 11.5px; color: var(--text-dim); margin-top: 6px; cursor: pointer; }
+  .ab-match input { accent-color: var(--accent); }
+  .export-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .export-row label { flex: 1; min-width: 120px; font-size: 11.5px; color: var(--text-dim); display: flex; flex-direction: column; gap: 4px; }
+  .export-row select { background: var(--bg-raised); border: 1px solid var(--border-strong); border-radius: 8px; color: var(--text); padding: 6px 8px; font-size: 13px; font-family: var(--font-body); }
   .ab-toggle-caption { font-size: 10px; color: var(--text-faint); text-align: center; line-height: 1.45; margin-top: 2px; }
 
   .mixer-foot { font-size: 13px; color: var(--text-faint); display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
@@ -1590,53 +1605,100 @@ function computeAggregatePeaks(bufferList, duration, buckets) {
 // Encodes a rendered AudioBuffer as a 16-bit PCM WAV Blob — this only works
 // because this page is a real, unsandboxed website (unlike a Claude Artifact
 // preview, a real page can trigger a genuine file save).
-function audioBufferToWavBlob(buffer) {
-  const numChannels = buffer.numberOfChannels;
-  const sampleRate = buffer.sampleRate;
-  const numFrames = buffer.length;
-  const bytesPerSample = 2;
-  const blockAlign = numChannels * bytesPerSample;
-  const dataSize = numFrames * blockAlign;
-  const bufferLength = 44 + dataSize;
-  const arrayBuffer = new ArrayBuffer(bufferLength);
-  const view = new DataView(arrayBuffer);
-
-  const writeString = (offset, str) => {
-    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
-  };
-
-  writeString(0, 'RIFF');
-  view.setUint32(4, 36 + dataSize, true);
-  writeString(8, 'WAVE');
-  writeString(12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, numChannels, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * blockAlign, true);
-  view.setUint16(32, blockAlign, true);
-  view.setUint16(34, bytesPerSample * 8, true);
-  writeString(36, 'data');
-  view.setUint32(40, dataSize, true);
-
-  const channelData = [];
-  for (let ch = 0; ch < numChannels; ch++) channelData.push(buffer.getChannelData(ch));
-
-  let offset = 44;
-  for (let i = 0; i < numFrames; i++) {
-    for (let ch = 0; ch < numChannels; ch++) {
-      const sample = Math.max(-1, Math.min(1, channelData[ch][i]));
-      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
-      offset += 2;
+// ==== EXPORT START (extracted by the node tests — keep it dependency-free) ====
+// WAV encoding at 16-bit / 24-bit integer or 32-bit float. The two integer depths get TPDF
+// dither (+-1 LSB triangular noise, uncorrelated with the signal) before rounding so quantisation
+// error is noise instead of distortion; 32-bit float is written untouched.
+function encodeWavBytes(channels, sampleRate, bits, dither) {
+  const nCh = channels.length, frames = channels[0].length;
+  const float = bits === 32, bytes = float ? 4 : bits / 8;
+  const blockAlign = nCh * bytes, dataSize = frames * blockAlign;
+  const out = new ArrayBuffer(44 + dataSize);
+  const v = new DataView(out);
+  const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + dataSize, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, float ? 3 : 1, true); v.setUint16(22, nCh, true);
+  v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * blockAlign, true);
+  v.setUint16(32, blockAlign, true); v.setUint16(34, bytes * 8, true);
+  w(36, 'data'); v.setUint32(40, dataSize, true);
+  const scale = bits === 16 ? 32767 : bits === 24 ? 8388607 : 0;
+  let off = 44;
+  for (let i = 0; i < frames; i++) {
+    for (let c = 0; c < nCh; c++) {
+      const x = channels[c][i];
+      if (float) { v.setFloat32(off, x, true); off += 4; continue; }
+      let y = Math.max(-1, Math.min(1, x)) * scale;
+      if (dither) y += Math.random() - Math.random();
+      let q = Math.round(y);
+      if (q > scale) q = scale; else if (q < -scale - 1) q = -scale - 1;
+      if (bits === 16) { v.setInt16(off, q, true); off += 2; }
+      else { v.setUint8(off, q & 255); v.setUint8(off + 1, (q >> 8) & 255); v.setUint8(off + 2, (q >> 16) & 255); off += 3; }
     }
   }
-  return new Blob([arrayBuffer], { type: 'audio/wav' });
+  return new Uint8Array(out);
 }
-
-// MP3 encoding via lamejs (loaded from a <script> tag — see window.lamejs),
-// purely for a smaller, more shareable download alongside the lossless WAV
-// above. 128kbps mono/stereo, encoded in 1152-sample MPEG-frame chunks since
-// that's what lamejs's encoder expects per call.
+// Windowed-sinc (Kaiser, 64 taps) upsampler for 44.1 kHz -> 48 / 88.2 / 96 kHz. A 512-phase
+// filter bank keeps the fractional-delay error far below the dither floor. Passband is flat
+// to ~20 kHz; images of content below 20 kHz land above 24 kHz where the filter is >90 dB down.
+function besselI0(x) { let s = 1, t = 1; for (let k = 1; k < 40; k++) { t *= (x / (2 * k)) * (x / (2 * k)); s += t; } return s; }
+const RS_HALF = 32, RS_PHASES = 512;
+let rsBank = null;
+function getResampleBank() {
+  if (rsBank) return rsBank;
+  const beta = 9, i0b = besselI0(beta), bank = new Float32Array((RS_PHASES + 1) * 2 * RS_HALF);
+  for (let p = 0; p <= RS_PHASES; p++) {
+    const frac = p / RS_PHASES;
+    let sum = 0;
+    const base = p * 2 * RS_HALF;
+    for (let k = 0; k < 2 * RS_HALF; k++) {
+      const t = (k - (RS_HALF - 1)) - frac; // distance from the output instant, in source samples
+      const sinc = Math.abs(t) < 1e-9 ? 1 : Math.sin(Math.PI * t) / (Math.PI * t);
+      const r = t / RS_HALF;
+      const win = Math.abs(r) >= 1 ? 0 : besselI0(beta * Math.sqrt(1 - r * r)) / i0b;
+      bank[base + k] = sinc * win;
+      sum += bank[base + k];
+    }
+    for (let k = 0; k < 2 * RS_HALF; k++) bank[base + k] /= sum; // unity gain at DC for every phase
+  }
+  rsBank = bank;
+  return bank;
+}
+function resampleUp(x, srcRate, dstRate) {
+  if (dstRate === srcRate) return x;
+  const bank = getResampleBank();
+  const n = x.length, outLen = Math.floor(n * dstRate / srcRate);
+  const out = new Float32Array(outLen), step = srcRate / dstRate, taps = 2 * RS_HALF;
+  for (let o = 0; o < outLen; o++) {
+    const pos = o * step, i0 = Math.floor(pos);
+    const p = Math.round((pos - i0) * RS_PHASES), base = p * taps, start = i0 - (RS_HALF - 1);
+    let acc = 0;
+    if (start >= 0 && start + taps <= n) { for (let k = 0; k < taps; k++) acc += x[start + k] * bank[base + k]; }
+    else { for (let k = 0; k < taps; k++) { const idx = start + k; if (idx >= 0 && idx < n) acc += x[idx] * bank[base + k]; } }
+    out[o] = acc;
+  }
+  return out;
+}
+// ==== EXPORT END ====
+// Minimal AudioBuffer stand-in so resampled audio can flow through the same writers.
+function makeBufferLike(channels, sampleRate) {
+  return { numberOfChannels: channels.length, length: channels[0].length, sampleRate, duration: channels[0].length / sampleRate, getChannelData: (c) => channels[c] };
+}
+// Resample (upward only) a rendered buffer, then re-apply the true-peak limiter at the new rate:
+// the interpolation can overshoot a hair, and the ceiling has to hold in the file that is delivered.
+function prepareExportBuffer(buffer, targetRate, ceilDb) {
+  const chans = [];
+  for (let c = 0; c < buffer.numberOfChannels; c++) chans.push(buffer.getChannelData(c));
+  if (!targetRate || targetRate <= buffer.sampleRate) return buffer;
+  const up = chans.map((x) => resampleUp(x, buffer.sampleRate, targetRate));
+  if (ceilDb != null) applyTruePeakLimiter(up, targetRate, ceilDb);
+  return makeBufferLike(up, targetRate);
+}
+function audioBufferToWavBlob(buffer, opts) {
+  const bits = (opts && opts.bits) || 16;
+  const chans = [];
+  for (let c = 0; c < buffer.numberOfChannels; c++) chans.push(buffer.getChannelData(c));
+  return new Blob([encodeWavBytes(chans, buffer.sampleRate, bits, bits < 32 && !(opts && opts.dither === false))], { type: 'audio/wav' });
+}
 function audioBufferToMp3Blob(buffer, kbps) {
   const Lame = window.lamejs;
   if (!Lame) throw new Error('lamejs not loaded');
@@ -2146,7 +2208,9 @@ function buildMasterChain(ctx) {
   const bypassGain = ctx.createGain(); bypassGain.gain.value = 0;
   // Loudness makeup found by the measured auto-master fit; 0 dB until it runs.
   const makeup = ctx.createGain(); makeup.gain.value = 1;
-  abTrim.connect(makeup); makeup.connect(processedGain);
+  // live-only level offset so "B 마스터링" can be heard at the same loudness as "A 원본" (exports never use it)
+  const match = ctx.createGain(); match.gain.value = 1;
+  abTrim.connect(makeup); makeup.connect(match); match.connect(processedGain);
   busInput.connect(bypassGain);
   const preOutSum = ctx.createGain();
   processedGain.connect(preOutSum); bypassGain.connect(preOutSum);
@@ -2154,7 +2218,7 @@ function buildMasterChain(ctx) {
   const masterFinalGain = ctx.createGain();
   preOutSum.connect(masterFinalGain);
 
-  return { busInput, directInput, macro, inputTrimGain, busComp, busMakeup, satMix, satGate, hfComp, hfMakeup, widthGain, limiterDrive, limiter, abTrim, autoEq, makeup, processedGain, bypassGain, masterFinalGain, output: masterFinalGain };
+  return { busInput, directInput, macro, inputTrimGain, busComp, busMakeup, satMix, satGate, hfComp, hfMakeup, widthGain, limiterDrive, limiter, abTrim, autoEq, makeup, match, processedGain, bypassGain, masterFinalGain, output: masterFinalGain };
 }
 const NEUTRAL_AUTO = { eq: [0, 0, 0, 0, 0, 0, 0, 0], makeupDb: 0, macro: null, sat: 0, deharsh: 0, deharshThr: null };
 // Soft-saturation transfer curve over the shaper's [-1, 1] input: tanh with a small
@@ -2205,6 +2269,7 @@ function applyMasterChainParams(mc, masterKnobs, masterVolume, bypass, currentTi
   const a = auto || NEUTRAL_AUTO;
   mc.autoEq.forEach((b, i) => { b.gain.value = (a.eq && a.eq[i]) || 0; });
   mc.makeup.gain.value = Math.pow(10, (a.makeupDb || 0) / 20);
+  mc.match.gain.value = Math.pow(10, (a.matchDb || 0) / 20);
   const sat = Math.max(0, Math.min(1, (a.sat || 0) / 100));
   mc.satMix.gain.value = sat * 0.4;
   mc.satGate(sat > 0.001);
@@ -3664,7 +3729,7 @@ function BatchUploadZone({ onFiles, status }) {
 }
 
 /* ---------- Channel strip ---------- */
-function ChannelStrip({ track, state, level, onVolume, onPan, onMute, onSolo, onKnob, isMaster, selected, onSelect, metrics, waveformProps, bypass, onBypassChange, lufs, clipLit, spectrum }) {
+function ChannelStrip({ track, state, level, onVolume, onPan, onMute, onSolo, onKnob, isMaster, selected, onSelect, metrics, waveformProps, bypass, onBypassChange, lufs, clipLit, spectrum, abMatch, onAbMatchChange, abMatchAvailable }) {
   const isEmpty = !waveformProps.fileName && !waveformProps.error;
   const classes = 'channel-strip'
     + (isMaster ? ' is-master is-pinned' : '')
@@ -3709,6 +3774,10 @@ function ChannelStrip({ track, state, level, onVolume, onPan, onMute, onSolo, on
             <button type="button" className={bypass ? '' : 'active'} onClick={(e) => { e.stopPropagation(); onBypassChange(false); }} title="지금 설정된 마스터링 체인(EQ·컴프레서·스테레오폭·리미터)을 통과한 소리">B 마스터링</button>
             <button type="button" className={bypass ? 'active' : ''} onClick={(e) => { e.stopPropagation(); onBypassChange(true); }} title="마스터링 체인을 건너뛴, 믹스된 그대로의 원본 소리">A 원본</button>
           </div>
+          <label className="ab-match" title={abMatchAvailable ? '마스터링으로 커진 음량만큼 B를 낮춰서, 소리 차이만 비교해요' : '마스터링을 한 번 실행하면 측정값으로 음량을 맞출 수 있어요'} onClick={(e) => e.stopPropagation()}>
+            <input type="checkbox" checked={!!abMatch} disabled={!abMatchAvailable} onChange={(e) => onAbMatchChange(e.target.checked)} />
+            <span>음량 맞춰 비교{abMatchAvailable ? '' : ' (마스터링 후)'}</span>
+          </label>
           <div className="ab-toggle-caption">위 COMP·DRIVE·WIDTH·LIMIT는 지금 바로 들리는 실시간 조정이에요. 프리셋으로 한번에 맞추려면 오른쪽 "AI 자동 마스터링" 패널을 써보세요.</div>
         </>
       ) : (
@@ -4039,6 +4108,11 @@ function App() {
   const clipTimerRef = useRef(null);
   const [masterBypass, setMasterBypass] = useState(true);
   const [showStemModal, setShowStemModal] = useState(false);
+  const [serverInfo, setServerInfo] = useState(null);
+  const [serverUser, setServerUser] = useState(null);
+  const [sepRetention, setSepRetention] = useState('once');
+  const [separation, setSeparation] = useState({ phase: 'idle', progress: 0, message: '' });
+  const masterSourceRef = useRef(null);
   const [loudnessTarget, setLoudnessTarget] = useState(() => (SAVED_MIX && SAVED_MIX.loudnessTarget) || 'streaming');
   const [masteredPeaks, setMasteredPeaks] = useState(null);
   const [masterWaveView, setMasterWaveView] = useState('raw');
@@ -4103,6 +4177,13 @@ function App() {
   const [deharshAmount, setDeharshAmount] = useState(40);
   // master auto-fit result plus the two live-adjustable sliders, as one object for the audio chain
   const effectiveAuto = useMemo(() => ({ ...masterAuto, sat: satAmount, deharsh: deharshAmount }), [masterAuto, satAmount, deharshAmount]);
+  const [abMatch, setAbMatch] = useState(false);
+  const [exportBits, setExportBits] = useState('24');
+  const [exportRate, setExportRate] = useState(0);
+  // the mastered version is usually louder, which on its own makes it sound "better": when enabled,
+  // B is lowered by the measured loudness difference so the comparison is about sound, not level
+  const matchDb = abMatch && masterReport && isFinite(masterReport.before.lufs) && isFinite(masterReport.after.lufs) ? masterReport.before.lufs - masterReport.after.lufs : 0;
+  const liveAuto = useMemo(() => ({ ...effectiveAuto, matchDb }), [effectiveAuto, matchDb]);
   const [isDiffing, setIsDiffing] = useState(false);
   const [masteringStep, setMasteringStep] = useState('');
   const [masteringProgress, setMasteringProgress] = useState(0);
@@ -4141,7 +4222,7 @@ function App() {
   const isMasterOnly = !!buffers.master && TRACKS.every((t) => !buffers[t.id]);
 
   useEffect(() => { syncTrackParams(audioRef.current, tracksState); }, [tracksState]);
-  useEffect(() => { syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, effectiveAuto); }, [masterKnobs, masterVolume, masterBypass, effectiveAuto]);
+  useEffect(() => { syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, liveAuto); }, [masterKnobs, masterVolume, masterBypass, liveAuto]);
   useEffect(() => {
     const g = audioRef.current;
     if (!g || !isPlaying) return;
@@ -4223,7 +4304,7 @@ function App() {
       audioRef.current = initAudioGraph();
       if (old) { try { old.ctx.close(); } catch (e) {} }
       syncTrackParams(audioRef.current, tracksState);
-      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, effectiveAuto);
+      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, liveAuto);
       syncGroupParams(audioRef.current, groupState);
       window.__mixdeckAudio = audioRef.current; // temporary debug hook — see console instructions
       audioUnlockedRef.current = true;
@@ -4366,6 +4447,7 @@ function App() {
   }, [isPlaying, duration, loopEnabled, loopStart, loopEnd]);
 
   const handleFileLoad = async (id, file) => {
+    if (id === 'master') masterSourceRef.current = file;
     setFileErrors((prev) => ({ ...prev, [id]: null }));
     if (isPlaying) {
       const e = stopPlayback();
@@ -4375,7 +4457,7 @@ function App() {
       audioRef.current = initAudioGraph();
       window.__mixdeckAudio = audioRef.current; // temporary debug hook — see console instructions
       syncTrackParams(audioRef.current, tracksState);
-      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, effectiveAuto);
+      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, liveAuto);
     }
     const g = audioRef.current;
     try {
@@ -4403,7 +4485,7 @@ function App() {
     if (!audioRef.current) {
       audioRef.current = initAudioGraph();
       syncTrackParams(audioRef.current, tracksState);
-      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, effectiveAuto);
+      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, liveAuto);
     }
     const g = audioRef.current;
     try {
@@ -4560,8 +4642,12 @@ function App() {
       const rendered = await renderMasteredBuffer({ buffers, tracksState, masterKnobs, masterVolume, duration, groupState, masterAuto: effectiveAuto });
       if (!rendered) return;
       const stamp = new Date().toISOString().slice(0, 10);
-      const blob = format === 'mp3' ? audioBufferToMp3Blob(rendered, 192) : audioBufferToWavBlob(rendered);
-      saveBlobAs(blob, 'mixdeck-mastered-' + stamp + '.' + (format === 'mp3' ? 'mp3' : 'wav'));
+      await new Promise((r) => setTimeout(r, 30));
+      const bits = exportBits === '32f' ? 32 : Number(exportBits);
+      const prepared = format === 'mp3' ? rendered : prepareExportBuffer(rendered, exportRate, TRUE_PEAK_CEILING_DB);
+      const blob = format === 'mp3' ? audioBufferToMp3Blob(rendered, 192) : audioBufferToWavBlob(prepared, { bits });
+      const tag = format === 'mp3' ? '' : '-' + (bits === 32 ? '32f' : bits + 'bit') + '-' + Math.round(prepared.sampleRate / 100) / 10 + 'k';
+      saveBlobAs(blob, 'mixdeck-mastered-' + stamp + tag + '.' + (format === 'mp3' ? 'mp3' : 'wav'));
       window.showToast && window.showToast('마스터링된 ' + (format === 'mp3' ? 'MP3' : 'WAV') + ' 파일을 다운로드했어요');
     } catch (err) {
       window.showToast && window.showToast('다운로드에 실패했어요. 다시 시도해주세요.');
@@ -4630,7 +4716,9 @@ function App() {
       const rendered = await renderTrackPreview(buf, tracksState[trackId], t.vocalFocus === true);
       if (!rendered) return;
       const stamp = new Date().toISOString().slice(0, 10);
-      const blob = format === 'mp3' ? audioBufferToMp3Blob(rendered, 192) : audioBufferToWavBlob(rendered);
+      const bits = exportBits === '32f' ? 32 : Number(exportBits);
+      const prepared = format === 'mp3' ? rendered : prepareExportBuffer(rendered, exportRate, null);
+      const blob = format === 'mp3' ? audioBufferToMp3Blob(rendered, 192) : audioBufferToWavBlob(prepared, { bits });
       saveBlobAs(blob, 'mixdeck-' + trackId + '-' + stamp + '.' + (format === 'mp3' ? 'mp3' : 'wav'));
       window.showToast && window.showToast(t.name + ' 채널 ' + (format === 'mp3' ? 'MP3' : 'WAV') + '를 다운로드했어요');
     } catch (err) {
@@ -4808,6 +4896,91 @@ function App() {
       setIsTyping(false);
     }, 900);
   };
+
+  // ---- server-side stem separation (needs the MixDeck server; see server/) ----
+  const SEP_STEM_TRACK = { vocals: 'leadVocal', drums: 'drums', bass: 'bass', other: 'other', guitar: 'guitar', piano: 'keyboards' };
+  const SEP_STEM_LABEL = { vocals: '보컬', drums: '드럼', bass: '베이스', other: '기타 악기', guitar: '기타', piano: '건반' };
+  const sepSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const sepUpload = (blob, name, retention, onProgress) => new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/jobs');
+    xhr.setRequestHeader('X-MixDeck', '1');
+    xhr.setRequestHeader('X-Filename', encodeURIComponent(name));
+    xhr.setRequestHeader('X-Retention', retention);
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    xhr.onload = () => {
+      let d = {};
+      try { d = JSON.parse(xhr.responseText); } catch (e) { /* not JSON */ }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(d); else reject(new Error(d.message || '업로드에 실패했어요.'));
+    };
+    xhr.onerror = () => reject(new Error('네트워크 오류로 업로드하지 못했어요.'));
+    xhr.send(blob);
+  });
+  const loadJobStems = async (jobId) => {
+    const api = window.MD.api;
+    try {
+      let job;
+      for (;;) {
+        job = (await api('GET', '/api/jobs/' + jobId)).job;
+        if (job.status === 'done' || job.status === 'failed') break;
+        setSeparation({ phase: 'processing', progress: job.progress || 0, message: job.status === 'queued' ? '순서를 기다리는 중…' : '스템을 분리하는 중…', jobId });
+        await sepSleep(1500);
+      }
+      if (job.status === 'failed') throw new Error(job.error || '스템 분리에 실패했어요.');
+      let loaded = 0;
+      const total = job.stems.length;
+      for (const stem of job.stems) {
+        const key = stem.name.replace(/\.[^.]+$/, '');
+        const trackId = SEP_STEM_TRACK[key];
+        if (!trackId) continue;
+        setSeparation({ phase: 'downloading', progress: (loaded / total) * 100, message: (SEP_STEM_LABEL[key] || key) + ' 스템을 받는 중…', jobId });
+        const res = await fetch('/api/files/' + stem.id + '/download', { credentials: 'same-origin' });
+        if (!res.ok) throw new Error('스템을 내려받지 못했어요. (내 계정에서 다시 확인해주세요)');
+        const buf = await res.arrayBuffer();
+        await handleFileLoad(trackId, { name: (SEP_STEM_LABEL[key] || key) + ' (분리).flac', arrayBuffer: async () => buf });
+        loaded += 1;
+      }
+      if (!loaded) throw new Error('불러올 수 있는 스템이 없었어요.');
+      clearFile('master');
+      await api('POST', '/api/jobs/' + jobId + '/ack');
+      setSeparation({ phase: 'done', progress: 100, message: '', jobId, retention: job.retention });
+      const now = new Date();
+      const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      setMessages((prev) => [...prev, { id: prev.length + 1, role: 'system', text: '🎚️ 스템 분리 완료 — 보컬·드럼·베이스·기타 악기를 각 채널에 배치했어요. 이제 보컬 채널의 AI 질감 보정(HUMANIZE, 쇳소리·음역대 슬라이더)도 따로 쓸 수 있어요. ' + (job.retention === 'once' ? '서버에 있던 파일은 방금 삭제했어요.' : '서버 파일은 24시간 안에 자동 삭제돼요. (내 계정에서 직접 삭제 가능)'), time }]);
+    } catch (err) {
+      setSeparation({ phase: 'error', progress: 0, message: err.message || '스템 분리에 실패했어요.' });
+    }
+  };
+  const startSeparation = async () => {
+    const src = masterSourceRef.current;
+    if (!src || !window.MD) return;
+    try {
+      setSeparation({ phase: 'uploading', progress: 0, message: '서버로 올리는 중…' });
+      const blob = src instanceof Blob ? src : new Blob([await src.arrayBuffer()]);
+      const name = src.name || 'song.wav';
+      const data = await sepUpload(blob, name, sepRetention, (f) => setSeparation({ phase: 'uploading', progress: f * 100, message: '서버로 올리는 중…' }));
+      await loadJobStems(data.job.id);
+    } catch (err) {
+      setSeparation({ phase: 'error', progress: 0, message: err.message || '스템 분리에 실패했어요.' });
+    }
+  };
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (!window.MD) return;
+      const h = await window.MD.health();
+      if (cancelled) return;
+      setServerInfo(h);
+      if (!h) return;
+      const u = await window.MD.me();
+      if (cancelled) return;
+      setServerUser(u);
+      const jobId = new URLSearchParams(location.search).get('job');
+      if (jobId && u && /^[a-f0-9]{8,32}$/.test(jobId)) { setShowStemModal(true); loadJobStems(jobId); }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const startMastering = async () => {
     if (!hasAnyAudio || masteringStatus === 'running') return;
@@ -5147,6 +5320,9 @@ function App() {
               clipLit={clipLit}
               spectrum={spectrumData}
               bypass={masterBypass}
+              abMatch={abMatch}
+              onAbMatchChange={setAbMatch}
+              abMatchAvailable={!!masterReport && isFinite(masterReport.before.lufs) && isFinite(masterReport.after.lufs)}
               onBypassChange={setMasterBypass}
               waveformProps={{
                 fileName: fileNames.master,
@@ -5240,6 +5416,23 @@ function App() {
               </>
             )}
             {masteringStatus !== 'running' && <MasteringReport report={masterReport} />}
+            <div className="export-row">
+              <label>WAV 형식
+                <select value={exportBits} onChange={(e) => setExportBits(e.target.value)} aria-label="WAV 비트 깊이">
+                  <option value="24">24-bit (권장)</option>
+                  <option value="16">16-bit (호환용)</option>
+                  <option value="32f">32-bit float (작업용)</option>
+                </select>
+              </label>
+              <label>샘플레이트
+                <select value={exportRate} onChange={(e) => setExportRate(Number(e.target.value))} aria-label="샘플레이트">
+                  <option value={0}>44.1 kHz</option>
+                  <option value={48000}>48 kHz</option>
+                  <option value={88200}>88.2 kHz</option>
+                  <option value={96000}>96 kHz</option>
+                </select>
+              </label>
+            </div>
             <div className="download-row">
               <button
                 className="master-btn download-btn"
@@ -5290,19 +5483,65 @@ function App() {
         </aside>
       </div>
 
-      {showStemModal && (
-        <div className="modal-overlay" onClick={() => setShowStemModal(false)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-head">
-              <IconSplit />
-              <h3>AI 스템 자동 분리</h3>
+      {showStemModal && (() => {
+        const busy = separation.phase === 'uploading' || separation.phase === 'processing' || separation.phase === 'downloading';
+        const closeModal = () => { if (!busy) { setShowStemModal(false); if (separation.phase === 'done' || separation.phase === 'error') setSeparation({ phase: 'idle', progress: 0, message: '' }); } };
+        const sep = serverInfo && serverInfo.separation;
+        const nextUrl = encodeURIComponent('studio.html');
+        let body;
+        if (busy) {
+          body = (
+            <>
+              <p>{separation.message}</p>
+              <div className="sep-bar"><i style={{ width: Math.max(3, separation.progress) + '%' }} /></div>
+              <p className="faint" style={{ fontSize: '13px' }}>창을 닫지 말아주세요. 곡 길이에 따라 몇 분 걸릴 수 있어요.{sep && sep.engine === 'stub' ? ' (테스트 엔진: 실제 분리가 아니에요)' : ''}</p>
+            </>
+          );
+        } else if (separation.phase === 'done') {
+          body = <p>분리가 끝났어요. 보컬·드럼·베이스·기타 악기가 각 채널에 배치됐어요.</p>;
+        } else if (separation.phase === 'error') {
+          body = <p className="modal-note">{separation.message}</p>;
+        } else if (!serverInfo) {
+          body = (
+            <>
+              <p>스템 분리는 MixDeck 서버에서 처리해요. 지금은 서버에 연결되어 있지 않아요(파일로 열었거나 정적 미리보기 화면이에요).</p>
+              <p className="modal-note">서버 주소로 접속하면 사용할 수 있어요. 그 전에는 Suno Studio의 "스템 및 MIDI 추출"로 받은 파일을 각 채널에 직접 올려주세요.</p>
+            </>
+          );
+        } else if (!sep || !sep.available) {
+          body = <p className="modal-note">스템 분리 엔진이 아직 준비되지 않았어요. {sep && sep.note ? '(' + sep.note + ')' : ''} 잠시 후 다시 시도해주세요.</p>;
+        } else if (!serverUser) {
+          body = (
+            <>
+              <p>스템 분리는 로그인한 계정에서만 쓸 수 있어요. 올린 곡을 내 계정에서 확인하고 삭제할 수 있도록 하기 위해서예요.</p>
+              <p><a href={'login.html?next=' + nextUrl}>로그인</a> · <a href={'signup.html?next=' + nextUrl}>회원가입</a></p>
+            </>
+          );
+        } else {
+          body = (
+            <>
+              <p><b style={{ color: 'var(--text)' }}>{masterSourceRef.current ? masterSourceRef.current.name : '업로드한 곡'}</b>을 서버에서 보컬·드럼·베이스·기타 악기로 나눠 각 채널에 배치해요. 그러면 보컬만 따로 다듬을 수 있어요.</p>
+              <label className={'sep-opt' + (sepRetention === 'once' ? ' active' : '')}><input type="radio" name="sepRet" checked={sepRetention === 'once'} onChange={() => setSepRetention('once')} /><div><b>스템을 받은 직후 서버에서 바로 삭제 (권장)</b><span>결과를 스튜디오로 모두 받으면 즉시 지워요.</span></div></label>
+              <label className={'sep-opt' + (sepRetention === '24h' ? ' active' : '')}><input type="radio" name="sepRet" checked={sepRetention === '24h'} onChange={() => setSepRetention('24h')} /><div><b>24시간 동안 보관</b><span>내 계정에서 다시 내려받거나 직접 삭제할 수 있어요. 24시간 뒤 자동 삭제돼요.</span></div></label>
+              <p className="faint" style={{ fontSize: '12.5px' }}>원본은 분리가 끝나면 바로 삭제돼요. 최대 {serverInfo.limits.maxUploadMB}MB · {Math.round(serverInfo.limits.maxDurationSec / 60)}분 · 하루 {serverInfo.limits.maxJobsPerDay}회. <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></p>
+              {sep.engine === 'stub' && <p className="modal-note">⚠ 테스트 엔진이에요. 실제 소스 분리가 아니라 연결 확인용이에요.</p>}
+              <div className="sep-actions"><button type="button" className="stem-banner-btn" onClick={startSeparation} disabled={!masterSourceRef.current}><IconSplit /> 분리 시작</button></div>
+            </>
+          );
+        }
+        return (
+          <div className="modal-overlay" onClick={closeModal}>
+            <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-head">
+                <IconSplit />
+                <h3>AI 스템 자동 분리</h3>
+              </div>
+              {body}
+              {!busy && <button type="button" className="modal-close-btn" onClick={closeModal}>{separation.phase === 'done' ? '확인' : '닫기'}</button>}
             </div>
-            <p>업로드하신 통짜 음원을 보컬·드럼·베이스·기타 등으로 자동 분리해서 각 채널에 바로 배치해주는 기능을 준비하고 있어요 (Demucs 기반 분리 엔진 연동 예정).</p>
-            <p className="modal-note">아직 백엔드 연동 전이라 지금 눌러도 실제로 분리되지는 않아요. 지금 바로 채널별로 조절하고 싶으시면 Suno Studio의 "스템 및 MIDI 추출"로 받은 파일을 각 채널에 직접 업로드해주세요.</p>
-            <button type="button" className="modal-close-btn" onClick={() => setShowStemModal(false)}>확인했어요</button>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
