@@ -1,0 +1,11 @@
+{
+  "name": "mixdeck-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MixDeck AI backend: accounts, user-controlled file retention, stem-separation jobs, inquiries, admin.",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  }
+}
