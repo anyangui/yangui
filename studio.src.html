@@ -1130,7 +1130,7 @@
 </script>
 
 <script type="text/babel" data-presets="react">
-const { useState, useEffect, useRef } = React;
+const { useState, useEffect, useRef, useMemo } = React;
 
 /* ---------- Icons ---------- */
 const IconMic = (p) => (
@@ -1717,9 +1717,16 @@ function buildDeEsser(ctx) {
   const comp = ctx.createDynamicsCompressor();
   comp.attack.value = 0.001; comp.release.value = 0.08; comp.knee.value = 6;
   highSplit.output.connect(comp);
+  const compMakeup = ctx.createGain();
   const output = ctx.createGain();
-  lowSplit.output.connect(lowDelay); lowDelay.connect(output); comp.connect(output);
-  return { input, output, comp };
+  lowSplit.output.connect(lowDelay); lowDelay.connect(output); comp.connect(compMakeup); compMakeup.connect(output);
+  // threshold/ratio changes must also retune the gain that cancels the engine's built-in makeup
+  const setParams = (thresholdDb, ratio) => {
+    comp.threshold.value = thresholdDb; comp.ratio.value = ratio;
+    compMakeup.gain.value = Math.pow(10, -compressorMakeupDb(thresholdDb, ratio, comp.knee.value) / 20);
+  };
+  setParams(-12, 2);
+  return { input, output, comp, setParams };
 }
 function buildChorus(ctx, delayTimeSec, lfoRate) {
   const input = ctx.createGain();
@@ -1807,7 +1814,8 @@ function buildTransientSoften(ctx) {
   comp.threshold.value = -18; comp.ratio.value = 1.6; comp.attack.value = 0.001; comp.release.value = 0.05; comp.knee.value = 10;
   const dry = ctx.createGain(); dry.gain.value = 1;
   const wet = ctx.createGain(); wet.gain.value = 0;
-  input.connect(dry); input.connect(comp); comp.connect(wet);
+  const compMakeup = ctx.createGain(); compMakeup.gain.value = Math.pow(10, -compressorMakeupDb(-18, 1.6, 10) / 20);
+  input.connect(dry); input.connect(comp); comp.connect(compMakeup); compMakeup.connect(wet);
   const output = ctx.createGain();
   dry.connect(output); wet.connect(output);
   return { input, output, wet, setActive: makeBranchGate(input, comp) };
@@ -1934,8 +1942,7 @@ function applyTrackChainParams(chain, state, audible) {
     chain.humanizer.chorus.setActive(chain.humanizer.chorus.wet.gain.value > 0.0001);
     chain.humanizer.room.setActive(chain.humanizer.room.wet.gain.value > 0.0001);
     if (chain.humanizer.deEsser) {
-      chain.humanizer.deEsser.comp.threshold.value = -12 - (h / 100) * 28 - fixD * 10;
-      chain.humanizer.deEsser.comp.ratio.value = 2 + (h / 100) * 8 + fixD * 4;
+      chain.humanizer.deEsser.setParams(-12 - (h / 100) * 28 - fixD * 10, 2 + (h / 100) * 8 + fixD * 4);
     }
     if (chain.humanizer.chorus2) {
       chain.humanizer.chorus2.wet.gain.value = extra * 0.17 + fixN * 0.08;
@@ -2037,6 +2044,9 @@ function buildMasterChain(ctx) {
   let eqPrev = airShelf;
   autoEq.forEach((b) => { eqPrev.connect(b); eqPrev = b; });
   eqPrev.connect(busComp);
+  const busMakeup = ctx.createGain();
+  busComp.connect(busMakeup);
+  const postComp = ctx.createGain();
 
   // No saturation stage. On material that's already close to 0dBFS, any
   // added harmonic distortion reads as audible crunch, not "glue" — so
@@ -2048,8 +2058,37 @@ function buildMasterChain(ctx) {
   // effect, since the two channels' low end ends up out of phase.
   const bassSplit = buildLR4(ctx, 'lowpass', 120);
   const widenSplit = buildLR4(ctx, 'highpass', 120);
-  busComp.connect(bassSplit.input);
-  busComp.connect(widenSplit.input);
+  // Parallel saturation: a band-limited (40 Hz - 8 kHz, so it never adds fizz up top)
+  // copy of the signal is pushed through an asymmetric tanh shaper and blended back in.
+  // Even and odd harmonics of the low/mid body make the bass and vocal warmth audible on
+  // small speakers and earbuds without raising peaks the way plain gain would.
+  const satIn = ctx.createGain(); satIn.gain.value = 0.5;
+  const satHp = ctx.createBiquadFilter(); satHp.type = 'highpass'; satHp.frequency.value = 40; satHp.Q.value = -3.0103;
+  const satLp = ctx.createBiquadFilter(); satLp.type = 'lowpass'; satLp.frequency.value = 8000; satLp.Q.value = -3.0103;
+  const satShaper = ctx.createWaveShaper(); satShaper.curve = makeSaturationCurve(); satShaper.oversample = '2x';
+  const satDc = ctx.createBiquadFilter(); satDc.type = 'highpass'; satDc.frequency.value = 25; satDc.Q.value = -3.0103;
+  const satMix = ctx.createGain(); satMix.gain.value = 0;
+  satIn.connect(satHp); satHp.connect(satLp); satLp.connect(satShaper); satShaper.connect(satDc); satDc.connect(satMix);
+  busMakeup.connect(postComp);
+  busMakeup.connect(satIn);
+  satMix.connect(postComp);
+  const satGate = makeBranchGate(busMakeup, satIn);
+  satGate(false);
+  // Dynamic high-band control: only the part above 4.5 kHz is compressed, against a
+  // threshold taken from the song's own measured level there, so harsh/metallic
+  // moments are pulled down while the air in the quiet moments is left alone. The
+  // low band is delayed by the compressor's 6 ms lookahead so the two bands re-sum flat.
+  const hfLow = buildLR4(ctx, 'lowpass', 4500);
+  const hfHigh = buildLR4(ctx, 'highpass', 4500);
+  const hfDelay = ctx.createDelay(0.02); hfDelay.delayTime.value = COMPRESSOR_LOOKAHEAD_SEC;
+  const hfComp = ctx.createDynamicsCompressor();
+  hfComp.attack.value = 0.002; hfComp.release.value = 0.09; hfComp.knee.value = 6; hfComp.ratio.value = 1; hfComp.threshold.value = -36;
+  const hfMakeup = ctx.createGain();
+  const hfOut = ctx.createGain();
+  postComp.connect(hfLow.input); hfLow.output.connect(hfDelay); hfDelay.connect(hfOut);
+  postComp.connect(hfHigh.input); hfHigh.output.connect(hfComp); hfComp.connect(hfMakeup); hfMakeup.connect(hfOut);
+  hfOut.connect(bassSplit.input);
+  hfOut.connect(widenSplit.input);
 
   const bassSplitter = ctx.createChannelSplitter(2);
   const bassMono = ctx.createGain(); bassMono.gain.value = 0.5;
@@ -2086,6 +2125,7 @@ function buildMasterChain(ctx) {
   limiter.threshold.value = -1.0; limiter.knee.value = 1.5; limiter.ratio.value = 20;
   limiter.attack.value = 0.002; limiter.release.value = 0.12;
   merger.connect(limiterDrive); limiterDrive.connect(limiter);
+  const limMakeup = ctx.createGain(); limMakeup.gain.value = Math.pow(10, -compressorMakeupDb(-1.0, 20, 1.5) / 20);
 
   // Knob-estimated makeup-gain trim so A/B isn't a volume trick: the input
   // trim, bus compressor and limiter-drive all deterministically add or
@@ -2095,7 +2135,7 @@ function buildMasterChain(ctx) {
   // loudness in real time — but it keeps flipping "원본 ⇄ 마스터링" mostly a
   // change in clarity/tone, not in overall volume.
   const abTrim = ctx.createGain(); abTrim.gain.value = 1;
-  limiter.connect(abTrim);
+  limiter.connect(limMakeup); limMakeup.connect(abTrim);
 
   // A/B bypass: the fully processed path and a direct dry tap run in parallel,
   // and only their relative gain changes (ramped, so it's click-free) — so
@@ -2112,9 +2152,17 @@ function buildMasterChain(ctx) {
   const masterFinalGain = ctx.createGain();
   preOutSum.connect(masterFinalGain);
 
-  return { busInput, directInput, macro, inputTrimGain, busComp, widthGain, limiterDrive, limiter, abTrim, autoEq, makeup, processedGain, bypassGain, masterFinalGain, output: masterFinalGain };
+  return { busInput, directInput, macro, inputTrimGain, busComp, busMakeup, satMix, satGate, hfComp, hfMakeup, widthGain, limiterDrive, limiter, abTrim, autoEq, makeup, processedGain, bypassGain, masterFinalGain, output: masterFinalGain };
 }
-const NEUTRAL_AUTO = { eq: [0, 0, 0, 0, 0, 0, 0, 0], makeupDb: 0, macro: null };
+const NEUTRAL_AUTO = { eq: [0, 0, 0, 0, 0, 0, 0, 0], makeupDb: 0, macro: null, sat: 0, deharsh: 0, deharshThr: null };
+// Soft-saturation transfer curve over the shaper's [-1, 1] input: tanh with a small
+// positive bias (so even harmonics appear as well as odd ones, like a tape/tube stage),
+// DC-corrected and scaled so small signals pass at unity.
+function makeSaturationCurve() {
+  const N = 2048, drive = 4, bias = 0.15, curve = new Float32Array(N), off = Math.tanh(drive * bias);
+  for (let i = 0; i < N; i++) { const u = (i / (N - 1)) * 2 - 1; curve[i] = (2 / drive) * (Math.tanh(drive * (u + bias)) - off) / (1 - off * off); }
+  return curve;
+}
 // Schedule the macro-dynamics curve on the master chain's macro gain, starting
 // at offsetSec into the song (live playback) — or from the top for an offline render.
 function scheduleMacroCurve(mc, ctx, macro, offsetSec) {
@@ -2139,6 +2187,7 @@ function applyMasterChainParams(mc, masterKnobs, masterVolume, bypass, currentTi
   const comp = masterKnobs.comp;
   mc.busComp.threshold.value = -8 - (comp / 100) * 10;
   mc.busComp.ratio.value = 1.5 + (comp / 100) * 2.5;
+  mc.busMakeup.gain.value = Math.pow(10, -compressorMakeupDb(mc.busComp.threshold.value, mc.busComp.ratio.value, 15) / 20);
 
   // 50 = the song's own stereo width (1.0); the old mapping put 50 at 0.7, i.e. a silent -3 dB narrowing of the side signal
   mc.widthGain.gain.value = 1 + ((masterKnobs.width - 50) / 50) * 0.5;
@@ -2147,13 +2196,20 @@ function applyMasterChainParams(mc, masterKnobs, masterVolume, bypass, currentTi
   const limiterDriveValue = 1 + (limit / 100) * 0.5;
   mc.limiterDrive.gain.value = limiterDriveValue;
 
-  const estGain = mc.inputTrimGain.gain.value * (1 + (comp / 100) * 0.15) * limiterDriveValue;
+  const estGain = mc.inputTrimGain.gain.value * limiterDriveValue;
   mc.abTrim.gain.value = 1 / estGain;
 
   mc.masterFinalGain.gain.value = faderToGain(masterVolume);
   const a = auto || NEUTRAL_AUTO;
-  mc.autoEq.forEach((b, i) => { b.gain.value = a.eq[i] || 0; });
+  mc.autoEq.forEach((b, i) => { b.gain.value = (a.eq && a.eq[i]) || 0; });
   mc.makeup.gain.value = Math.pow(10, (a.makeupDb || 0) / 20);
+  const sat = Math.max(0, Math.min(1, (a.sat || 0) / 100));
+  mc.satMix.gain.value = sat * 0.4;
+  mc.satGate(sat > 0.001);
+  const dh = Math.max(0, Math.min(1, (a.deharsh || 0) / 100));
+  mc.hfComp.ratio.value = 1 + dh * 3;
+  mc.hfComp.threshold.value = a.deharshThr != null ? a.deharshThr : -36;
+  mc.hfMakeup.gain.value = Math.pow(10, -compressorMakeupDb(mc.hfComp.threshold.value, mc.hfComp.ratio.value, 6) / 20);
 
   const t = currentTime || 0;
   mc.processedGain.gain.linearRampToValueAtTime(bypass ? 0 : 1, t + 0.03);
@@ -2550,6 +2606,54 @@ function buildMacroCurve(timeline, durationSec, strengthPct) {
   }
   return { pps, values };
 }
+
+// Level statistics of everything above hpHz: 100 ms RMS windows of a 4th-order
+// highpassed mono mix, returned as percentiles in dB. The dynamic high-band control
+// derives its threshold from this so it only acts on the song's own harsh moments.
+function measureHighBandStats(channels, fs, hpHz) {
+  const w0 = 2 * Math.PI * hpHz / fs, cw = Math.cos(w0), al = Math.sin(w0) / (2 * 0.7071);
+  const a0 = 1 + al, b0 = (1 + cw) / 2 / a0, b1 = -(1 + cw) / a0, b2 = b0, a1 = -2 * cw / a0, a2 = (1 - al) / a0;
+  const n = channels[0].length, win = Math.round(fs * 0.1), count = Math.floor(n / win);
+  if (count < 10) return null;
+  const mono = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let m = 0; for (let c = 0; c < channels.length; c++) m += channels[c][i]; mono[i] = m / channels.length; }
+  for (let pass = 0; pass < 2; pass++) {
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < n; i++) { const x = mono[i]; const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; mono[i] = y; }
+  }
+  const lv = [];
+  for (let w = 0; w < count; w++) { let sum = 0; for (let i = w * win, e = i + win; i < e; i++) sum += mono[i] * mono[i]; const db = 10 * Math.log10(sum / win + 1e-12); if (db > -80) lv.push(db); }
+  if (lv.length < 5) return null;
+  lv.sort((a, b) => a - b);
+  const pct = (q) => lv[Math.min(lv.length - 1, Math.round(q * (lv.length - 1)))];
+  return { p50: pct(0.5), p70: pct(0.7), p90: pct(0.9), spread: pct(0.9) - pct(0.5) };
+}
+
+// Web Audio's DynamicsCompressorNode silently adds "makeup gain" derived from its
+// settings (0.6 x the gain reduction a full-scale signal would get — up to +16 dB
+// for a de-esser at default settings, boosting the very band it was meant to tame).
+// This reproduces the engine's own formula (Chromium DynamicsCompressorKernel) so a
+// static gain can cancel it, leaving the compressor a pure gain-reducer.
+function compressorMakeupDb(thresholdDb, ratio, kneeDb) {
+  if (!(ratio > 1.0001)) return 0;
+  const dbToLin = (d) => Math.pow(10, d / 20), linToDb = (x) => 20 * Math.log10(x);
+  const linT = dbToLin(thresholdDb), kneeT = dbToLin(thresholdDb + kneeDb);
+  const kneeCurve = (x, k) => (x < linT ? x : linT + (1 - Math.exp(-k * (x - linT))) / k);
+  const slopeAt = (x, k) => {
+    if (x < linT) return 1;
+    const x2 = x * 1.001;
+    return (linToDb(kneeCurve(x2, k)) - linToDb(kneeCurve(x, k))) / (linToDb(x2) - linToDb(x));
+  };
+  const desired = 1 / ratio;
+  let minK = 0.1, maxK = 10000, k = 5;
+  for (let i = 0; i < 15; i++) {
+    if (slopeAt(kneeT, k) < desired) maxK = k; else minK = k;
+    k = Math.sqrt(minK * maxK);
+  }
+  const yKneeDb = linToDb(kneeCurve(kneeT, k)), kneeDbPos = thresholdDb + kneeDb;
+  const full = kneeT > 1 ? kneeCurve(1, k) : dbToLin(yKneeDb + desired * (0 - kneeDbPos));
+  return 0.6 * (-linToDb(full));
+}
 // ==== MEASURE END ====
 
 // True while the live audio graph is playing (set by startPlayback/stopPlayback).
@@ -2693,8 +2797,7 @@ async function renderDeEsserOnly(buffer, humanizeValue, deEsserFix) {
   const offline = new OfflineCtx(2, buffer.length, buffer.sampleRate);
   const deEsser = buildDeEsser(offline);
   const fixD = ((deEsserFix || 0) / 100);
-  deEsser.comp.threshold.value = -12 - (humanizeValue / 100) * 28 - fixD * 10;
-  deEsser.comp.ratio.value = 2 + (humanizeValue / 100) * 8 + fixD * 4;
+  deEsser.setParams(-12 - (humanizeValue / 100) * 28 - fixD * 10, 2 + (humanizeValue / 100) * 8 + fixD * 4);
   deEsser.output.connect(offline.destination);
   const src = offline.createBufferSource();
   src.buffer = buffer;
@@ -2734,7 +2837,8 @@ async function renderBusCompOnly(dryMixBuffer, compKnobValue) {
   comp.threshold.value = -8 - (compKnobValue / 100) * 10;
   comp.ratio.value = 1.5 + (compKnobValue / 100) * 2.5;
   comp.attack.value = 0.03; comp.release.value = 0.25; comp.knee.value = 15;
-  comp.connect(offline.destination);
+  const makeup = offline.createGain(); makeup.gain.value = Math.pow(10, -compressorMakeupDb(comp.threshold.value, comp.ratio.value, 15) / 20);
+  comp.connect(makeup); makeup.connect(offline.destination);
   const src = offline.createBufferSource();
   src.buffer = dryMixBuffer;
   src.connect(comp);
@@ -3310,6 +3414,9 @@ function MasteringReport({ report }) {
       <div className="mreport-row"><span>True Peak</span><b className={tpOk ? 'mreport-ok' : 'mreport-warn'}>{f1(report.before.tp)} → {f1(report.after.tp)} dBTP</b></div>
       {report.lraBefore != null && report.lraAfter != null && (
         <div className="mreport-row"><span>음량 변화폭 (LRA)</span><b>{f1(report.lraBefore)} → {f1(report.lraAfter)} LU</b></div>
+      )}
+      {report.hfSpreadBefore != null && report.hfSpreadAfter != null && report.deharshAmount > 0 && (
+        <div className="mreport-row"><span>고음(4.5k↑) 튀는 정도</span><b>{f1(report.hfSpreadBefore)} → {f1(report.hfSpreadAfter)} dB</b></div>
       )}
       <div className="mreport-row"><span>톤 보정</span><b>{eq.length ? eq.map((e) => (e.freq >= 1000 ? e.freq / 1000 + 'k' : e.freq) + ' ' + (e.gain > 0 ? '+' : '') + e.gain.toFixed(1)).join(' · ') : '없음'}</b></div>
       <SpectrumCompare report={report} />
@@ -3990,6 +4097,10 @@ function App() {
   const [masterReport, setMasterReport] = useState(null);
   const [diffResult, setDiffResult] = useState(null);
   const [dynRestore, setDynRestore] = useState(60);
+  const [satAmount, setSatAmount] = useState(20);
+  const [deharshAmount, setDeharshAmount] = useState(40);
+  // master auto-fit result plus the two live-adjustable sliders, as one object for the audio chain
+  const effectiveAuto = useMemo(() => ({ ...masterAuto, sat: satAmount, deharsh: deharshAmount }), [masterAuto, satAmount, deharshAmount]);
   const [isDiffing, setIsDiffing] = useState(false);
   const [masteringStep, setMasteringStep] = useState('');
   const [masteringProgress, setMasteringProgress] = useState(0);
@@ -4028,7 +4139,7 @@ function App() {
   const isMasterOnly = !!buffers.master && TRACKS.every((t) => !buffers[t.id]);
 
   useEffect(() => { syncTrackParams(audioRef.current, tracksState); }, [tracksState]);
-  useEffect(() => { syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, masterAuto); }, [masterKnobs, masterVolume, masterBypass, masterAuto]);
+  useEffect(() => { syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, effectiveAuto); }, [masterKnobs, masterVolume, masterBypass, effectiveAuto]);
   useEffect(() => {
     const g = audioRef.current;
     if (!g || !isPlaying) return;
@@ -4110,7 +4221,7 @@ function App() {
       audioRef.current = initAudioGraph();
       if (old) { try { old.ctx.close(); } catch (e) {} }
       syncTrackParams(audioRef.current, tracksState);
-      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, masterAuto);
+      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, effectiveAuto);
       syncGroupParams(audioRef.current, groupState);
       window.__mixdeckAudio = audioRef.current; // temporary debug hook — see console instructions
       audioUnlockedRef.current = true;
@@ -4262,7 +4373,7 @@ function App() {
       audioRef.current = initAudioGraph();
       window.__mixdeckAudio = audioRef.current; // temporary debug hook — see console instructions
       syncTrackParams(audioRef.current, tracksState);
-      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, masterAuto);
+      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, effectiveAuto);
     }
     const g = audioRef.current;
     try {
@@ -4290,7 +4401,7 @@ function App() {
     if (!audioRef.current) {
       audioRef.current = initAudioGraph();
       syncTrackParams(audioRef.current, tracksState);
-      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, masterAuto);
+      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, effectiveAuto);
     }
     const g = audioRef.current;
     try {
@@ -4360,7 +4471,7 @@ function App() {
         masterVolume: volOverride != null ? volOverride : masterVolume,
         duration,
         groupState,
-        masterAuto: autoOverride || masterAuto,
+        masterAuto: autoOverride || effectiveAuto,
       });
       if (rendered) {
         setMasteredPeaks(computePeaks(rendered, 100));
@@ -4444,7 +4555,7 @@ function App() {
     if (!hasAnyAudio || isDownloading) return;
     setIsDownloading(true);
     try {
-      const rendered = await renderMasteredBuffer({ buffers, tracksState, masterKnobs, masterVolume, duration, groupState, masterAuto });
+      const rendered = await renderMasteredBuffer({ buffers, tracksState, masterKnobs, masterVolume, duration, groupState, masterAuto: effectiveAuto });
       if (!rendered) return;
       const stamp = new Date().toISOString().slice(0, 10);
       const blob = format === 'mp3' ? audioBufferToMp3Blob(rendered, 192) : audioBufferToWavBlob(rendered);
@@ -4721,6 +4832,9 @@ function App() {
       const knobs = { comp: Math.round(preset.comp * compScale), drive: preset.drive, width: preset.width, limit: preset.limit };
       setMasterKnobs(knobs);
       const macro = buildMacroCurve(preContour && preContour.timeline, pre.length / fsr, dynRestore);
+      // high-band threshold from the song's own level above 4.5 kHz: its 90th-percentile 100 ms RMS, lowered ~3.5 dB by the input trim and raised ~6.5 dB because the compressor reacts to peaks (~8 dB above RMS for band-limited material), so only the top fraction of loud/harsh moments is reduced
+      const hfBefore = measureHighBandStats(preCh, fsr, 4500);
+      const deharshThr = hfBefore ? Math.max(-60, Math.min(-12, hfBefore.p90 + 3)) : null;
       const spec = measureThirdOctaveSpectrum(preCh, fsr);
       let refSpec = null, refLufs = null;
       if (referenceBuffer) {
@@ -4737,7 +4851,7 @@ function App() {
       for (let i = 0; i < 4; i++) {
         iterations = i + 1;
         await step('라우드니스 맞추는 중... (' + iterations + '/4)', 45 + i * 12);
-        rendered = await renderMasterOnly(pre, knobs, AUTO_MASTER_VOLUME, { eq: eqRes.eq, makeupDb, macro });
+        rendered = await renderMasterOnly(pre, knobs, AUTO_MASTER_VOLUME, { eq: eqRes.eq, makeupDb, macro, sat: satAmount, deharsh: deharshAmount, deharshThr });
         const ch = bufferChannels(rendered);
         const lim = applyTruePeakLimiter(ch, fsr, TRUE_PEAK_CEILING_DB);
         after = { lufs: measureIntegratedLufs(ch, fsr), tp: measureTruePeakDb(ch), limiterDb: lim.maxReductionDb };
@@ -4750,7 +4864,8 @@ function App() {
       await step('결과 검증 중...', 95);
       const specAfter = measureThirdOctaveSpectrum(bufferChannels(rendered), fsr);
       const afterContour = measureLoudnessContour(bufferChannels(rendered), fsr);
-      const auto = { eq: eqRes.eq, makeupDb, macro };
+      const hfAfter = measureHighBandStats(bufferChannels(rendered), fsr, 4500);
+      const auto = { eq: eqRes.eq, makeupDb, macro, deharshThr };
       setMasterAuto(auto);
       setMasteredPeaks(computePeaks(rendered, 100));
       setMasterWaveView('mastered');
@@ -4758,6 +4873,7 @@ function App() {
         mode: useRef ? 'reference' : 'preset',
         presetLabel: preset.label,
         targetLufs, reached, iterations, makeupDb,
+        hfSpreadBefore: hfBefore ? hfBefore.spread : null, hfSpreadAfter: hfAfter ? hfAfter.spread : null, satAmount, deharshAmount,
         lraBefore, lraAfter: afterContour ? afterContour.lra : null, dynRestore, compApplied: knobs.comp, compPreset: preset.comp,
         before, after,
         eq: AUTO_EQ_FREQS.map((f, i) => ({ freq: f, gain: eqRes.eq[i] })),
@@ -5090,6 +5206,16 @@ function App() {
               <span className="gr-label">다이내믹 복원 · 곡의 큰 흐름(벌스↔후렴) 키우기 {dynRestore}%</span>
               <IntensitySlider value={dynRestore} onChange={setDynRestore} size="sm" />
               <span className="mreport-note">곡이 원래 가진 음량 흐름을 부드럽게 증폭해요(최대 ±3dB). 이미 평평한 곡은 효과가 작을 수 있어요. 다음 마스터링부터 적용돼요.</span>
+            </div>
+            <div className="dyn-row">
+              <span className="gr-label">병렬 포화 · 저음/중음 하모닉(풍부함) {satAmount}%</span>
+              <IntensitySlider value={satAmount} onChange={setSatAmount} size="sm" />
+              <span className="mreport-note">원음에 배음을 섞어서 노트북·이어폰에서도 저음과 보컬 몸통이 들리게 해요. 8kHz 위는 건드리지 않아요. 바로 소리에 반영돼요.</span>
+            </div>
+            <div className="dyn-row">
+              <span className="gr-label">동적 고음 제어 · 날카로운 순간만 줄이기 {deharshAmount}%</span>
+              <IntensitySlider value={deharshAmount} onChange={setDeharshAmount} size="sm" />
+              <span className="mreport-note">4.5kHz 위가 곡 평균보다 튀는 순간에만 눌러요. 마스터링을 한 번 실행하면 곡에 맞는 기준점을 자동으로 측정해서 잡아요.</span>
             </div>
             <button type="button" className="gr-btn" onClick={refreshMasterGr} disabled={!hasAnyAudio || renderingGrId != null} style={{ marginBottom: '8px' }}>
               {renderingGrId === 'master' ? '렌더링 중…' : '버스 컴프레서 게인리덕션 보기'}

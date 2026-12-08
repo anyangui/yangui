@@ -1133,7 +1133,8 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
 const {
   useState,
   useEffect,
-  useRef
+  useRef,
+  useMemo
 } = React;
 const IconMic = p => React.createElement("svg", _extends({
   viewBox: "0 0 24 24",
@@ -2261,14 +2262,23 @@ function buildDeEsser(ctx) {
   comp.release.value = 0.08;
   comp.knee.value = 6;
   highSplit.output.connect(comp);
+  const compMakeup = ctx.createGain();
   const output = ctx.createGain();
   lowSplit.output.connect(lowDelay);
   lowDelay.connect(output);
-  comp.connect(output);
+  comp.connect(compMakeup);
+  compMakeup.connect(output);
+  const setParams = (thresholdDb, ratio) => {
+    comp.threshold.value = thresholdDb;
+    comp.ratio.value = ratio;
+    compMakeup.gain.value = Math.pow(10, -compressorMakeupDb(thresholdDb, ratio, comp.knee.value) / 20);
+  };
+  setParams(-12, 2);
   return {
     input,
     output,
-    comp
+    comp,
+    setParams
   };
 }
 function buildChorus(ctx, delayTimeSec, lfoRate) {
@@ -2412,9 +2422,12 @@ function buildTransientSoften(ctx) {
   dry.gain.value = 1;
   const wet = ctx.createGain();
   wet.gain.value = 0;
+  const compMakeup = ctx.createGain();
+  compMakeup.gain.value = Math.pow(10, -compressorMakeupDb(-18, 1.6, 10) / 20);
   input.connect(dry);
   input.connect(comp);
-  comp.connect(wet);
+  comp.connect(compMakeup);
+  compMakeup.connect(wet);
   const output = ctx.createGain();
   dry.connect(output);
   wet.connect(output);
@@ -2547,8 +2560,7 @@ function applyTrackChainParams(chain, state, audible) {
     chain.humanizer.chorus.setActive(chain.humanizer.chorus.wet.gain.value > 0.0001);
     chain.humanizer.room.setActive(chain.humanizer.room.wet.gain.value > 0.0001);
     if (chain.humanizer.deEsser) {
-      chain.humanizer.deEsser.comp.threshold.value = -12 - h / 100 * 28 - fixD * 10;
-      chain.humanizer.deEsser.comp.ratio.value = 2 + h / 100 * 8 + fixD * 4;
+      chain.humanizer.deEsser.setParams(-12 - h / 100 * 28 - fixD * 10, 2 + h / 100 * 8 + fixD * 4);
     }
     if (chain.humanizer.chorus2) {
       chain.humanizer.chorus2.wet.gain.value = extra * 0.17 + fixN * 0.08;
@@ -2646,10 +2658,61 @@ function buildMasterChain(ctx) {
     eqPrev = b;
   });
   eqPrev.connect(busComp);
+  const busMakeup = ctx.createGain();
+  busComp.connect(busMakeup);
+  const postComp = ctx.createGain();
   const bassSplit = buildLR4(ctx, 'lowpass', 120);
   const widenSplit = buildLR4(ctx, 'highpass', 120);
-  busComp.connect(bassSplit.input);
-  busComp.connect(widenSplit.input);
+  const satIn = ctx.createGain();
+  satIn.gain.value = 0.5;
+  const satHp = ctx.createBiquadFilter();
+  satHp.type = 'highpass';
+  satHp.frequency.value = 40;
+  satHp.Q.value = -3.0103;
+  const satLp = ctx.createBiquadFilter();
+  satLp.type = 'lowpass';
+  satLp.frequency.value = 8000;
+  satLp.Q.value = -3.0103;
+  const satShaper = ctx.createWaveShaper();
+  satShaper.curve = makeSaturationCurve();
+  satShaper.oversample = '2x';
+  const satDc = ctx.createBiquadFilter();
+  satDc.type = 'highpass';
+  satDc.frequency.value = 25;
+  satDc.Q.value = -3.0103;
+  const satMix = ctx.createGain();
+  satMix.gain.value = 0;
+  satIn.connect(satHp);
+  satHp.connect(satLp);
+  satLp.connect(satShaper);
+  satShaper.connect(satDc);
+  satDc.connect(satMix);
+  busMakeup.connect(postComp);
+  busMakeup.connect(satIn);
+  satMix.connect(postComp);
+  const satGate = makeBranchGate(busMakeup, satIn);
+  satGate(false);
+  const hfLow = buildLR4(ctx, 'lowpass', 4500);
+  const hfHigh = buildLR4(ctx, 'highpass', 4500);
+  const hfDelay = ctx.createDelay(0.02);
+  hfDelay.delayTime.value = COMPRESSOR_LOOKAHEAD_SEC;
+  const hfComp = ctx.createDynamicsCompressor();
+  hfComp.attack.value = 0.002;
+  hfComp.release.value = 0.09;
+  hfComp.knee.value = 6;
+  hfComp.ratio.value = 1;
+  hfComp.threshold.value = -36;
+  const hfMakeup = ctx.createGain();
+  const hfOut = ctx.createGain();
+  postComp.connect(hfLow.input);
+  hfLow.output.connect(hfDelay);
+  hfDelay.connect(hfOut);
+  postComp.connect(hfHigh.input);
+  hfHigh.output.connect(hfComp);
+  hfComp.connect(hfMakeup);
+  hfMakeup.connect(hfOut);
+  hfOut.connect(bassSplit.input);
+  hfOut.connect(widenSplit.input);
   const bassSplitter = ctx.createChannelSplitter(2);
   const bassMono = ctx.createGain();
   bassMono.gain.value = 0.5;
@@ -2701,9 +2764,12 @@ function buildMasterChain(ctx) {
   limiter.release.value = 0.12;
   merger.connect(limiterDrive);
   limiterDrive.connect(limiter);
+  const limMakeup = ctx.createGain();
+  limMakeup.gain.value = Math.pow(10, -compressorMakeupDb(-1.0, 20, 1.5) / 20);
   const abTrim = ctx.createGain();
   abTrim.gain.value = 1;
-  limiter.connect(abTrim);
+  limiter.connect(limMakeup);
+  limMakeup.connect(abTrim);
   const processedGain = ctx.createGain();
   processedGain.gain.value = 1;
   const bypassGain = ctx.createGain();
@@ -2724,6 +2790,11 @@ function buildMasterChain(ctx) {
     macro,
     inputTrimGain,
     busComp,
+    busMakeup,
+    satMix,
+    satGate,
+    hfComp,
+    hfMakeup,
     widthGain,
     limiterDrive,
     limiter,
@@ -2739,8 +2810,23 @@ function buildMasterChain(ctx) {
 const NEUTRAL_AUTO = {
   eq: [0, 0, 0, 0, 0, 0, 0, 0],
   makeupDb: 0,
-  macro: null
+  macro: null,
+  sat: 0,
+  deharsh: 0,
+  deharshThr: null
 };
+function makeSaturationCurve() {
+  const N = 2048,
+    drive = 4,
+    bias = 0.15,
+    curve = new Float32Array(N),
+    off = Math.tanh(drive * bias);
+  for (let i = 0; i < N; i++) {
+    const u = i / (N - 1) * 2 - 1;
+    curve[i] = 2 / drive * (Math.tanh(drive * (u + bias)) - off) / (1 - off * off);
+  }
+  return curve;
+}
 function scheduleMacroCurve(mc, ctx, macro, offsetSec) {
   const p = mc.macro.gain;
   p.cancelScheduledValues(0);
@@ -2761,18 +2847,26 @@ function applyMasterChainParams(mc, masterKnobs, masterVolume, bypass, currentTi
   const comp = masterKnobs.comp;
   mc.busComp.threshold.value = -8 - comp / 100 * 10;
   mc.busComp.ratio.value = 1.5 + comp / 100 * 2.5;
+  mc.busMakeup.gain.value = Math.pow(10, -compressorMakeupDb(mc.busComp.threshold.value, mc.busComp.ratio.value, 15) / 20);
   mc.widthGain.gain.value = 1 + (masterKnobs.width - 50) / 50 * 0.5;
   const limit = masterKnobs.limit;
   const limiterDriveValue = 1 + limit / 100 * 0.5;
   mc.limiterDrive.gain.value = limiterDriveValue;
-  const estGain = mc.inputTrimGain.gain.value * (1 + comp / 100 * 0.15) * limiterDriveValue;
+  const estGain = mc.inputTrimGain.gain.value * limiterDriveValue;
   mc.abTrim.gain.value = 1 / estGain;
   mc.masterFinalGain.gain.value = faderToGain(masterVolume);
   const a = auto || NEUTRAL_AUTO;
   mc.autoEq.forEach((b, i) => {
-    b.gain.value = a.eq[i] || 0;
+    b.gain.value = a.eq && a.eq[i] || 0;
   });
   mc.makeup.gain.value = Math.pow(10, (a.makeupDb || 0) / 20);
+  const sat = Math.max(0, Math.min(1, (a.sat || 0) / 100));
+  mc.satMix.gain.value = sat * 0.4;
+  mc.satGate(sat > 0.001);
+  const dh = Math.max(0, Math.min(1, (a.deharsh || 0) / 100));
+  mc.hfComp.ratio.value = 1 + dh * 3;
+  mc.hfComp.threshold.value = a.deharshThr != null ? a.deharshThr : -36;
+  mc.hfMakeup.gain.value = Math.pow(10, -compressorMakeupDb(mc.hfComp.threshold.value, mc.hfComp.ratio.value, 6) / 20);
   const t = currentTime || 0;
   mc.processedGain.gain.linearRampToValueAtTime(bypass ? 0 : 1, t + 0.03);
   mc.bypassGain.gain.linearRampToValueAtTime(bypass ? 1 : 0, t + 0.03);
@@ -3339,6 +3433,83 @@ function buildMacroCurve(timeline, durationSec, strengthPct) {
     values
   };
 }
+function measureHighBandStats(channels, fs, hpHz) {
+  const w0 = 2 * Math.PI * hpHz / fs,
+    cw = Math.cos(w0),
+    al = Math.sin(w0) / (2 * 0.7071);
+  const a0 = 1 + al,
+    b0 = (1 + cw) / 2 / a0,
+    b1 = -(1 + cw) / a0,
+    b2 = b0,
+    a1 = -2 * cw / a0,
+    a2 = (1 - al) / a0;
+  const n = channels[0].length,
+    win = Math.round(fs * 0.1),
+    count = Math.floor(n / win);
+  if (count < 10) return null;
+  const mono = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let m = 0;
+    for (let c = 0; c < channels.length; c++) m += channels[c][i];
+    mono[i] = m / channels.length;
+  }
+  for (let pass = 0; pass < 2; pass++) {
+    let x1 = 0,
+      x2 = 0,
+      y1 = 0,
+      y2 = 0;
+    for (let i = 0; i < n; i++) {
+      const x = mono[i];
+      const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+      x2 = x1;
+      x1 = x;
+      y2 = y1;
+      y1 = y;
+      mono[i] = y;
+    }
+  }
+  const lv = [];
+  for (let w = 0; w < count; w++) {
+    let sum = 0;
+    for (let i = w * win, e = i + win; i < e; i++) sum += mono[i] * mono[i];
+    const db = 10 * Math.log10(sum / win + 1e-12);
+    if (db > -80) lv.push(db);
+  }
+  if (lv.length < 5) return null;
+  lv.sort((a, b) => a - b);
+  const pct = q => lv[Math.min(lv.length - 1, Math.round(q * (lv.length - 1)))];
+  return {
+    p50: pct(0.5),
+    p70: pct(0.7),
+    p90: pct(0.9),
+    spread: pct(0.9) - pct(0.5)
+  };
+}
+function compressorMakeupDb(thresholdDb, ratio, kneeDb) {
+  if (!(ratio > 1.0001)) return 0;
+  const dbToLin = d => Math.pow(10, d / 20),
+    linToDb = x => 20 * Math.log10(x);
+  const linT = dbToLin(thresholdDb),
+    kneeT = dbToLin(thresholdDb + kneeDb);
+  const kneeCurve = (x, k) => x < linT ? x : linT + (1 - Math.exp(-k * (x - linT))) / k;
+  const slopeAt = (x, k) => {
+    if (x < linT) return 1;
+    const x2 = x * 1.001;
+    return (linToDb(kneeCurve(x2, k)) - linToDb(kneeCurve(x, k))) / (linToDb(x2) - linToDb(x));
+  };
+  const desired = 1 / ratio;
+  let minK = 0.1,
+    maxK = 10000,
+    k = 5;
+  for (let i = 0; i < 15; i++) {
+    if (slopeAt(kneeT, k) < desired) maxK = k;else minK = k;
+    k = Math.sqrt(minK * maxK);
+  }
+  const yKneeDb = linToDb(kneeCurve(kneeT, k)),
+    kneeDbPos = thresholdDb + kneeDb;
+  const full = kneeT > 1 ? kneeCurve(1, k) : dbToLin(yKneeDb + desired * (0 - kneeDbPos));
+  return 0.6 * -linToDb(full);
+}
 let livePlaybackActive = false;
 function startRenderingThrottled(offline) {
   if (!livePlaybackActive || typeof offline.suspend !== 'function') return offline.startRendering();
@@ -3492,8 +3663,7 @@ async function renderDeEsserOnly(buffer, humanizeValue, deEsserFix) {
   const offline = new OfflineCtx(2, buffer.length, buffer.sampleRate);
   const deEsser = buildDeEsser(offline);
   const fixD = (deEsserFix || 0) / 100;
-  deEsser.comp.threshold.value = -12 - humanizeValue / 100 * 28 - fixD * 10;
-  deEsser.comp.ratio.value = 2 + humanizeValue / 100 * 8 + fixD * 4;
+  deEsser.setParams(-12 - humanizeValue / 100 * 28 - fixD * 10, 2 + humanizeValue / 100 * 8 + fixD * 4);
   deEsser.output.connect(offline.destination);
   const src = offline.createBufferSource();
   src.buffer = buffer;
@@ -3533,7 +3703,10 @@ async function renderBusCompOnly(dryMixBuffer, compKnobValue) {
   comp.attack.value = 0.03;
   comp.release.value = 0.25;
   comp.knee.value = 15;
-  comp.connect(offline.destination);
+  const makeup = offline.createGain();
+  makeup.gain.value = Math.pow(10, -compressorMakeupDb(comp.threshold.value, comp.ratio.value, 15) / 20);
+  comp.connect(makeup);
+  makeup.connect(offline.destination);
   const src = offline.createBufferSource();
   src.buffer = dryMixBuffer;
   src.connect(comp);
@@ -4224,7 +4397,9 @@ function MasteringReport({
     className: tpOk ? 'mreport-ok' : 'mreport-warn'
   }, f1(report.before.tp), " \u2192 ", f1(report.after.tp), " dBTP")), report.lraBefore != null && report.lraAfter != null && React.createElement("div", {
     className: "mreport-row"
-  }, React.createElement("span", null, "\uC74C\uB7C9 \uBCC0\uD654\uD3ED (LRA)"), React.createElement("b", null, f1(report.lraBefore), " \u2192 ", f1(report.lraAfter), " LU")), React.createElement("div", {
+  }, React.createElement("span", null, "\uC74C\uB7C9 \uBCC0\uD654\uD3ED (LRA)"), React.createElement("b", null, f1(report.lraBefore), " \u2192 ", f1(report.lraAfter), " LU")), report.hfSpreadBefore != null && report.hfSpreadAfter != null && report.deharshAmount > 0 && React.createElement("div", {
+    className: "mreport-row"
+  }, React.createElement("span", null, "\uACE0\uC74C(4.5k\u2191) \uD280\uB294 \uC815\uB3C4"), React.createElement("b", null, f1(report.hfSpreadBefore), " \u2192 ", f1(report.hfSpreadAfter), " dB")), React.createElement("div", {
     className: "mreport-row"
   }, React.createElement("span", null, "\uD1A4 \uBCF4\uC815"), React.createElement("b", null, eq.length ? eq.map(e => (e.freq >= 1000 ? e.freq / 1000 + 'k' : e.freq) + ' ' + (e.gain > 0 ? '+' : '') + e.gain.toFixed(1)).join(' · ') : '없음')), React.createElement(SpectrumCompare, {
     report: report
@@ -5124,6 +5299,13 @@ function App() {
   const [masterReport, setMasterReport] = useState(null);
   const [diffResult, setDiffResult] = useState(null);
   const [dynRestore, setDynRestore] = useState(60);
+  const [satAmount, setSatAmount] = useState(20);
+  const [deharshAmount, setDeharshAmount] = useState(40);
+  const effectiveAuto = useMemo(() => ({
+    ...masterAuto,
+    sat: satAmount,
+    deharsh: deharshAmount
+  }), [masterAuto, satAmount, deharshAmount]);
   const [isDiffing, setIsDiffing] = useState(false);
   const [masteringStep, setMasteringStep] = useState('');
   const [masteringProgress, setMasteringProgress] = useState(0);
@@ -5152,8 +5334,8 @@ function App() {
     syncTrackParams(audioRef.current, tracksState);
   }, [tracksState]);
   useEffect(() => {
-    syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, masterAuto);
-  }, [masterKnobs, masterVolume, masterBypass, masterAuto]);
+    syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, effectiveAuto);
+  }, [masterKnobs, masterVolume, masterBypass, effectiveAuto]);
   useEffect(() => {
     const g = audioRef.current;
     if (!g || !isPlaying) return;
@@ -5264,7 +5446,7 @@ function App() {
         } catch (e) {}
       }
       syncTrackParams(audioRef.current, tracksState);
-      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, masterAuto);
+      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, effectiveAuto);
       syncGroupParams(audioRef.current, groupState);
       window.__mixdeckAudio = audioRef.current;
       audioUnlockedRef.current = true;
@@ -5423,7 +5605,7 @@ function App() {
       audioRef.current = initAudioGraph();
       window.__mixdeckAudio = audioRef.current;
       syncTrackParams(audioRef.current, tracksState);
-      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, masterAuto);
+      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, effectiveAuto);
     }
     const g = audioRef.current;
     try {
@@ -5474,7 +5656,7 @@ function App() {
     if (!audioRef.current) {
       audioRef.current = initAudioGraph();
       syncTrackParams(audioRef.current, tracksState);
-      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, masterAuto);
+      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, effectiveAuto);
     }
     const g = audioRef.current;
     try {
@@ -5556,7 +5738,7 @@ function App() {
         masterVolume: volOverride != null ? volOverride : masterVolume,
         duration,
         groupState,
-        masterAuto: autoOverride || masterAuto
+        masterAuto: autoOverride || effectiveAuto
       });
       if (rendered) {
         setMasteredPeaks(computePeaks(rendered, 100));
@@ -5643,7 +5825,7 @@ function App() {
         masterVolume,
         duration,
         groupState,
-        masterAuto
+        masterAuto: effectiveAuto
       });
       if (!rendered) return;
       const stamp = new Date().toISOString().slice(0, 10);
@@ -6035,6 +6217,8 @@ function App() {
       };
       setMasterKnobs(knobs);
       const macro = buildMacroCurve(preContour && preContour.timeline, pre.length / fsr, dynRestore);
+      const hfBefore = measureHighBandStats(preCh, fsr, 4500);
+      const deharshThr = hfBefore ? Math.max(-60, Math.min(-12, hfBefore.p90 + 3)) : null;
       const spec = measureThirdOctaveSpectrum(preCh, fsr);
       let refSpec = null,
         refLufs = null;
@@ -6061,7 +6245,10 @@ function App() {
         rendered = await renderMasterOnly(pre, knobs, AUTO_MASTER_VOLUME, {
           eq: eqRes.eq,
           makeupDb,
-          macro
+          macro,
+          sat: satAmount,
+          deharsh: deharshAmount,
+          deharshThr
         });
         const ch = bufferChannels(rendered);
         const lim = applyTruePeakLimiter(ch, fsr, TRUE_PEAK_CEILING_DB);
@@ -6081,10 +6268,12 @@ function App() {
       await step('결과 검증 중...', 95);
       const specAfter = measureThirdOctaveSpectrum(bufferChannels(rendered), fsr);
       const afterContour = measureLoudnessContour(bufferChannels(rendered), fsr);
+      const hfAfter = measureHighBandStats(bufferChannels(rendered), fsr, 4500);
       const auto = {
         eq: eqRes.eq,
         makeupDb,
-        macro
+        macro,
+        deharshThr
       };
       setMasterAuto(auto);
       setMasteredPeaks(computePeaks(rendered, 100));
@@ -6096,6 +6285,10 @@ function App() {
         reached,
         iterations,
         makeupDb,
+        hfSpreadBefore: hfBefore ? hfBefore.spread : null,
+        hfSpreadAfter: hfAfter ? hfAfter.spread : null,
+        satAmount,
+        deharshAmount,
         lraBefore,
         lraAfter: afterContour ? afterContour.lra : null,
         dynRestore,
@@ -6539,7 +6732,27 @@ function App() {
     size: "sm"
   }), React.createElement("span", {
     className: "mreport-note"
-  }, "\uACE1\uC774 \uC6D0\uB798 \uAC00\uC9C4 \uC74C\uB7C9 \uD750\uB984\uC744 \uBD80\uB4DC\uB7FD\uAC8C \uC99D\uD3ED\uD574\uC694(\uCD5C\uB300 \xB13dB). \uC774\uBBF8 \uD3C9\uD3C9\uD55C \uACE1\uC740 \uD6A8\uACFC\uAC00 \uC791\uC744 \uC218 \uC788\uC5B4\uC694. \uB2E4\uC74C \uB9C8\uC2A4\uD130\uB9C1\uBD80\uD130 \uC801\uC6A9\uB3FC\uC694.")), React.createElement("button", {
+  }, "\uACE1\uC774 \uC6D0\uB798 \uAC00\uC9C4 \uC74C\uB7C9 \uD750\uB984\uC744 \uBD80\uB4DC\uB7FD\uAC8C \uC99D\uD3ED\uD574\uC694(\uCD5C\uB300 \xB13dB). \uC774\uBBF8 \uD3C9\uD3C9\uD55C \uACE1\uC740 \uD6A8\uACFC\uAC00 \uC791\uC744 \uC218 \uC788\uC5B4\uC694. \uB2E4\uC74C \uB9C8\uC2A4\uD130\uB9C1\uBD80\uD130 \uC801\uC6A9\uB3FC\uC694.")), React.createElement("div", {
+    className: "dyn-row"
+  }, React.createElement("span", {
+    className: "gr-label"
+  }, "\uBCD1\uB82C \uD3EC\uD654 \xB7 \uC800\uC74C/\uC911\uC74C \uD558\uBAA8\uB2C9(\uD48D\uBD80\uD568) ", satAmount, "%"), React.createElement(IntensitySlider, {
+    value: satAmount,
+    onChange: setSatAmount,
+    size: "sm"
+  }), React.createElement("span", {
+    className: "mreport-note"
+  }, "\uC6D0\uC74C\uC5D0 \uBC30\uC74C\uC744 \uC11E\uC5B4\uC11C \uB178\uD2B8\uBD81\xB7\uC774\uC5B4\uD3F0\uC5D0\uC11C\uB3C4 \uC800\uC74C\uACFC \uBCF4\uCEEC \uBAB8\uD1B5\uC774 \uB4E4\uB9AC\uAC8C \uD574\uC694. 8kHz \uC704\uB294 \uAC74\uB4DC\uB9AC\uC9C0 \uC54A\uC544\uC694. \uBC14\uB85C \uC18C\uB9AC\uC5D0 \uBC18\uC601\uB3FC\uC694.")), React.createElement("div", {
+    className: "dyn-row"
+  }, React.createElement("span", {
+    className: "gr-label"
+  }, "\uB3D9\uC801 \uACE0\uC74C \uC81C\uC5B4 \xB7 \uB0A0\uCE74\uB85C\uC6B4 \uC21C\uAC04\uB9CC \uC904\uC774\uAE30 ", deharshAmount, "%"), React.createElement(IntensitySlider, {
+    value: deharshAmount,
+    onChange: setDeharshAmount,
+    size: "sm"
+  }), React.createElement("span", {
+    className: "mreport-note"
+  }, "4.5kHz \uC704\uAC00 \uACE1 \uD3C9\uADE0\uBCF4\uB2E4 \uD280\uB294 \uC21C\uAC04\uC5D0\uB9CC \uB20C\uB7EC\uC694. \uB9C8\uC2A4\uD130\uB9C1\uC744 \uD55C \uBC88 \uC2E4\uD589\uD558\uBA74 \uACE1\uC5D0 \uB9DE\uB294 \uAE30\uC900\uC810\uC744 \uC790\uB3D9\uC73C\uB85C \uCE21\uC815\uD574\uC11C \uC7A1\uC544\uC694.")), React.createElement("button", {
     type: "button",
     className: "gr-btn",
     onClick: refreshMasterGr,
