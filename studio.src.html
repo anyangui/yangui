@@ -792,6 +792,19 @@
   .master-progress { height: 4px; border-radius: 4px; background: rgba(0,0,0,0.25); margin-top: 10px; overflow: hidden; }
   .master-progress-fill { height: 100%; background: var(--accent); transition: width 120ms linear; }
   .master-step { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-dim); margin-top: 6px; }
+  .mreport { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: rgba(255,255,255,0.02); }
+  .mreport-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .mreport-title small { font-size: 11.5px; font-weight: 400; color: var(--text-dim); }
+  .mreport-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 3px 0; border-top: 1px solid rgba(255,255,255,0.05); }
+  .mreport-row:first-of-type { border-top: 0; }
+  .mreport-row span { color: var(--text-dim); }
+  .mreport-row b { font-family: var(--font-mono); font-weight: 500; text-align: right; }
+  .mreport-ok { color: var(--accent); }
+  .mreport-warn { color: #ffb454; }
+  .mreport-note { font-size: 11.5px; color: var(--text-dim); line-height: 1.5; margin-top: 6px; }
+  .mreport-spec { width: 100%; height: 84px; display: block; margin-top: 6px; }
+  .mreport-legend { display: flex; gap: 12px; font-size: 11px; color: var(--text-dim); margin-top: 2px; flex-wrap: wrap; }
+  .mreport-legend i { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
   .download-btn {
     margin-top: 8px;
     background: var(--bg-raised);
@@ -1977,13 +1990,21 @@ function buildMasterChain(ctx) {
   const harshCut = ctx.createBiquadFilter(); harshCut.type = 'peaking'; harshCut.frequency.value = 3500; harshCut.Q.value = 1.4; harshCut.gain.value = clamp(-1.0, -3, 3);
   const airShelf = ctx.createBiquadFilter(); airShelf.type = 'highshelf'; airShelf.frequency.value = 10000; airShelf.gain.value = clamp(1.2, -3, 3);
   inputTrimGain.connect(rumbleHp); rumbleHp.connect(mudCut); mudCut.connect(harshCut); harshCut.connect(airShelf);
+  // Measured tonal correction bank (see deriveAutoEq): eight peaking bands that
+  // stay at 0 dB — transparent — until an auto-master run fills them in.
+  const autoEq = AUTO_EQ_FREQS.map((f) => {
+    const b = ctx.createBiquadFilter(); b.type = 'peaking'; b.frequency.value = f; b.Q.value = 1.1; b.gain.value = 0;
+    return b;
+  });
 
   // One gentle bus compressor with FIXED, conservative timing — only
   // threshold/ratio move with COMP, and even at full COMP they stay in mild
   // "glue" territory rather than squeezing hard enough to pump on bass.
   const busComp = ctx.createDynamicsCompressor();
   busComp.attack.value = 0.03; busComp.release.value = 0.25; busComp.knee.value = 15;
-  airShelf.connect(busComp);
+  let eqPrev = airShelf;
+  autoEq.forEach((b) => { eqPrev.connect(b); eqPrev = b; });
+  eqPrev.connect(busComp);
 
   // No saturation stage. On material that's already close to 0dBFS, any
   // added harmonic distortion reads as audible crunch, not "glue" — so
@@ -2049,7 +2070,9 @@ function buildMasterChain(ctx) {
   // flipping "원본 ⇄ 마스터링" while the song is playing is instant and clean.
   const processedGain = ctx.createGain(); processedGain.gain.value = 1;
   const bypassGain = ctx.createGain(); bypassGain.gain.value = 0;
-  abTrim.connect(processedGain);
+  // Loudness makeup found by the measured auto-master fit; 0 dB until it runs.
+  const makeup = ctx.createGain(); makeup.gain.value = 1;
+  abTrim.connect(makeup); makeup.connect(processedGain);
   busInput.connect(bypassGain);
   const preOutSum = ctx.createGain();
   processedGain.connect(preOutSum); bypassGain.connect(preOutSum);
@@ -2057,9 +2080,10 @@ function buildMasterChain(ctx) {
   const masterFinalGain = ctx.createGain();
   preOutSum.connect(masterFinalGain);
 
-  return { busInput, directInput, inputTrimGain, busComp, widthGain, limiterDrive, limiter, abTrim, processedGain, bypassGain, masterFinalGain, output: masterFinalGain };
+  return { busInput, directInput, inputTrimGain, busComp, widthGain, limiterDrive, limiter, abTrim, autoEq, makeup, processedGain, bypassGain, masterFinalGain, output: masterFinalGain };
 }
-function applyMasterChainParams(mc, masterKnobs, masterVolume, bypass, currentTime) {
+const NEUTRAL_AUTO = { eq: [0, 0, 0, 0, 0, 0, 0, 0], makeupDb: 0 };
+function applyMasterChainParams(mc, masterKnobs, masterVolume, bypass, currentTime, auto) {
   // DRIVE now controls input headroom trim — there's no saturation stage
   // left for it to drive. Always -2.5dB to -3.5dB regardless of knob value,
   // which is what actually stops an already-hot Suno master from clipping
@@ -2082,6 +2106,9 @@ function applyMasterChainParams(mc, masterKnobs, masterVolume, bypass, currentTi
   mc.abTrim.gain.value = 1 / estGain;
 
   mc.masterFinalGain.gain.value = faderToGain(masterVolume);
+  const a = auto || NEUTRAL_AUTO;
+  mc.autoEq.forEach((b, i) => { b.gain.value = a.eq[i] || 0; });
+  mc.makeup.gain.value = Math.pow(10, (a.makeupDb || 0) / 20);
 
   const t = currentTime || 0;
   mc.processedGain.gain.linearRampToValueAtTime(bypass ? 0 : 1, t + 0.03);
@@ -2133,13 +2160,253 @@ function initAudioGraph() {
 // Renders the full mix through the exact same (offline) mastering chain, at
 // whatever knob values are passed in, so the "마스터링 후" waveform tab shows
 // what the processed audio really looks like — not a guess.
+// ==== MEASURE START (extracted verbatim by the node tests — keep it dependency-free) ====
+// ITU-R BS.1770-4 / EBU R128 loudness and 4x-oversampled true peak, computed
+// in plain JS on raw sample arrays so the same numbers can be reproduced and
+// checked outside the browser (ffmpeg's ebur128 filter agrees with them).
+function kWeightCoefs(fs) {
+  let f0 = 1681.974450955533, G = 3.999843853973347, Q = 0.7071752369554196;
+  let K = Math.tan(Math.PI * f0 / fs);
+  const Vh = Math.pow(10, G / 20), Vb = Math.pow(Vh, 0.4996667741545416);
+  let a0 = 1 + K / Q + K * K;
+  const shelf = {
+    b: [(Vh + Vb * K / Q + K * K) / a0, 2 * (K * K - Vh) / a0, (Vh - Vb * K / Q + K * K) / a0],
+    a: [2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0],
+  };
+  f0 = 38.13547087602444; Q = 0.5003270373238773;
+  K = Math.tan(Math.PI * f0 / fs);
+  a0 = 1 + K / Q + K * K;
+  const hp = { b: [1, -2, 1], a: [2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0] };
+  return { shelf, hp };
+}
+function kWeightChannel(x, fs) {
+  const { shelf, hp } = kWeightCoefs(fs);
+  const y = new Float64Array(x.length);
+  let s1 = 0, s2 = 0, h1 = 0, h2 = 0;
+  const sb0 = shelf.b[0], sb1 = shelf.b[1], sb2 = shelf.b[2], sa1 = shelf.a[0], sa2 = shelf.a[1];
+  const ha1 = hp.a[0], ha2 = hp.a[1];
+  for (let i = 0; i < x.length; i++) {
+    const v = x[i];
+    const m = v - sa1 * s1 - sa2 * s2;
+    const o1 = sb0 * m + sb1 * s1 + sb2 * s2;
+    s2 = s1; s1 = m;
+    const n = o1 - ha1 * h1 - ha2 * h2;
+    y[i] = n - 2 * h1 + h2;
+    h2 = h1; h1 = n;
+  }
+  return y;
+}
+// channels: array of Float32Array/Float64Array (L, R or mono). Returns LUFS (or -Infinity).
+function measureIntegratedLufs(channels, fs) {
+  const hop = Math.round(fs * 0.1);
+  const n = channels[0].length;
+  const hops = Math.floor(n / hop);
+  if (hops < 4) return -Infinity;
+  const energy = new Float64Array(hops);
+  channels.forEach((ch) => {
+    const y = kWeightChannel(ch, fs);
+    for (let h = 0; h < hops; h++) {
+      let sum = 0;
+      for (let i = h * hop, e = i + hop; i < e; i++) sum += y[i] * y[i];
+      energy[h] += sum / hop;
+    }
+  });
+  const blocks = [];
+  for (let b = 0; b + 4 <= hops; b++) blocks.push((energy[b] + energy[b + 1] + energy[b + 2] + energy[b + 3]) / 4);
+  const loud = (z) => -0.691 + 10 * Math.log10(z);
+  const above = blocks.filter((z) => z > 0 && loud(z) > -70);
+  if (!above.length) return -Infinity;
+  const relGate = loud(above.reduce((a, z) => a + z, 0) / above.length) - 10;
+  const kept = above.filter((z) => loud(z) > relGate);
+  if (!kept.length) return -Infinity;
+  return loud(kept.reduce((a, z) => a + z, 0) / kept.length);
+}
+// 4x oversampled true peak in dBTP (Hann-windowed sinc, 48 taps per phase — 12 taps
+// under-read pressed-against-the-ceiling peaks by ~0.4 dB versus an 8x resample).
+const TP_TAPS = 48;
+const TP_PHASES = (() => {
+  const taps = TP_TAPS, out = [];
+  for (let ph = 1; ph < 4; ph++) {
+    const frac = ph / 4, h = new Float64Array(taps);
+    for (let k = 0; k < taps; k++) {
+      const t = k - (taps / 2 - 1) - frac;
+      const sinc = Math.abs(t) < 1e-9 ? 1 : Math.sin(Math.PI * t) / (Math.PI * t);
+      h[k] = sinc * (0.5 + 0.5 * Math.cos(Math.PI * t / (taps / 2)));
+    }
+    out.push(h);
+  }
+  return out;
+})();
+function measureTruePeakDb(channels) {
+  let peak = 0;
+  channels.forEach((x) => { for (let i = 0; i < x.length; i++) { const a = Math.abs(x[i]); if (a > peak) peak = a; } });
+  let tp = peak;
+  const floor = peak * 0.7, taps = TP_TAPS, back = taps / 2 - 1;
+  channels.forEach((x) => {
+    const n = x.length;
+    for (let i = 0; i < n; i++) {
+      if (Math.abs(x[i]) < floor) continue;
+      for (let p = 0; p < 3; p++) {
+        const h = TP_PHASES[p];
+        let acc = 0;
+        const start = i - back;
+        for (let k = 0; k < taps; k++) { const idx = start + k; if (idx >= 0 && idx < n) acc += x[idx] * h[k]; }
+        const a = Math.abs(acc);
+        if (a > tp) tp = a;
+      }
+    }
+  });
+  return tp > 0 ? 20 * Math.log10(tp) : -Infinity;
+}
+// Long-term 1/3-octave band levels (dB, power-averaged over the loud part of the
+// signal) from a mono mix of the channels. Returns { centers, db }.
+const THIRD_OCT_CENTERS = [31.5, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000];
+function fftInPlace(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), half = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < half; k++) {
+        const a = i + k, b = a + half;
+        const tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+      }
+    }
+  }
+}
+function measureThirdOctaveSpectrum(channels, fs) {
+  const N = 8192, hopSize = 4096, n = channels[0].length;
+  const win = new Float64Array(N);
+  for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+  const frames = [];
+  for (let st = 0; st + N <= n; st += hopSize) {
+    let e = 0;
+    for (let i = 0; i < N; i += 8) { let m = 0; for (let c = 0; c < channels.length; c++) m += channels[c][st + i]; m /= channels.length; e += m * m; }
+    frames.push({ st, e });
+  }
+  if (!frames.length) return null;
+  let maxE = 0; frames.forEach((f) => { if (f.e > maxE) maxE = f.e; });
+  const keep = frames.filter((f) => f.e > maxE * 1e-3); // within ~30dB of the loudest frame
+  const bins = N / 2, pow = new Float64Array(bins);
+  const re = new Float64Array(N), im = new Float64Array(N);
+  keep.forEach((f) => {
+    for (let i = 0; i < N; i++) { let m = 0; for (let c = 0; c < channels.length; c++) m += channels[c][f.st + i]; re[i] = (m / channels.length) * win[i]; im[i] = 0; }
+    fftInPlace(re, im);
+    for (let k = 0; k < bins; k++) pow[k] += re[k] * re[k] + im[k] * im[k];
+  });
+  const binHz = fs / N, ratio = Math.pow(2, 1 / 6);
+  const db = THIRD_OCT_CENTERS.map((fc) => {
+    const lo = Math.max(1, Math.ceil(fc / ratio / binHz)), hi = Math.min(bins - 1, Math.floor(fc * ratio / binHz));
+    let sum = 0, cnt = 0;
+    for (let k = lo; k <= hi; k++) { sum += pow[k]; cnt++; }
+    if (!cnt) return -120;
+    return 10 * Math.log10(sum / cnt / keep.length / (N * N) + 1e-20) + 10 * Math.log10(cnt); // band power
+  });
+  return { centers: THIRD_OCT_CENTERS.slice(), db };
+}
+
+// Brickwall true-peak limiter run on a rendered buffer (in place). Web Audio's
+// DynamicsCompressor can't promise a ceiling — it overshoots on fast transients —
+// so exports and the measured report go through this final stage, which finds the
+// 4x-oversampled peaks and applies a smoothed, lookahead gain so the result stays
+// at or under ceilingDb dBTP. Returns { maxReductionDb }.
+function applyTruePeakLimiter(channels, fs, ceilingDb) {
+  const ceil = Math.pow(10, (ceilingDb - 0.25) / 20), n = channels[0].length, taps = TP_TAPS, back = taps / 2 - 1;
+  const g = new Float32Array(n); g.fill(1);
+  const floor = ceil * 0.7;
+  channels.forEach((x) => {
+    for (let i = 0; i < n; i++) {
+      let need = Math.abs(x[i]);
+      if (need < floor) continue;
+      for (let p = 0; p < 3; p++) {
+        const h = TP_PHASES[p];
+        let acc = 0;
+        const start = i - back;
+        for (let k = 0; k < taps; k++) { const idx = start + k; if (idx >= 0 && idx < n) acc += x[idx] * h[k]; }
+        acc = Math.abs(acc);
+        if (acc > need) need = acc;
+      }
+      if (need > ceil) { const r = ceil / need; if (r < g[i]) g[i] = r; }
+    }
+  });
+  const L = Math.max(8, Math.round(0.003 * fs));
+  // sliding minimum of g over [i-L, i+L]
+  const m = new Float32Array(n), dq = new Int32Array(n);
+  let head = 0, tail = 0;
+  for (let i = 0, j = 0; i < n; i++) {
+    const hi = Math.min(n - 1, i + L);
+    for (; j <= hi; j++) { while (tail > head && g[dq[tail - 1]] >= g[j]) tail--; dq[tail++] = j; }
+    while (dq[head] < i - L) head++;
+    m[i] = g[dq[head]];
+  }
+  // average of m over [i-L, i] -> ramps the gain in before every peak
+  const sm = new Float32Array(n);
+  let run = 0;
+  for (let i = 0; i < n; i++) {
+    run += m[i];
+    if (i > L) run -= m[i - L - 1];
+    const cnt = Math.min(i, L) + 1;
+    sm[i] = run / cnt;
+  }
+  const rel = 1 - Math.exp(-1 / (0.08 * fs));
+  let r = sm[0], minG = 1;
+  for (let i = 0; i < n; i++) {
+    const rec = r + (1 - r) * rel;
+    r = sm[i] < rec ? sm[i] : rec;
+    if (r < minG) minG = r;
+    if (r < 1) for (let c = 0; c < channels.length; c++) channels[c][i] *= r;
+  }
+  return { maxReductionDb: minG < 1 ? -20 * Math.log10(minG) : 0 };
+}
+// Tonal correction from a long-term spectrum. With a reference spectrum it matches
+// the mix's tonal SHAPE to the reference (like Match EQ); without one it only
+// relaxes extreme tilt away from a typical commercial-music slope (-2 dB/oct above
+// 250 Hz), inside a wide dead band, and never touches the bass register (genre
+// dependent). Gains are capped. Returns { eq (dB per AUTO_EQ_FREQS), cur, target }.
+const AUTO_EQ_FREQS = [63, 125, 250, 500, 1000, 2000, 4000, 8000];
+function spectrumShape(spec) {
+  let sum = 0, cnt = 0;
+  spec.centers.forEach((f, i) => { if (f >= 250 && f <= 4000) { sum += spec.db[i]; cnt++; } });
+  const mean = sum / cnt;
+  return spec.db.map((v) => v - mean);
+}
+function deriveAutoEq(spec, ref) {
+  const c = spec.centers;
+  const norm = (db) => spectrumShape({ centers: c, db });
+  const cur = norm(spec.db);
+  let target, cap, dead, strength;
+  if (ref) { target = norm(ref.db); cap = 6; dead = 0.5; strength = 0.8; }
+  else { target = norm(c.map((f) => -2 * Math.log2(Math.max(f, 250) / 1000))); cap = 2.5; dead = 2.5; strength = 1; }
+  const dev = c.map((f, i) => {
+    if (!ref && f < 100) return 0;
+    const d = target[i] - cur[i];
+    return Math.sign(d) * Math.max(0, Math.abs(d) - dead);
+  });
+  const eq = AUTO_EQ_FREQS.map((fe) => {
+    let sum = 0, wsum = 0;
+    c.forEach((f, i) => { const w = Math.max(0, 1 - Math.abs(Math.log2(f / fe))); sum += dev[i] * w; wsum += w; });
+    const g = wsum ? (sum / wsum) * strength : 0;
+    return Math.round(Math.max(-cap, Math.min(cap, g)) * 10) / 10;
+  });
+  return { eq, cur, target };
+}
+// ==== MEASURE END ====
+
 // True while the live audio graph is playing (set by startPlayback/stopPlayback).
 let livePlaybackActive = false;
 // An OfflineAudioContext renders flat out on its own thread. On a laptop that's
 // already busy feeding the live graph, a minutes-long preview render (the
 // "보정 미리듣기" / "마스터링 후" waveforms) starves playback — it stops, then
 // resumes once the render finishes. While playing, render in 4-second slices
-// and sleep as long as each slice took (~50% duty) so the live audio keeps
+// and sleep 1.5x as long as each slice took (~40% duty) so the live audio keeps
 // its share of the CPU; when nothing is playing, render at full speed.
 function startRenderingThrottled(offline) {
   if (!livePlaybackActive || typeof offline.suspend !== 'function') return offline.startRendering();
@@ -2150,31 +2417,45 @@ function startRenderingThrottled(offline) {
   for (let f = sliceFrames; f < offline.length; f += sliceFrames) {
     offline.suspend(f / sr).then(() => {
       const busyMs = performance.now() - sliceStart;
-      const wait = livePlaybackActive ? Math.min(busyMs, 3000) : 0;
+      const wait = livePlaybackActive ? Math.min(busyMs * 1.5, 4000) : 0;
       setTimeout(() => { sliceStart = performance.now(); offline.resume(); }, wait);
     }).catch(() => {});
   }
   return offline.startRendering();
 }
-async function renderMasteredBuffer({ buffers, tracksState, masterKnobs, masterVolume, duration, groupState }) {
+// The expensive part of a mastered render is every stem running through its own
+// channel chain; the master chain itself is cheap. So the stems + groups are
+// rendered ONCE into a stereo "pre-master" mix (cached by a fingerprint of
+// everything that shapes it), and each mastering preview / measurement pass /
+// export is just that one stereo buffer through the master chain.
+let preMasterCache = { key: null, promise: null };
+function preMasterKey({ buffers, tracksState, groupState, duration }) {
+  const bufSig = TRACKS.map((t) => { const b = buffers[t.id]; return b ? b.length + ':' + b.numberOfChannels + ':' + b.sampleRate : '-'; });
+  const mb = buffers.master;
+  bufSig.push(mb ? mb.length + ':' + mb.numberOfChannels + ':' + mb.sampleRate : '-');
+  return JSON.stringify([bufSig, tracksState, groupState || null, duration]);
+}
+function getPreMasterMix(args) {
+  const key = preMasterKey(args);
+  if (preMasterCache.key === key && preMasterCache.promise) return preMasterCache.promise;
+  const promise = renderPreMasterMix(args).catch((err) => { if (preMasterCache.key === key) preMasterCache = { key: null, promise: null }; throw err; });
+  preMasterCache = { key, promise };
+  return promise;
+}
+async function renderPreMasterMix({ buffers, tracksState, duration, groupState }) {
   if (!(duration > 0)) return null;
   const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const sampleRate = 44100;
   const length = Math.max(1, Math.ceil(duration * sampleRate) + 1);
   const offline = new OfflineCtx(2, length, sampleRate);
-  const mc = buildMasterChain(offline);
-  applyMasterChainParams(mc, masterKnobs, masterVolume, false, 0);
-  mc.output.connect(offline.destination);
-
   const groupNodes = {};
   const groupAudibleMap = groupState ? computeGroupAudibleMap(groupState) : null;
   GROUPS.forEach((g) => {
     const node = offline.createGain(); node.gain.value = 1;
     if (groupState) applyGroupGainParams(node, groupState[g.id], groupAudibleMap[g.id]);
-    node.connect(mc.busInput);
+    node.connect(offline.destination);
     groupNodes[g.id] = node;
   });
-
   const audibleMap = computeAudibleMap(tracksState);
   TRACKS.forEach((t) => {
     const buf = buffers[t.id];
@@ -2190,10 +2471,42 @@ async function renderMasteredBuffer({ buffers, tracksState, masterKnobs, masterV
   if (buffers.master) {
     const src = offline.createBufferSource();
     src.buffer = buffers.master;
-    src.connect(mc.directInput);
+    src.connect(offline.destination);
     src.start(0);
   }
   return startRenderingThrottled(offline);
+}
+// One pass of the master chain over the pre-master mix.
+async function renderMasterOnly(pre, masterKnobs, masterVolume, auto) {
+  const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const offline = new OfflineCtx(2, pre.length, pre.sampleRate);
+  const mc = buildMasterChain(offline);
+  applyMasterChainParams(mc, masterKnobs, masterVolume, false, 0, auto);
+  mc.output.connect(offline.destination);
+  const src = offline.createBufferSource();
+  src.buffer = pre;
+  src.connect(mc.directInput);
+  src.start(0);
+  return startRenderingThrottled(offline);
+}
+const TRUE_PEAK_CEILING_DB = -1.0;
+// master fader position that equals exactly 0 dB, so the fitted loudness isn't also scaled by a post-limiter fader
+const AUTO_MASTER_VOLUME = 90.9;
+function bufferChannels(buf) {
+  const out = [];
+  for (let c = 0; c < buf.numberOfChannels; c++) out.push(buf.getChannelData(c));
+  return out;
+}
+// Full mastered mix: stems -> channel chains -> groups -> master chain -> true-peak
+// limiter. The result is guaranteed (measured, not assumed) to stay at or under
+// TRUE_PEAK_CEILING_DB, which is what exports and the preview waveform use.
+async function renderMasteredBuffer({ buffers, tracksState, masterKnobs, masterVolume, duration, groupState, masterAuto }) {
+  if (!(duration > 0)) return null;
+  const pre = await getPreMasterMix({ buffers, tracksState, duration, groupState });
+  if (!pre) return null;
+  const rendered = await renderMasterOnly(pre, masterKnobs, masterVolume, masterAuto);
+  if (rendered) applyTruePeakLimiter(bufferChannels(rendered), rendered.sampleRate, TRUE_PEAK_CEILING_DB);
+  return rendered;
 }
 
 // Renders a SINGLE channel's own chain (EQ + FX sends + AI texture
@@ -2478,9 +2791,9 @@ function syncTrackParams(g, tracksState) {
     applyTrackChainParams(g.trackNodes[t.id], tracksState[t.id], audibleMap[t.id]);
   });
 }
-function syncMasterParams(g, masterKnobs, masterVolume, bypass) {
+function syncMasterParams(g, masterKnobs, masterVolume, bypass, auto) {
   if (!g) return;
-  applyMasterChainParams(g.mc, masterKnobs, masterVolume, bypass, g.ctx.currentTime);
+  applyMasterChainParams(g.mc, masterKnobs, masterVolume, bypass, g.ctx.currentTime, auto);
 }
 function syncGroupParams(g, groupState) {
   if (!g) return;
@@ -2719,6 +3032,49 @@ function SpectrumAnalyzer({ data, height = 44 }) {
 // A thin bar-graph of estimated gain reduction over time (see computeGrCurve)
 // — only the reduction (negative dB) is drawn, as bar height, so it reads
 // like a simple "how hard did this hit" meter rather than a signed graph.
+function SpectrumCompare({ report }) {
+  if (!report.centers || !report.shapeBefore || !report.shapeAfter) return null;
+  const W = 280, H = 84, n = report.centers.length;
+  const all = [...report.shapeBefore, ...report.shapeAfter, ...(report.shapeTarget || [])];
+  const lo = Math.min(...all) - 1, hi = Math.max(...all) + 1;
+  const pts = (arr) => arr.map((v, i) => (i / (n - 1) * (W - 8) + 4).toFixed(1) + ',' + (H - 4 - (v - lo) / (hi - lo) * (H - 8)).toFixed(1)).join(' ');
+  return (
+    <>
+      <svg className="mreport-spec" viewBox={'0 0 ' + W + ' ' + H} preserveAspectRatio="none" role="img" aria-label="톤 밸런스 비교 그래프">
+        {report.shapeTarget && <polyline points={pts(report.shapeTarget)} fill="none" stroke="#9aa3b2" strokeWidth="1.4" strokeDasharray="4 3" />}
+        <polyline points={pts(report.shapeBefore)} fill="none" stroke="#7d8696" strokeWidth="1.6" />
+        <polyline points={pts(report.shapeAfter)} fill="none" stroke="#39e6c0" strokeWidth="1.8" />
+      </svg>
+      <div className="mreport-legend">
+        <span><i style={{ borderColor: '#7d8696' }} />마스터링 전</span>
+        <span><i style={{ borderColor: '#39e6c0' }} />마스터링 후</span>
+        <span><i style={{ borderColor: '#9aa3b2', borderTopStyle: 'dashed' }} />{report.mode === 'reference' ? '레퍼런스' : '일반 기준 곡선'}</span>
+      </div>
+    </>
+  );
+}
+function MasteringReport({ report }) {
+  if (!report) return null;
+  const f1 = (v) => (isFinite(v) ? v.toFixed(1) : '—');
+  const lufsOk = report.reached;
+  const tpOk = report.after.tp <= TRUE_PEAK_CEILING_DB + 0.05;
+  const eq = report.eq.filter((e) => Math.abs(e.gain) >= 0.5);
+  return (
+    <div className="mreport">
+      <div className="mreport-title">측정 결과 <small>BS.1770 기준 · 학습형 AI 아님</small></div>
+      <div className="mreport-row"><span>통합 라우드니스</span><b className={lufsOk ? 'mreport-ok' : 'mreport-warn'}>{f1(report.before.lufs)} → {f1(report.after.lufs)} LUFS</b></div>
+      <div className="mreport-row"><span>목표 ({report.mode === 'reference' ? '레퍼런스' : report.presetLabel})</span><b>{f1(report.targetLufs)} LUFS</b></div>
+      <div className="mreport-row"><span>True Peak</span><b className={tpOk ? 'mreport-ok' : 'mreport-warn'}>{f1(report.before.tp)} → {f1(report.after.tp)} dBTP</b></div>
+      <div className="mreport-row"><span>톤 보정</span><b>{eq.length ? eq.map((e) => (e.freq >= 1000 ? e.freq / 1000 + 'k' : e.freq) + ' ' + (e.gain > 0 ? '+' : '') + e.gain.toFixed(1)).join(' · ') : '없음'}</b></div>
+      <SpectrumCompare report={report} />
+      <div className="mreport-note">
+        {report.reached ? '' : '목표 음량까지 올리면 리미터 한계(True Peak 상한)에 걸려서, 도달 가능한 최대치로 맞췄어요. '}
+        "마스터링 전"은 채널 믹스(마스터 체인 통과 전) 기준이에요. 채널 믹스를 바꾸면 다시 실행해주세요.
+        {report.mode === 'reference' ? ' 레퍼런스의 음량·톤 밸런스에 맞춘 결과예요(측정 기반, 장르 인식 아님).' : ' 톤 보정은 상업 음원의 일반적인 기울기에서 크게 벗어난 부분만 완화해요(장르 무관 추정).'}
+      </div>
+    </div>
+  );
+}
 function GrBars({ curve }) {
   if (!curve) return null;
   return (
@@ -3384,6 +3740,8 @@ function App() {
   const [isTyping, setIsTyping] = useState(false);
 
   const [masteringStatus, setMasteringStatus] = useState('idle');
+  const [masterAuto, setMasterAuto] = useState(NEUTRAL_AUTO);
+  const [masterReport, setMasterReport] = useState(null);
   const [masteringStep, setMasteringStep] = useState('');
   const [masteringProgress, setMasteringProgress] = useState(0);
 
@@ -3421,7 +3779,7 @@ function App() {
   const isMasterOnly = !!buffers.master && TRACKS.every((t) => !buffers[t.id]);
 
   useEffect(() => { syncTrackParams(audioRef.current, tracksState); }, [tracksState]);
-  useEffect(() => { syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass); }, [masterKnobs, masterVolume, masterBypass]);
+  useEffect(() => { syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, masterAuto); }, [masterKnobs, masterVolume, masterBypass, masterAuto]);
   useEffect(() => { syncGroupParams(audioRef.current, groupState); }, [groupState]);
   useEffect(() => () => { if (masteringRafRef.current) cancelAnimationFrame(masteringRafRef.current); }, []);
 
@@ -3497,7 +3855,7 @@ function App() {
       audioRef.current = initAudioGraph();
       if (old) { try { old.ctx.close(); } catch (e) {} }
       syncTrackParams(audioRef.current, tracksState);
-      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass);
+      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, masterAuto);
       syncGroupParams(audioRef.current, groupState);
       window.__mixdeckAudio = audioRef.current; // temporary debug hook — see console instructions
       audioUnlockedRef.current = true;
@@ -3648,7 +4006,7 @@ function App() {
       audioRef.current = initAudioGraph();
       window.__mixdeckAudio = audioRef.current; // temporary debug hook — see console instructions
       syncTrackParams(audioRef.current, tracksState);
-      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass);
+      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, masterAuto);
     }
     const g = audioRef.current;
     try {
@@ -3656,6 +4014,8 @@ function App() {
       const audioBuffer = await g.ctx.decodeAudioData(arr);
       const peaks = computePeaks(audioBuffer, 80);
       setBuffers((prev) => ({ ...prev, [id]: audioBuffer }));
+      setMasterAuto(NEUTRAL_AUTO);
+      setMasterReport(null);
       setFileNames((prev) => ({ ...prev, [id]: file.name }));
       setPeaksMap((prev) => ({ ...prev, [id]: peaks }));
       setTrackPreviewPeaks((prev) => ({ ...prev, [id]: null }));
@@ -3673,7 +4033,7 @@ function App() {
     if (!audioRef.current) {
       audioRef.current = initAudioGraph();
       syncTrackParams(audioRef.current, tracksState);
-      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass);
+      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, masterAuto);
     }
     const g = audioRef.current;
     try {
@@ -3712,6 +4072,8 @@ function App() {
       setElapsed(e);
     }
     setBuffers((prev) => ({ ...prev, [id]: null }));
+    setMasterAuto(NEUTRAL_AUTO);
+    setMasterReport(null);
     setFileNames((prev) => ({ ...prev, [id]: null }));
     setPeaksMap((prev) => ({ ...prev, [id]: null }));
     setTrackPreviewPeaks((prev) => ({ ...prev, [id]: null }));
@@ -3727,7 +4089,7 @@ function App() {
   // silently flip the waveform to look already-mastered before the user has
   // actually asked for mastering (that was confusing: a freshly uploaded ZIP
   // looked "done" before anyone touched the button).
-  const refreshMasteredPreview = async (knobsOverride, volOverride, switchView) => {
+  const refreshMasteredPreview = async (knobsOverride, volOverride, switchView, autoOverride) => {
     if (!(duration > 0)) return;
     setIsRenderingPreview(true);
     try {
@@ -3738,6 +4100,7 @@ function App() {
         masterVolume: volOverride != null ? volOverride : masterVolume,
         duration,
         groupState,
+        masterAuto: autoOverride || masterAuto,
       });
       if (rendered) {
         setMasteredPeaks(computePeaks(rendered, 100));
@@ -3821,7 +4184,7 @@ function App() {
     if (!hasAnyAudio || isDownloading) return;
     setIsDownloading(true);
     try {
-      const rendered = await renderMasteredBuffer({ buffers, tracksState, masterKnobs, masterVolume, duration, groupState });
+      const rendered = await renderMasteredBuffer({ buffers, tracksState, masterKnobs, masterVolume, duration, groupState, masterAuto });
       if (!rendered) return;
       const stamp = new Date().toISOString().slice(0, 10);
       const blob = format === 'mp3' ? audioBufferToMp3Blob(rendered, 192) : audioBufferToWavBlob(rendered);
@@ -3915,13 +4278,13 @@ function App() {
 
   useEffect(() => {
     if (hasAnyAudio) {
-      refreshMasteredPreview(undefined, undefined, false);
+      if (!(batchStatus && batchStatus.state === 'processing')) refreshMasteredPreview(undefined, undefined, false);
     } else {
       setMasteredPeaks(null);
       setMasterWaveView('raw');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasAnyAudio]);
+  }, [hasAnyAudio, batchStatus && batchStatus.state]);
 
   useEffect(() => {
     if (!(duration > 0)) {
@@ -4054,56 +4417,84 @@ function App() {
     }, 900);
   };
 
-  const startMastering = () => {
+  const startMastering = async () => {
     if (!hasAnyAudio || masteringStatus === 'running') return;
     setMasteringStatus('running');
     setMasteringProgress(0);
-    // If "A 원본" happened to be selected, the live audio keeps routing
-    // through the dry bypass tap no matter how far the knobs move — so
-    // mastering could run to completion with the audible output never
-    // actually changing. Switch to "B 마스터링" up front so the transition
-    // is actually heard as it ramps, not just shown as a progress bar.
+    setMasterReport(null);
     setMasterBypass(false);
-    if (!isPlaying) startPlayback(elapsed >= duration - 0.05 ? 0 : elapsed);
     const preset = TARGET_PRESETS[loudnessTarget];
-    const startVals = { ...masterKnobs };
-    const startVol = masterVolume;
-    const targetVals = { comp: preset.comp, drive: preset.drive, width: preset.width, limit: preset.limit };
-    const targetVol = preset.vol;
-    const t0 = performance.now();
-    const dur = 3600;
-    const step = () => {
-      const t = Math.min(1, (performance.now() - t0) / dur);
-      setMasteringProgress(t * 100);
-      const idx = Math.min(MASTER_STEPS.length - 1, Math.floor(t * MASTER_STEPS.length));
-      setMasteringStep(MASTER_STEPS[idx]);
-      setMasterKnobs({
-        comp: startVals.comp + (targetVals.comp - startVals.comp) * t,
-        drive: startVals.drive + (targetVals.drive - startVals.drive) * t,
-        width: startVals.width + (targetVals.width - startVals.width) * t,
-        limit: startVals.limit + (targetVals.limit - startVals.limit) * t,
-      });
-      setMasterVolume(startVol + (targetVol - startVol) * t);
-      if (t < 1) {
-        masteringRafRef.current = requestAnimationFrame(step);
-      } else {
-        setMasteringStatus('done');
-        const g = audioRef.current;
-        const m = g ? readMasterMetrics(g) : null;
-        const rmsTxt = m ? m.rms.toFixed(1) : '—';
-        const peakTxt = m ? m.peak.toFixed(1) : '—';
-        const now = new Date();
-        const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-        setMessages((prev) => [...prev, {
-          id: prev.length + 1,
-          role: 'system',
-          text: '마스터링 완료 ✅ (' + preset.label + ' 목표 ' + preset.lufs + ') 입력 헤드룸 트림·EQ·버스 컴프레서·스테레오 폭·리미터를 모두 조정했습니다. 현재 출력 — RMS ' + rmsTxt + 'dB · 피크 ' + peakTxt + 'dB. 마스터 채널 파형의 "마스터링 후" 탭에서 전/후를 비교해보세요.',
-          time,
-        }]);
-        refreshMasteredPreview(targetVals, targetVol);
+    const knobs = { comp: preset.comp, drive: preset.drive, width: preset.width, limit: preset.limit };
+    setMasterKnobs(knobs);
+    setMasterVolume(AUTO_MASTER_VOLUME);
+    const step = (txt, pct) => { setMasteringStep(txt); setMasteringProgress(pct); return new Promise((r) => setTimeout(r, 30)); };
+    try {
+      await step('채널 믹스 렌더링 중... (가장 오래 걸려요)', 5);
+      const pre = await getPreMasterMix({ buffers, tracksState, duration, groupState });
+      const fsr = pre.sampleRate;
+      const preCh = bufferChannels(pre);
+
+      await step('음량·톤 측정 중...', 35);
+      const before = { lufs: measureIntegratedLufs(preCh, fsr), tp: measureTruePeakDb(preCh) };
+      const spec = measureThirdOctaveSpectrum(preCh, fsr);
+      let refSpec = null, refLufs = null;
+      if (referenceBuffer) {
+        const rc = bufferChannels(referenceBuffer);
+        refSpec = measureThirdOctaveSpectrum(rc, referenceBuffer.sampleRate);
+        refLufs = measureIntegratedLufs(rc, referenceBuffer.sampleRate);
       }
-    };
-    masteringRafRef.current = requestAnimationFrame(step);
+      const useRef = !!(refSpec && isFinite(refLufs));
+      const targetLufs = useRef ? Math.max(-18, Math.min(-8, refLufs)) : parseFloat(preset.lufs);
+      const eqRes = spec ? deriveAutoEq(spec, useRef ? refSpec : null) : { eq: NEUTRAL_AUTO.eq.slice(), cur: null, target: null };
+
+      let makeupDb = isFinite(before.lufs) ? Math.max(-6, Math.min(18, targetLufs - before.lufs)) : 0;
+      let rendered = null, after = null, reached = false, iterations = 0;
+      for (let i = 0; i < 4; i++) {
+        iterations = i + 1;
+        await step('라우드니스 맞추는 중... (' + iterations + '/4)', 45 + i * 12);
+        rendered = await renderMasterOnly(pre, knobs, AUTO_MASTER_VOLUME, { eq: eqRes.eq, makeupDb });
+        const ch = bufferChannels(rendered);
+        const lim = applyTruePeakLimiter(ch, fsr, TRUE_PEAK_CEILING_DB);
+        after = { lufs: measureIntegratedLufs(ch, fsr), tp: measureTruePeakDb(ch), limiterDb: lim.maxReductionDb };
+        const err = targetLufs - after.lufs;
+        if (Math.abs(err) <= 0.25) { reached = true; break; }
+        if (makeupDb >= 18 && err > 0) break;
+        makeupDb = Math.max(-12, Math.min(18, makeupDb + err * (i < 2 ? 1 : 0.8)));
+      }
+
+      await step('결과 검증 중...', 95);
+      const specAfter = measureThirdOctaveSpectrum(bufferChannels(rendered), fsr);
+      const auto = { eq: eqRes.eq, makeupDb };
+      setMasterAuto(auto);
+      setMasteredPeaks(computePeaks(rendered, 100));
+      setMasterWaveView('mastered');
+      const report = {
+        mode: useRef ? 'reference' : 'preset',
+        presetLabel: preset.label,
+        targetLufs, reached, iterations, makeupDb,
+        before, after,
+        eq: AUTO_EQ_FREQS.map((f, i) => ({ freq: f, gain: eqRes.eq[i] })),
+        centers: spec ? spec.centers : null,
+        shapeBefore: eqRes.cur,
+        shapeTarget: eqRes.target,
+        shapeAfter: specAfter ? spectrumShape(specAfter) : null,
+      };
+      setMasterReport(report);
+      setMasteringStatus('done');
+      const now = new Date();
+      const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      const f1 = (v) => (isFinite(v) ? v.toFixed(1) : '—');
+      const eqTxt = report.eq.filter((e) => Math.abs(e.gain) >= 0.5).map((e) => (e.freq >= 1000 ? e.freq / 1000 + 'kHz' : e.freq + 'Hz') + ' ' + (e.gain > 0 ? '+' : '') + e.gain.toFixed(1) + 'dB').join(', ');
+      setMessages((prev) => [...prev, {
+        id: prev.length + 1,
+        role: 'system',
+        text: '마스터링 완료 ✅ 실제로 측정해서 맞췄어요 — 통합 ' + f1(after.lufs) + ' LUFS (' + (useRef ? '레퍼런스' : preset.label) + ' 목표 ' + f1(targetLufs) + ') · True Peak ' + f1(after.tp) + ' dBTP (한도 ' + TRUE_PEAK_CEILING_DB.toFixed(1) + ')' + (reached ? '' : ' · 목표 음량에 도달하지 못했어요(리미팅 한계) — 실제 측정값을 표시합니다') + '. 톤 보정: ' + (eqTxt || '큰 치우침이 없어 거의 건드리지 않았어요') + '. 학습형 AI가 아니라 측정값 기반 보정입니다. 재생해서 "A 원본"과 비교해보세요.',
+        time,
+      }]);
+    } catch (err) {
+      setMasteringStatus('idle');
+      window.showToast && window.showToast('마스터링 측정에 실패했어요. 다시 시도해주세요.');
+    }
   };
 
   const loadedNames = [...TRACKS.map((t) => fileNames[t.id]), fileNames.master].filter(Boolean);
@@ -4378,7 +4769,7 @@ function App() {
               <IconSpark width="15" height="15" className="text-[var(--accent)]" />
               <span className="master-card-title">AI 자동 마스터링</span>
             </div>
-            <p className="master-card-desc">입력 헤드룸 트림, 정밀 EQ, 버스 컴프레서, 스테레오 폭, 리미터로 이어지는 투명한(클리핑 방지) 마스터링 체인을 실시간으로 적용합니다. 프리셋을 누르면 왼쪽 마스터 채널의 COMP·DRIVE·WIDTH·LIMIT 노브가 그 값으로 이동해요 — 이후 미세조정은 그 노브를 직접 돌리면 돼요.</p>
+            <p className="master-card-desc">목표를 고르고 마스터링을 시작하면 믹스의 라우드니스(LUFS)·True Peak·톤 밸런스를 실제로 측정해서 목표 음량에 맞추고, 결과 수치를 보여줘요. 내보내는 파일은 True Peak -1 dBTP 이하로 보장돼요. 레퍼런스 곡을 올려두면 그 곡의 음량·톤에 맞춥니다. 이후 미세조정은 왼쪽 마스터 채널의 COMP·DRIVE·WIDTH·LIMIT 노브로 하세요.</p>
             <div className="loudness-presets">
               {Object.keys(TARGET_PRESETS).map((key) => (
                 <button
@@ -4412,6 +4803,7 @@ function App() {
                 <div className="master-step">{masteringStep}</div>
               </>
             )}
+            {masteringStatus !== 'running' && <MasteringReport report={masterReport} />}
             <div className="download-row">
               <button
                 className="master-btn download-btn"

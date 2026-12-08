@@ -792,6 +792,19 @@
   .master-progress { height: 4px; border-radius: 4px; background: rgba(0,0,0,0.25); margin-top: 10px; overflow: hidden; }
   .master-progress-fill { height: 100%; background: var(--accent); transition: width 120ms linear; }
   .master-step { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-dim); margin-top: 6px; }
+  .mreport { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: rgba(255,255,255,0.02); }
+  .mreport-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .mreport-title small { font-size: 11.5px; font-weight: 400; color: var(--text-dim); }
+  .mreport-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 3px 0; border-top: 1px solid rgba(255,255,255,0.05); }
+  .mreport-row:first-of-type { border-top: 0; }
+  .mreport-row span { color: var(--text-dim); }
+  .mreport-row b { font-family: var(--font-mono); font-weight: 500; text-align: right; }
+  .mreport-ok { color: var(--accent); }
+  .mreport-warn { color: #ffb454; }
+  .mreport-note { font-size: 11.5px; color: var(--text-dim); line-height: 1.5; margin-top: 6px; }
+  .mreport-spec { width: 100%; height: 84px; display: block; margin-top: 6px; }
+  .mreport-legend { display: flex; gap: 12px; font-size: 11px; color: var(--text-dim); margin-top: 2px; flex-wrap: wrap; }
+  .mreport-legend i { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
   .download-btn {
     margin-top: 8px;
     background: var(--bg-raised);
@@ -2590,11 +2603,24 @@ function buildMasterChain(ctx) {
   rumbleHp.connect(mudCut);
   mudCut.connect(harshCut);
   harshCut.connect(airShelf);
+  const autoEq = AUTO_EQ_FREQS.map(f => {
+    const b = ctx.createBiquadFilter();
+    b.type = 'peaking';
+    b.frequency.value = f;
+    b.Q.value = 1.1;
+    b.gain.value = 0;
+    return b;
+  });
   const busComp = ctx.createDynamicsCompressor();
   busComp.attack.value = 0.03;
   busComp.release.value = 0.25;
   busComp.knee.value = 15;
-  airShelf.connect(busComp);
+  let eqPrev = airShelf;
+  autoEq.forEach(b => {
+    eqPrev.connect(b);
+    eqPrev = b;
+  });
+  eqPrev.connect(busComp);
   const bassSplit = ctx.createBiquadFilter();
   bassSplit.type = 'lowpass';
   bassSplit.frequency.value = 120;
@@ -2663,7 +2689,10 @@ function buildMasterChain(ctx) {
   processedGain.gain.value = 1;
   const bypassGain = ctx.createGain();
   bypassGain.gain.value = 0;
-  abTrim.connect(processedGain);
+  const makeup = ctx.createGain();
+  makeup.gain.value = 1;
+  abTrim.connect(makeup);
+  makeup.connect(processedGain);
   busInput.connect(bypassGain);
   const preOutSum = ctx.createGain();
   processedGain.connect(preOutSum);
@@ -2679,13 +2708,19 @@ function buildMasterChain(ctx) {
     limiterDrive,
     limiter,
     abTrim,
+    autoEq,
+    makeup,
     processedGain,
     bypassGain,
     masterFinalGain,
     output: masterFinalGain
   };
 }
-function applyMasterChainParams(mc, masterKnobs, masterVolume, bypass, currentTime) {
+const NEUTRAL_AUTO = {
+  eq: [0, 0, 0, 0, 0, 0, 0, 0],
+  makeupDb: 0
+};
+function applyMasterChainParams(mc, masterKnobs, masterVolume, bypass, currentTime, auto) {
   const drive = masterKnobs.drive;
   const trimDb = -(2.5 + drive / 100);
   mc.inputTrimGain.gain.value = Math.pow(10, trimDb / 20);
@@ -2699,6 +2734,11 @@ function applyMasterChainParams(mc, masterKnobs, masterVolume, bypass, currentTi
   const estGain = mc.inputTrimGain.gain.value * (1 + comp / 100 * 0.15) * limiterDriveValue;
   mc.abTrim.gain.value = 1 / estGain;
   mc.masterFinalGain.gain.value = faderToGain(masterVolume);
+  const a = auto || NEUTRAL_AUTO;
+  mc.autoEq.forEach((b, i) => {
+    b.gain.value = a.eq[i] || 0;
+  });
+  mc.makeup.gain.value = Math.pow(10, (a.makeupDb || 0) / 20);
   const t = currentTime || 0;
   mc.processedGain.gain.linearRampToValueAtTime(bypass ? 0 : 1, t + 0.03);
   mc.bypassGain.gain.linearRampToValueAtTime(bypass ? 1 : 0, t + 0.03);
@@ -2757,6 +2797,349 @@ function initAudioGraph() {
     lufsMeter
   };
 }
+function kWeightCoefs(fs) {
+  let f0 = 1681.974450955533,
+    G = 3.999843853973347,
+    Q = 0.7071752369554196;
+  let K = Math.tan(Math.PI * f0 / fs);
+  const Vh = Math.pow(10, G / 20),
+    Vb = Math.pow(Vh, 0.4996667741545416);
+  let a0 = 1 + K / Q + K * K;
+  const shelf = {
+    b: [(Vh + Vb * K / Q + K * K) / a0, 2 * (K * K - Vh) / a0, (Vh - Vb * K / Q + K * K) / a0],
+    a: [2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0]
+  };
+  f0 = 38.13547087602444;
+  Q = 0.5003270373238773;
+  K = Math.tan(Math.PI * f0 / fs);
+  a0 = 1 + K / Q + K * K;
+  const hp = {
+    b: [1, -2, 1],
+    a: [2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0]
+  };
+  return {
+    shelf,
+    hp
+  };
+}
+function kWeightChannel(x, fs) {
+  const {
+    shelf,
+    hp
+  } = kWeightCoefs(fs);
+  const y = new Float64Array(x.length);
+  let s1 = 0,
+    s2 = 0,
+    h1 = 0,
+    h2 = 0;
+  const sb0 = shelf.b[0],
+    sb1 = shelf.b[1],
+    sb2 = shelf.b[2],
+    sa1 = shelf.a[0],
+    sa2 = shelf.a[1];
+  const ha1 = hp.a[0],
+    ha2 = hp.a[1];
+  for (let i = 0; i < x.length; i++) {
+    const v = x[i];
+    const m = v - sa1 * s1 - sa2 * s2;
+    const o1 = sb0 * m + sb1 * s1 + sb2 * s2;
+    s2 = s1;
+    s1 = m;
+    const n = o1 - ha1 * h1 - ha2 * h2;
+    y[i] = n - 2 * h1 + h2;
+    h2 = h1;
+    h1 = n;
+  }
+  return y;
+}
+function measureIntegratedLufs(channels, fs) {
+  const hop = Math.round(fs * 0.1);
+  const n = channels[0].length;
+  const hops = Math.floor(n / hop);
+  if (hops < 4) return -Infinity;
+  const energy = new Float64Array(hops);
+  channels.forEach(ch => {
+    const y = kWeightChannel(ch, fs);
+    for (let h = 0; h < hops; h++) {
+      let sum = 0;
+      for (let i = h * hop, e = i + hop; i < e; i++) sum += y[i] * y[i];
+      energy[h] += sum / hop;
+    }
+  });
+  const blocks = [];
+  for (let b = 0; b + 4 <= hops; b++) blocks.push((energy[b] + energy[b + 1] + energy[b + 2] + energy[b + 3]) / 4);
+  const loud = z => -0.691 + 10 * Math.log10(z);
+  const above = blocks.filter(z => z > 0 && loud(z) > -70);
+  if (!above.length) return -Infinity;
+  const relGate = loud(above.reduce((a, z) => a + z, 0) / above.length) - 10;
+  const kept = above.filter(z => loud(z) > relGate);
+  if (!kept.length) return -Infinity;
+  return loud(kept.reduce((a, z) => a + z, 0) / kept.length);
+}
+const TP_TAPS = 48;
+const TP_PHASES = (() => {
+  const taps = TP_TAPS,
+    out = [];
+  for (let ph = 1; ph < 4; ph++) {
+    const frac = ph / 4,
+      h = new Float64Array(taps);
+    for (let k = 0; k < taps; k++) {
+      const t = k - (taps / 2 - 1) - frac;
+      const sinc = Math.abs(t) < 1e-9 ? 1 : Math.sin(Math.PI * t) / (Math.PI * t);
+      h[k] = sinc * (0.5 + 0.5 * Math.cos(Math.PI * t / (taps / 2)));
+    }
+    out.push(h);
+  }
+  return out;
+})();
+function measureTruePeakDb(channels) {
+  let peak = 0;
+  channels.forEach(x => {
+    for (let i = 0; i < x.length; i++) {
+      const a = Math.abs(x[i]);
+      if (a > peak) peak = a;
+    }
+  });
+  let tp = peak;
+  const floor = peak * 0.7,
+    taps = TP_TAPS,
+    back = taps / 2 - 1;
+  channels.forEach(x => {
+    const n = x.length;
+    for (let i = 0; i < n; i++) {
+      if (Math.abs(x[i]) < floor) continue;
+      for (let p = 0; p < 3; p++) {
+        const h = TP_PHASES[p];
+        let acc = 0;
+        const start = i - back;
+        for (let k = 0; k < taps; k++) {
+          const idx = start + k;
+          if (idx >= 0 && idx < n) acc += x[idx] * h[k];
+        }
+        const a = Math.abs(acc);
+        if (a > tp) tp = a;
+      }
+    }
+  });
+  return tp > 0 ? 20 * Math.log10(tp) : -Infinity;
+}
+const THIRD_OCT_CENTERS = [31.5, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000];
+function fftInPlace(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      let t = re[i];
+      re[i] = re[j];
+      re[j] = t;
+      t = im[i];
+      im[i] = im[j];
+      im[j] = t;
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len,
+      wr = Math.cos(ang),
+      wi = Math.sin(ang),
+      half = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1,
+        ci = 0;
+      for (let k = 0; k < half; k++) {
+        const a = i + k,
+          b = a + half;
+        const tr = re[b] * cr - im[b] * ci,
+          ti = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - tr;
+        im[b] = im[a] - ti;
+        re[a] += tr;
+        im[a] += ti;
+        const nr = cr * wr - ci * wi;
+        ci = cr * wi + ci * wr;
+        cr = nr;
+      }
+    }
+  }
+}
+function measureThirdOctaveSpectrum(channels, fs) {
+  const N = 8192,
+    hopSize = 4096,
+    n = channels[0].length;
+  const win = new Float64Array(N);
+  for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+  const frames = [];
+  for (let st = 0; st + N <= n; st += hopSize) {
+    let e = 0;
+    for (let i = 0; i < N; i += 8) {
+      let m = 0;
+      for (let c = 0; c < channels.length; c++) m += channels[c][st + i];
+      m /= channels.length;
+      e += m * m;
+    }
+    frames.push({
+      st,
+      e
+    });
+  }
+  if (!frames.length) return null;
+  let maxE = 0;
+  frames.forEach(f => {
+    if (f.e > maxE) maxE = f.e;
+  });
+  const keep = frames.filter(f => f.e > maxE * 1e-3);
+  const bins = N / 2,
+    pow = new Float64Array(bins);
+  const re = new Float64Array(N),
+    im = new Float64Array(N);
+  keep.forEach(f => {
+    for (let i = 0; i < N; i++) {
+      let m = 0;
+      for (let c = 0; c < channels.length; c++) m += channels[c][f.st + i];
+      re[i] = m / channels.length * win[i];
+      im[i] = 0;
+    }
+    fftInPlace(re, im);
+    for (let k = 0; k < bins; k++) pow[k] += re[k] * re[k] + im[k] * im[k];
+  });
+  const binHz = fs / N,
+    ratio = Math.pow(2, 1 / 6);
+  const db = THIRD_OCT_CENTERS.map(fc => {
+    const lo = Math.max(1, Math.ceil(fc / ratio / binHz)),
+      hi = Math.min(bins - 1, Math.floor(fc * ratio / binHz));
+    let sum = 0,
+      cnt = 0;
+    for (let k = lo; k <= hi; k++) {
+      sum += pow[k];
+      cnt++;
+    }
+    if (!cnt) return -120;
+    return 10 * Math.log10(sum / cnt / keep.length / (N * N) + 1e-20) + 10 * Math.log10(cnt);
+  });
+  return {
+    centers: THIRD_OCT_CENTERS.slice(),
+    db
+  };
+}
+function applyTruePeakLimiter(channels, fs, ceilingDb) {
+  const ceil = Math.pow(10, (ceilingDb - 0.25) / 20),
+    n = channels[0].length,
+    taps = TP_TAPS,
+    back = taps / 2 - 1;
+  const g = new Float32Array(n);
+  g.fill(1);
+  const floor = ceil * 0.7;
+  channels.forEach(x => {
+    for (let i = 0; i < n; i++) {
+      let need = Math.abs(x[i]);
+      if (need < floor) continue;
+      for (let p = 0; p < 3; p++) {
+        const h = TP_PHASES[p];
+        let acc = 0;
+        const start = i - back;
+        for (let k = 0; k < taps; k++) {
+          const idx = start + k;
+          if (idx >= 0 && idx < n) acc += x[idx] * h[k];
+        }
+        acc = Math.abs(acc);
+        if (acc > need) need = acc;
+      }
+      if (need > ceil) {
+        const r = ceil / need;
+        if (r < g[i]) g[i] = r;
+      }
+    }
+  });
+  const L = Math.max(8, Math.round(0.003 * fs));
+  const m = new Float32Array(n),
+    dq = new Int32Array(n);
+  let head = 0,
+    tail = 0;
+  for (let i = 0, j = 0; i < n; i++) {
+    const hi = Math.min(n - 1, i + L);
+    for (; j <= hi; j++) {
+      while (tail > head && g[dq[tail - 1]] >= g[j]) tail--;
+      dq[tail++] = j;
+    }
+    while (dq[head] < i - L) head++;
+    m[i] = g[dq[head]];
+  }
+  const sm = new Float32Array(n);
+  let run = 0;
+  for (let i = 0; i < n; i++) {
+    run += m[i];
+    if (i > L) run -= m[i - L - 1];
+    const cnt = Math.min(i, L) + 1;
+    sm[i] = run / cnt;
+  }
+  const rel = 1 - Math.exp(-1 / (0.08 * fs));
+  let r = sm[0],
+    minG = 1;
+  for (let i = 0; i < n; i++) {
+    const rec = r + (1 - r) * rel;
+    r = sm[i] < rec ? sm[i] : rec;
+    if (r < minG) minG = r;
+    if (r < 1) for (let c = 0; c < channels.length; c++) channels[c][i] *= r;
+  }
+  return {
+    maxReductionDb: minG < 1 ? -20 * Math.log10(minG) : 0
+  };
+}
+const AUTO_EQ_FREQS = [63, 125, 250, 500, 1000, 2000, 4000, 8000];
+function spectrumShape(spec) {
+  let sum = 0,
+    cnt = 0;
+  spec.centers.forEach((f, i) => {
+    if (f >= 250 && f <= 4000) {
+      sum += spec.db[i];
+      cnt++;
+    }
+  });
+  const mean = sum / cnt;
+  return spec.db.map(v => v - mean);
+}
+function deriveAutoEq(spec, ref) {
+  const c = spec.centers;
+  const norm = db => spectrumShape({
+    centers: c,
+    db
+  });
+  const cur = norm(spec.db);
+  let target, cap, dead, strength;
+  if (ref) {
+    target = norm(ref.db);
+    cap = 6;
+    dead = 0.5;
+    strength = 0.8;
+  } else {
+    target = norm(c.map(f => -2 * Math.log2(Math.max(f, 250) / 1000)));
+    cap = 2.5;
+    dead = 2.5;
+    strength = 1;
+  }
+  const dev = c.map((f, i) => {
+    if (!ref && f < 100) return 0;
+    const d = target[i] - cur[i];
+    return Math.sign(d) * Math.max(0, Math.abs(d) - dead);
+  });
+  const eq = AUTO_EQ_FREQS.map(fe => {
+    let sum = 0,
+      wsum = 0;
+    c.forEach((f, i) => {
+      const w = Math.max(0, 1 - Math.abs(Math.log2(f / fe)));
+      sum += dev[i] * w;
+      wsum += w;
+    });
+    const g = wsum ? sum / wsum * strength : 0;
+    return Math.round(Math.max(-cap, Math.min(cap, g)) * 10) / 10;
+  });
+  return {
+    eq,
+    cur,
+    target
+  };
+}
 let livePlaybackActive = false;
 function startRenderingThrottled(offline) {
   if (!livePlaybackActive || typeof offline.suspend !== 'function') return offline.startRendering();
@@ -2767,7 +3150,7 @@ function startRenderingThrottled(offline) {
   for (let f = sliceFrames; f < offline.length; f += sliceFrames) {
     offline.suspend(f / sr).then(() => {
       const busyMs = performance.now() - sliceStart;
-      const wait = livePlaybackActive ? Math.min(busyMs, 3000) : 0;
+      const wait = livePlaybackActive ? Math.min(busyMs * 1.5, 4000) : 0;
       setTimeout(() => {
         sliceStart = performance.now();
         offline.resume();
@@ -2776,11 +3159,43 @@ function startRenderingThrottled(offline) {
   }
   return offline.startRendering();
 }
-async function renderMasteredBuffer({
+let preMasterCache = {
+  key: null,
+  promise: null
+};
+function preMasterKey({
   buffers,
   tracksState,
-  masterKnobs,
-  masterVolume,
+  groupState,
+  duration
+}) {
+  const bufSig = TRACKS.map(t => {
+    const b = buffers[t.id];
+    return b ? b.length + ':' + b.numberOfChannels + ':' + b.sampleRate : '-';
+  });
+  const mb = buffers.master;
+  bufSig.push(mb ? mb.length + ':' + mb.numberOfChannels + ':' + mb.sampleRate : '-');
+  return JSON.stringify([bufSig, tracksState, groupState || null, duration]);
+}
+function getPreMasterMix(args) {
+  const key = preMasterKey(args);
+  if (preMasterCache.key === key && preMasterCache.promise) return preMasterCache.promise;
+  const promise = renderPreMasterMix(args).catch(err => {
+    if (preMasterCache.key === key) preMasterCache = {
+      key: null,
+      promise: null
+    };
+    throw err;
+  });
+  preMasterCache = {
+    key,
+    promise
+  };
+  return promise;
+}
+async function renderPreMasterMix({
+  buffers,
+  tracksState,
   duration,
   groupState
 }) {
@@ -2789,16 +3204,13 @@ async function renderMasteredBuffer({
   const sampleRate = 44100;
   const length = Math.max(1, Math.ceil(duration * sampleRate) + 1);
   const offline = new OfflineCtx(2, length, sampleRate);
-  const mc = buildMasterChain(offline);
-  applyMasterChainParams(mc, masterKnobs, masterVolume, false, 0);
-  mc.output.connect(offline.destination);
   const groupNodes = {};
   const groupAudibleMap = groupState ? computeGroupAudibleMap(groupState) : null;
   GROUPS.forEach(g => {
     const node = offline.createGain();
     node.gain.value = 1;
     if (groupState) applyGroupGainParams(node, groupState[g.id], groupAudibleMap[g.id]);
-    node.connect(mc.busInput);
+    node.connect(offline.destination);
     groupNodes[g.id] = node;
   });
   const audibleMap = computeAudibleMap(tracksState);
@@ -2816,10 +3228,50 @@ async function renderMasteredBuffer({
   if (buffers.master) {
     const src = offline.createBufferSource();
     src.buffer = buffers.master;
-    src.connect(mc.directInput);
+    src.connect(offline.destination);
     src.start(0);
   }
   return startRenderingThrottled(offline);
+}
+async function renderMasterOnly(pre, masterKnobs, masterVolume, auto) {
+  const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const offline = new OfflineCtx(2, pre.length, pre.sampleRate);
+  const mc = buildMasterChain(offline);
+  applyMasterChainParams(mc, masterKnobs, masterVolume, false, 0, auto);
+  mc.output.connect(offline.destination);
+  const src = offline.createBufferSource();
+  src.buffer = pre;
+  src.connect(mc.directInput);
+  src.start(0);
+  return startRenderingThrottled(offline);
+}
+const TRUE_PEAK_CEILING_DB = -1.0;
+const AUTO_MASTER_VOLUME = 90.9;
+function bufferChannels(buf) {
+  const out = [];
+  for (let c = 0; c < buf.numberOfChannels; c++) out.push(buf.getChannelData(c));
+  return out;
+}
+async function renderMasteredBuffer({
+  buffers,
+  tracksState,
+  masterKnobs,
+  masterVolume,
+  duration,
+  groupState,
+  masterAuto
+}) {
+  if (!(duration > 0)) return null;
+  const pre = await getPreMasterMix({
+    buffers,
+    tracksState,
+    duration,
+    groupState
+  });
+  if (!pre) return null;
+  const rendered = await renderMasterOnly(pre, masterKnobs, masterVolume, masterAuto);
+  if (rendered) applyTruePeakLimiter(bufferChannels(rendered), rendered.sampleRate, TRUE_PEAK_CEILING_DB);
+  return rendered;
 }
 async function renderTrackPreview(buffer, trackState, isVocal) {
   if (!buffer) return null;
@@ -3106,9 +3558,9 @@ function syncTrackParams(g, tracksState) {
     applyTrackChainParams(g.trackNodes[t.id], tracksState[t.id], audibleMap[t.id]);
   });
 }
-function syncMasterParams(g, masterKnobs, masterVolume, bypass) {
+function syncMasterParams(g, masterKnobs, masterVolume, bypass, auto) {
   if (!g) return;
-  applyMasterChainParams(g.mc, masterKnobs, masterVolume, bypass, g.ctx.currentTime);
+  applyMasterChainParams(g.mc, masterKnobs, masterVolume, bypass, g.ctx.currentTime, auto);
 }
 function syncGroupParams(g, groupState) {
   if (!g) return;
@@ -3380,6 +3832,86 @@ function SpectrumAnalyzer({
     className: "spectrum-canvas",
     title: "\uC2E4\uC2DC\uAC04 \uC2A4\uD399\uD2B8\uB7FC(\uC8FC\uD30C\uC218 \uBD84\uD3EC) \u2014 \uB9C8\uC2A4\uD130 \uBC84\uC2A4 \uCD9C\uB825 \uAE30\uC900"
   });
+}
+function SpectrumCompare({
+  report
+}) {
+  if (!report.centers || !report.shapeBefore || !report.shapeAfter) return null;
+  const W = 280,
+    H = 84,
+    n = report.centers.length;
+  const all = [...report.shapeBefore, ...report.shapeAfter, ...(report.shapeTarget || [])];
+  const lo = Math.min(...all) - 1,
+    hi = Math.max(...all) + 1;
+  const pts = arr => arr.map((v, i) => (i / (n - 1) * (W - 8) + 4).toFixed(1) + ',' + (H - 4 - (v - lo) / (hi - lo) * (H - 8)).toFixed(1)).join(' ');
+  return React.createElement(React.Fragment, null, React.createElement("svg", {
+    className: "mreport-spec",
+    viewBox: '0 0 ' + W + ' ' + H,
+    preserveAspectRatio: "none",
+    role: "img",
+    "aria-label": "\uD1A4 \uBC38\uB7F0\uC2A4 \uBE44\uAD50 \uADF8\uB798\uD504"
+  }, report.shapeTarget && React.createElement("polyline", {
+    points: pts(report.shapeTarget),
+    fill: "none",
+    stroke: "#9aa3b2",
+    strokeWidth: "1.4",
+    strokeDasharray: "4 3"
+  }), React.createElement("polyline", {
+    points: pts(report.shapeBefore),
+    fill: "none",
+    stroke: "#7d8696",
+    strokeWidth: "1.6"
+  }), React.createElement("polyline", {
+    points: pts(report.shapeAfter),
+    fill: "none",
+    stroke: "#39e6c0",
+    strokeWidth: "1.8"
+  })), React.createElement("div", {
+    className: "mreport-legend"
+  }, React.createElement("span", null, React.createElement("i", {
+    style: {
+      borderColor: '#7d8696'
+    }
+  }), "\uB9C8\uC2A4\uD130\uB9C1 \uC804"), React.createElement("span", null, React.createElement("i", {
+    style: {
+      borderColor: '#39e6c0'
+    }
+  }), "\uB9C8\uC2A4\uD130\uB9C1 \uD6C4"), React.createElement("span", null, React.createElement("i", {
+    style: {
+      borderColor: '#9aa3b2',
+      borderTopStyle: 'dashed'
+    }
+  }), report.mode === 'reference' ? '레퍼런스' : '일반 기준 곡선')));
+}
+function MasteringReport({
+  report
+}) {
+  if (!report) return null;
+  const f1 = v => isFinite(v) ? v.toFixed(1) : '—';
+  const lufsOk = report.reached;
+  const tpOk = report.after.tp <= TRUE_PEAK_CEILING_DB + 0.05;
+  const eq = report.eq.filter(e => Math.abs(e.gain) >= 0.5);
+  return React.createElement("div", {
+    className: "mreport"
+  }, React.createElement("div", {
+    className: "mreport-title"
+  }, "\uCE21\uC815 \uACB0\uACFC ", React.createElement("small", null, "BS.1770 \uAE30\uC900 \xB7 \uD559\uC2B5\uD615 AI \uC544\uB2D8")), React.createElement("div", {
+    className: "mreport-row"
+  }, React.createElement("span", null, "\uD1B5\uD569 \uB77C\uC6B0\uB4DC\uB2C8\uC2A4"), React.createElement("b", {
+    className: lufsOk ? 'mreport-ok' : 'mreport-warn'
+  }, f1(report.before.lufs), " \u2192 ", f1(report.after.lufs), " LUFS")), React.createElement("div", {
+    className: "mreport-row"
+  }, React.createElement("span", null, "\uBAA9\uD45C (", report.mode === 'reference' ? '레퍼런스' : report.presetLabel, ")"), React.createElement("b", null, f1(report.targetLufs), " LUFS")), React.createElement("div", {
+    className: "mreport-row"
+  }, React.createElement("span", null, "True Peak"), React.createElement("b", {
+    className: tpOk ? 'mreport-ok' : 'mreport-warn'
+  }, f1(report.before.tp), " \u2192 ", f1(report.after.tp), " dBTP")), React.createElement("div", {
+    className: "mreport-row"
+  }, React.createElement("span", null, "\uD1A4 \uBCF4\uC815"), React.createElement("b", null, eq.length ? eq.map(e => (e.freq >= 1000 ? e.freq / 1000 + 'k' : e.freq) + ' ' + (e.gain > 0 ? '+' : '') + e.gain.toFixed(1)).join(' · ') : '없음')), React.createElement(SpectrumCompare, {
+    report: report
+  }), React.createElement("div", {
+    className: "mreport-note"
+  }, report.reached ? '' : '목표 음량까지 올리면 리미터 한계(True Peak 상한)에 걸려서, 도달 가능한 최대치로 맞췄어요. ', "\"\uB9C8\uC2A4\uD130\uB9C1 \uC804\"\uC740 \uCC44\uB110 \uBBF9\uC2A4(\uB9C8\uC2A4\uD130 \uCCB4\uC778 \uD1B5\uACFC \uC804) \uAE30\uC900\uC774\uC5D0\uC694. \uCC44\uB110 \uBBF9\uC2A4\uB97C \uBC14\uAFB8\uBA74 \uB2E4\uC2DC \uC2E4\uD589\uD574\uC8FC\uC138\uC694.", report.mode === 'reference' ? ' 레퍼런스의 음량·톤 밸런스에 맞춘 결과예요(측정 기반, 장르 인식 아님).' : ' 톤 보정은 상업 음원의 일반적인 기울기에서 크게 벗어난 부분만 완화해요(장르 무관 추정).'));
 }
 function GrBars({
   curve
@@ -4269,6 +4801,8 @@ function App() {
   const [messages, setMessages] = useState(INITIAL_MESSAGES);
   const [isTyping, setIsTyping] = useState(false);
   const [masteringStatus, setMasteringStatus] = useState('idle');
+  const [masterAuto, setMasterAuto] = useState(NEUTRAL_AUTO);
+  const [masterReport, setMasterReport] = useState(null);
   const [masteringStep, setMasteringStep] = useState('');
   const [masteringProgress, setMasteringProgress] = useState(0);
   const [batchStatus, setBatchStatus] = useState(null);
@@ -4296,8 +4830,8 @@ function App() {
     syncTrackParams(audioRef.current, tracksState);
   }, [tracksState]);
   useEffect(() => {
-    syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass);
-  }, [masterKnobs, masterVolume, masterBypass]);
+    syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, masterAuto);
+  }, [masterKnobs, masterVolume, masterBypass, masterAuto]);
   useEffect(() => {
     syncGroupParams(audioRef.current, groupState);
   }, [groupState]);
@@ -4403,7 +4937,7 @@ function App() {
         } catch (e) {}
       }
       syncTrackParams(audioRef.current, tracksState);
-      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass);
+      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, masterAuto);
       syncGroupParams(audioRef.current, groupState);
       window.__mixdeckAudio = audioRef.current;
       audioUnlockedRef.current = true;
@@ -4561,7 +5095,7 @@ function App() {
       audioRef.current = initAudioGraph();
       window.__mixdeckAudio = audioRef.current;
       syncTrackParams(audioRef.current, tracksState);
-      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass);
+      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, masterAuto);
     }
     const g = audioRef.current;
     try {
@@ -4572,6 +5106,8 @@ function App() {
         ...prev,
         [id]: audioBuffer
       }));
+      setMasterAuto(NEUTRAL_AUTO);
+      setMasterReport(null);
       setFileNames(prev => ({
         ...prev,
         [id]: file.name
@@ -4609,7 +5145,7 @@ function App() {
     if (!audioRef.current) {
       audioRef.current = initAudioGraph();
       syncTrackParams(audioRef.current, tracksState);
-      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass);
+      syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, masterAuto);
     }
     const g = audioRef.current;
     try {
@@ -4653,6 +5189,8 @@ function App() {
       ...prev,
       [id]: null
     }));
+    setMasterAuto(NEUTRAL_AUTO);
+    setMasterReport(null);
     setFileNames(prev => ({
       ...prev,
       [id]: null
@@ -4675,7 +5213,7 @@ function App() {
     }));
     setMasterGrCurve(null);
   };
-  const refreshMasteredPreview = async (knobsOverride, volOverride, switchView) => {
+  const refreshMasteredPreview = async (knobsOverride, volOverride, switchView, autoOverride) => {
     if (!(duration > 0)) return;
     setIsRenderingPreview(true);
     try {
@@ -4685,7 +5223,8 @@ function App() {
         masterKnobs: knobsOverride || masterKnobs,
         masterVolume: volOverride != null ? volOverride : masterVolume,
         duration,
-        groupState
+        groupState,
+        masterAuto: autoOverride || masterAuto
       });
       if (rendered) {
         setMasteredPeaks(computePeaks(rendered, 100));
@@ -4771,7 +5310,8 @@ function App() {
         masterKnobs,
         masterVolume,
         duration,
-        groupState
+        groupState,
+        masterAuto
       });
       if (!rendered) return;
       const stamp = new Date().toISOString().slice(0, 10);
@@ -4884,12 +5424,12 @@ function App() {
   };
   useEffect(() => {
     if (hasAnyAudio) {
-      refreshMasteredPreview(undefined, undefined, false);
+      if (!(batchStatus && batchStatus.state === 'processing')) refreshMasteredPreview(undefined, undefined, false);
     } else {
       setMasteredPeaks(null);
       setMasterWaveView('raw');
     }
-  }, [hasAnyAudio]);
+  }, [hasAnyAudio, batchStatus && batchStatus.state]);
   useEffect(() => {
     if (!(duration > 0)) {
       setTimelinePeaks(null);
@@ -5097,58 +5637,126 @@ function App() {
       setIsTyping(false);
     }, 900);
   };
-  const startMastering = () => {
+  const startMastering = async () => {
     if (!hasAnyAudio || masteringStatus === 'running') return;
     setMasteringStatus('running');
     setMasteringProgress(0);
+    setMasterReport(null);
     setMasterBypass(false);
-    if (!isPlaying) startPlayback(elapsed >= duration - 0.05 ? 0 : elapsed);
     const preset = TARGET_PRESETS[loudnessTarget];
-    const startVals = {
-      ...masterKnobs
-    };
-    const startVol = masterVolume;
-    const targetVals = {
+    const knobs = {
       comp: preset.comp,
       drive: preset.drive,
       width: preset.width,
       limit: preset.limit
     };
-    const targetVol = preset.vol;
-    const t0 = performance.now();
-    const dur = 3600;
-    const step = () => {
-      const t = Math.min(1, (performance.now() - t0) / dur);
-      setMasteringProgress(t * 100);
-      const idx = Math.min(MASTER_STEPS.length - 1, Math.floor(t * MASTER_STEPS.length));
-      setMasteringStep(MASTER_STEPS[idx]);
-      setMasterKnobs({
-        comp: startVals.comp + (targetVals.comp - startVals.comp) * t,
-        drive: startVals.drive + (targetVals.drive - startVals.drive) * t,
-        width: startVals.width + (targetVals.width - startVals.width) * t,
-        limit: startVals.limit + (targetVals.limit - startVals.limit) * t
-      });
-      setMasterVolume(startVol + (targetVol - startVol) * t);
-      if (t < 1) {
-        masteringRafRef.current = requestAnimationFrame(step);
-      } else {
-        setMasteringStatus('done');
-        const g = audioRef.current;
-        const m = g ? readMasterMetrics(g) : null;
-        const rmsTxt = m ? m.rms.toFixed(1) : '—';
-        const peakTxt = m ? m.peak.toFixed(1) : '—';
-        const now = new Date();
-        const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-        setMessages(prev => [...prev, {
-          id: prev.length + 1,
-          role: 'system',
-          text: '마스터링 완료 ✅ (' + preset.label + ' 목표 ' + preset.lufs + ') 입력 헤드룸 트림·EQ·버스 컴프레서·스테레오 폭·리미터를 모두 조정했습니다. 현재 출력 — RMS ' + rmsTxt + 'dB · 피크 ' + peakTxt + 'dB. 마스터 채널 파형의 "마스터링 후" 탭에서 전/후를 비교해보세요.',
-          time
-        }]);
-        refreshMasteredPreview(targetVals, targetVol);
-      }
+    setMasterKnobs(knobs);
+    setMasterVolume(AUTO_MASTER_VOLUME);
+    const step = (txt, pct) => {
+      setMasteringStep(txt);
+      setMasteringProgress(pct);
+      return new Promise(r => setTimeout(r, 30));
     };
-    masteringRafRef.current = requestAnimationFrame(step);
+    try {
+      await step('채널 믹스 렌더링 중... (가장 오래 걸려요)', 5);
+      const pre = await getPreMasterMix({
+        buffers,
+        tracksState,
+        duration,
+        groupState
+      });
+      const fsr = pre.sampleRate;
+      const preCh = bufferChannels(pre);
+      await step('음량·톤 측정 중...', 35);
+      const before = {
+        lufs: measureIntegratedLufs(preCh, fsr),
+        tp: measureTruePeakDb(preCh)
+      };
+      const spec = measureThirdOctaveSpectrum(preCh, fsr);
+      let refSpec = null,
+        refLufs = null;
+      if (referenceBuffer) {
+        const rc = bufferChannels(referenceBuffer);
+        refSpec = measureThirdOctaveSpectrum(rc, referenceBuffer.sampleRate);
+        refLufs = measureIntegratedLufs(rc, referenceBuffer.sampleRate);
+      }
+      const useRef = !!(refSpec && isFinite(refLufs));
+      const targetLufs = useRef ? Math.max(-18, Math.min(-8, refLufs)) : parseFloat(preset.lufs);
+      const eqRes = spec ? deriveAutoEq(spec, useRef ? refSpec : null) : {
+        eq: NEUTRAL_AUTO.eq.slice(),
+        cur: null,
+        target: null
+      };
+      let makeupDb = isFinite(before.lufs) ? Math.max(-6, Math.min(18, targetLufs - before.lufs)) : 0;
+      let rendered = null,
+        after = null,
+        reached = false,
+        iterations = 0;
+      for (let i = 0; i < 4; i++) {
+        iterations = i + 1;
+        await step('라우드니스 맞추는 중... (' + iterations + '/4)', 45 + i * 12);
+        rendered = await renderMasterOnly(pre, knobs, AUTO_MASTER_VOLUME, {
+          eq: eqRes.eq,
+          makeupDb
+        });
+        const ch = bufferChannels(rendered);
+        const lim = applyTruePeakLimiter(ch, fsr, TRUE_PEAK_CEILING_DB);
+        after = {
+          lufs: measureIntegratedLufs(ch, fsr),
+          tp: measureTruePeakDb(ch),
+          limiterDb: lim.maxReductionDb
+        };
+        const err = targetLufs - after.lufs;
+        if (Math.abs(err) <= 0.25) {
+          reached = true;
+          break;
+        }
+        if (makeupDb >= 18 && err > 0) break;
+        makeupDb = Math.max(-12, Math.min(18, makeupDb + err * (i < 2 ? 1 : 0.8)));
+      }
+      await step('결과 검증 중...', 95);
+      const specAfter = measureThirdOctaveSpectrum(bufferChannels(rendered), fsr);
+      const auto = {
+        eq: eqRes.eq,
+        makeupDb
+      };
+      setMasterAuto(auto);
+      setMasteredPeaks(computePeaks(rendered, 100));
+      setMasterWaveView('mastered');
+      const report = {
+        mode: useRef ? 'reference' : 'preset',
+        presetLabel: preset.label,
+        targetLufs,
+        reached,
+        iterations,
+        makeupDb,
+        before,
+        after,
+        eq: AUTO_EQ_FREQS.map((f, i) => ({
+          freq: f,
+          gain: eqRes.eq[i]
+        })),
+        centers: spec ? spec.centers : null,
+        shapeBefore: eqRes.cur,
+        shapeTarget: eqRes.target,
+        shapeAfter: specAfter ? spectrumShape(specAfter) : null
+      };
+      setMasterReport(report);
+      setMasteringStatus('done');
+      const now = new Date();
+      const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      const f1 = v => isFinite(v) ? v.toFixed(1) : '—';
+      const eqTxt = report.eq.filter(e => Math.abs(e.gain) >= 0.5).map(e => (e.freq >= 1000 ? e.freq / 1000 + 'kHz' : e.freq + 'Hz') + ' ' + (e.gain > 0 ? '+' : '') + e.gain.toFixed(1) + 'dB').join(', ');
+      setMessages(prev => [...prev, {
+        id: prev.length + 1,
+        role: 'system',
+        text: '마스터링 완료 ✅ 실제로 측정해서 맞췄어요 — 통합 ' + f1(after.lufs) + ' LUFS (' + (useRef ? '레퍼런스' : preset.label) + ' 목표 ' + f1(targetLufs) + ') · True Peak ' + f1(after.tp) + ' dBTP (한도 ' + TRUE_PEAK_CEILING_DB.toFixed(1) + ')' + (reached ? '' : ' · 목표 음량에 도달하지 못했어요(리미팅 한계) — 실제 측정값을 표시합니다') + '. 톤 보정: ' + (eqTxt || '큰 치우침이 없어 거의 건드리지 않았어요') + '. 학습형 AI가 아니라 측정값 기반 보정입니다. 재생해서 "A 원본"과 비교해보세요.',
+        time
+      }]);
+    } catch (err) {
+      setMasteringStatus('idle');
+      window.showToast && window.showToast('마스터링 측정에 실패했어요. 다시 시도해주세요.');
+    }
   };
   const loadedNames = [...TRACKS.map(t => fileNames[t.id]), fileNames.master].filter(Boolean);
   const brandFileText = loadedNames.length ? loadedNames[0] + (loadedNames.length > 1 ? ' 외 ' + (loadedNames.length - 1) + '개' : '') : '파일을 업로드해주세요';
@@ -5525,7 +6133,7 @@ function App() {
     className: "master-card-title"
   }, "AI \uC790\uB3D9 \uB9C8\uC2A4\uD130\uB9C1")), React.createElement("p", {
     className: "master-card-desc"
-  }, "\uC785\uB825 \uD5E4\uB4DC\uB8F8 \uD2B8\uB9BC, \uC815\uBC00 EQ, \uBC84\uC2A4 \uCEF4\uD504\uB808\uC11C, \uC2A4\uD14C\uB808\uC624 \uD3ED, \uB9AC\uBBF8\uD130\uB85C \uC774\uC5B4\uC9C0\uB294 \uD22C\uBA85\uD55C(\uD074\uB9AC\uD551 \uBC29\uC9C0) \uB9C8\uC2A4\uD130\uB9C1 \uCCB4\uC778\uC744 \uC2E4\uC2DC\uAC04\uC73C\uB85C \uC801\uC6A9\uD569\uB2C8\uB2E4. \uD504\uB9AC\uC14B\uC744 \uB204\uB974\uBA74 \uC67C\uCABD \uB9C8\uC2A4\uD130 \uCC44\uB110\uC758 COMP\xB7DRIVE\xB7WIDTH\xB7LIMIT \uB178\uBE0C\uAC00 \uADF8 \uAC12\uC73C\uB85C \uC774\uB3D9\uD574\uC694 \u2014 \uC774\uD6C4 \uBBF8\uC138\uC870\uC815\uC740 \uADF8 \uB178\uBE0C\uB97C \uC9C1\uC811 \uB3CC\uB9AC\uBA74 \uB3FC\uC694."), React.createElement("div", {
+  }, "\uBAA9\uD45C\uB97C \uACE0\uB974\uACE0 \uB9C8\uC2A4\uD130\uB9C1\uC744 \uC2DC\uC791\uD558\uBA74 \uBBF9\uC2A4\uC758 \uB77C\uC6B0\uB4DC\uB2C8\uC2A4(LUFS)\xB7True Peak\xB7\uD1A4 \uBC38\uB7F0\uC2A4\uB97C \uC2E4\uC81C\uB85C \uCE21\uC815\uD574\uC11C \uBAA9\uD45C \uC74C\uB7C9\uC5D0 \uB9DE\uCD94\uACE0, \uACB0\uACFC \uC218\uCE58\uB97C \uBCF4\uC5EC\uC918\uC694. \uB0B4\uBCF4\uB0B4\uB294 \uD30C\uC77C\uC740 True Peak -1 dBTP \uC774\uD558\uB85C \uBCF4\uC7A5\uB3FC\uC694. \uB808\uD37C\uB7F0\uC2A4 \uACE1\uC744 \uC62C\uB824\uB450\uBA74 \uADF8 \uACE1\uC758 \uC74C\uB7C9\xB7\uD1A4\uC5D0 \uB9DE\uCDA5\uB2C8\uB2E4. \uC774\uD6C4 \uBBF8\uC138\uC870\uC815\uC740 \uC67C\uCABD \uB9C8\uC2A4\uD130 \uCC44\uB110\uC758 COMP\xB7DRIVE\xB7WIDTH\xB7LIMIT \uB178\uBE0C\uB85C \uD558\uC138\uC694."), React.createElement("div", {
     className: "loudness-presets"
   }, Object.keys(TARGET_PRESETS).map(key => React.createElement("button", {
     key: key,
@@ -5569,7 +6177,9 @@ function App() {
     }
   })), React.createElement("div", {
     className: "master-step"
-  }, masteringStep)), React.createElement("div", {
+  }, masteringStep)), masteringStatus !== 'running' && React.createElement(MasteringReport, {
+    report: masterReport
+  }), React.createElement("div", {
     className: "download-row"
   }, React.createElement("button", {
     className: "master-btn download-btn",
