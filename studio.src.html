@@ -803,6 +803,7 @@
   .diff-flag { color: #ffb454; }
   .diff-list { list-style: disc; margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.55; color: var(--text); }
   .diff-note { font-size: 11.5px; color: var(--text-dim); line-height: 1.5; margin-top: 6px; }
+  .dyn-row { margin: 4px 0 10px; }
   .mreport { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: rgba(255,255,255,0.02); }
   .mreport-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
   .mreport-title small { font-size: 11.5px; font-weight: 400; color: var(--text-dim); }
@@ -1690,16 +1691,34 @@ function makeBranchGate(from, to) {
     if (next) from.connect(to); else from.disconnect(to);
   };
 }
+// Linkwitz-Riley 4th-order crossover half: two cascaded Butterworth filters. A
+// single 2nd-order lowpass + highpass pair is 90 degrees apart at the crossover
+// and does NOT sum flat (it notched the master at ~125 Hz by -15 dB); LR4 halves
+// are in phase there, so low + high add back to a flat response.
+function buildLR4(ctx, type, freq) {
+  const a = ctx.createBiquadFilter(), b = ctx.createBiquadFilter();
+  a.type = b.type = type;
+  a.frequency.value = b.frequency.value = freq;
+  // lowpass/highpass Q is in dB in Web Audio: -3.0103 dB is the Butterworth point (0.7071 here meant +0.7 dB of resonance)
+  a.Q.value = b.Q.value = -3.0103;
+  a.connect(b);
+  return { input: a, output: b };
+}
+// DynamicsCompressorNode delays its signal by a fixed 6 ms lookahead; a parallel
+// band that skips the compressor has to be delayed by the same amount or the two
+// bands comb against each other when summed.
+const COMPRESSOR_LOOKAHEAD_SEC = 0.006;
 function buildDeEsser(ctx) {
   const input = ctx.createGain();
-  const lowSplit = ctx.createBiquadFilter(); lowSplit.type = 'lowpass'; lowSplit.frequency.value = 4000; lowSplit.Q.value = 0.7071;
-  const highSplit = ctx.createBiquadFilter(); highSplit.type = 'highpass'; highSplit.frequency.value = 4000; highSplit.Q.value = 0.7071;
-  input.connect(lowSplit); input.connect(highSplit);
+  const lowSplit = buildLR4(ctx, 'lowpass', 4000);
+  const highSplit = buildLR4(ctx, 'highpass', 4000);
+  const lowDelay = ctx.createDelay(0.02); lowDelay.delayTime.value = COMPRESSOR_LOOKAHEAD_SEC;
+  input.connect(lowSplit.input); input.connect(highSplit.input);
   const comp = ctx.createDynamicsCompressor();
   comp.attack.value = 0.001; comp.release.value = 0.08; comp.knee.value = 6;
-  highSplit.connect(comp);
+  highSplit.output.connect(comp);
   const output = ctx.createGain();
-  lowSplit.connect(output); comp.connect(output);
+  lowSplit.output.connect(lowDelay); lowDelay.connect(output); comp.connect(output);
   return { input, output, comp };
 }
 function buildChorus(ctx, delayTimeSec, lfoRate) {
@@ -1817,7 +1836,7 @@ function buildTrackChain(ctx, withMeter, isVocal) {
   // the cutoff.
   let preEq = gain;
   if (isVocal) {
-    const rumbleCut = ctx.createBiquadFilter(); rumbleCut.type = 'highpass'; rumbleCut.frequency.value = 20; rumbleCut.Q.value = 0.7071;
+    const rumbleCut = ctx.createBiquadFilter(); rumbleCut.type = 'highpass'; rumbleCut.frequency.value = 20; rumbleCut.Q.value = -3.0103;
     gain.connect(rumbleCut);
     preEq = rumbleCut;
     chain.rumbleCut = rumbleCut;
@@ -1993,13 +2012,15 @@ function buildMasterChain(ctx) {
   // Headroom first: an already-hot input is what causes internal clipping
   // through EQ/compression, so it's trimmed down before anything else touches it.
   const inputTrimGain = ctx.createGain(); inputTrimGain.gain.value = 1;
-  busInput.connect(inputTrimGain);
+  // slow loudness-contour gain (see buildMacroCurve); stays at 1 until auto-master schedules a curve
+  const macro = ctx.createGain(); macro.gain.value = 1;
+  busInput.connect(macro); macro.connect(inputTrimGain);
 
   // Minimal serial EQ, every band clamped to ±3dB.
-  const rumbleHp = ctx.createBiquadFilter(); rumbleHp.type = 'highpass'; rumbleHp.frequency.value = 35; rumbleHp.Q.value = 0.7071;
-  const mudCut = ctx.createBiquadFilter(); mudCut.type = 'peaking'; mudCut.frequency.value = 220; mudCut.Q.value = 1.0; mudCut.gain.value = clamp(-2.0, -3, 3);
-  const harshCut = ctx.createBiquadFilter(); harshCut.type = 'peaking'; harshCut.frequency.value = 3500; harshCut.Q.value = 1.4; harshCut.gain.value = clamp(-1.0, -3, 3);
-  const airShelf = ctx.createBiquadFilter(); airShelf.type = 'highshelf'; airShelf.frequency.value = 10000; airShelf.gain.value = clamp(1.2, -3, 3);
+  const rumbleHp = ctx.createBiquadFilter(); rumbleHp.type = 'highpass'; rumbleHp.frequency.value = 35; rumbleHp.Q.value = -3.0103;
+  const mudCut = ctx.createBiquadFilter(); mudCut.type = 'peaking'; mudCut.frequency.value = 220; mudCut.Q.value = 1.0; mudCut.gain.value = 0;
+  const harshCut = ctx.createBiquadFilter(); harshCut.type = 'peaking'; harshCut.frequency.value = 3500; harshCut.Q.value = 1.4; harshCut.gain.value = 0;
+  const airShelf = ctx.createBiquadFilter(); airShelf.type = 'highshelf'; airShelf.frequency.value = 10000; airShelf.gain.value = 0;
   inputTrimGain.connect(rumbleHp); rumbleHp.connect(mudCut); mudCut.connect(harshCut); harshCut.connect(airShelf);
   // Measured tonal correction bank (see deriveAutoEq): eight peaking bands that
   // stay at 0 dB — transparent — until an auto-master run fills them in.
@@ -2025,14 +2046,14 @@ function buildMasterChain(ctx) {
   // split off, folded to mono, and summed back in untouched — widening
   // full-range bass is what causes the smeared, boomy "headphone bass"
   // effect, since the two channels' low end ends up out of phase.
-  const bassSplit = ctx.createBiquadFilter(); bassSplit.type = 'lowpass'; bassSplit.frequency.value = 120; bassSplit.Q.value = 0.7071;
-  const widenSplit = ctx.createBiquadFilter(); widenSplit.type = 'highpass'; widenSplit.frequency.value = 120; widenSplit.Q.value = 0.7071;
-  busComp.connect(bassSplit);
-  busComp.connect(widenSplit);
+  const bassSplit = buildLR4(ctx, 'lowpass', 120);
+  const widenSplit = buildLR4(ctx, 'highpass', 120);
+  busComp.connect(bassSplit.input);
+  busComp.connect(widenSplit.input);
 
   const bassSplitter = ctx.createChannelSplitter(2);
   const bassMono = ctx.createGain(); bassMono.gain.value = 0.5;
-  bassSplit.connect(bassSplitter);
+  bassSplit.output.connect(bassSplitter);
   bassSplitter.connect(bassMono, 0); bassSplitter.connect(bassMono, 1);
 
   const splitter = ctx.createChannelSplitter(2);
@@ -2045,7 +2066,7 @@ function buildMasterChain(ctx) {
   const widthGain = ctx.createGain(); widthGain.gain.value = 1;
   const negSide = ctx.createGain(); negSide.gain.value = -1;
   const merger = ctx.createChannelMerger(2);
-  widenSplit.connect(splitter);
+  widenSplit.output.connect(splitter);
   splitter.connect(mGainL, 0); splitter.connect(mGainR, 1);
   splitter.connect(sGainL, 0); splitter.connect(sGainR, 1);
   mGainL.connect(midNode); mGainR.connect(midNode);
@@ -2091,9 +2112,21 @@ function buildMasterChain(ctx) {
   const masterFinalGain = ctx.createGain();
   preOutSum.connect(masterFinalGain);
 
-  return { busInput, directInput, inputTrimGain, busComp, widthGain, limiterDrive, limiter, abTrim, autoEq, makeup, processedGain, bypassGain, masterFinalGain, output: masterFinalGain };
+  return { busInput, directInput, macro, inputTrimGain, busComp, widthGain, limiterDrive, limiter, abTrim, autoEq, makeup, processedGain, bypassGain, masterFinalGain, output: masterFinalGain };
 }
-const NEUTRAL_AUTO = { eq: [0, 0, 0, 0, 0, 0, 0, 0], makeupDb: 0 };
+const NEUTRAL_AUTO = { eq: [0, 0, 0, 0, 0, 0, 0, 0], makeupDb: 0, macro: null };
+// Schedule the macro-dynamics curve on the master chain's macro gain, starting
+// at offsetSec into the song (live playback) — or from the top for an offline render.
+function scheduleMacroCurve(mc, ctx, macro, offsetSec) {
+  const p = mc.macro.gain;
+  p.cancelScheduledValues(0);
+  const now = ctx.currentTime || 0;
+  if (!macro) { p.setValueAtTime(1, now); return; }
+  const i0 = Math.max(0, Math.min(macro.values.length - 2, Math.floor((offsetSec || 0) * macro.pps)));
+  const slice = macro.values.slice(i0);
+  p.setValueAtTime(slice[0], now);
+  if (slice.length >= 2) p.setValueCurveAtTime(slice, now + 0.001, (slice.length - 1) / macro.pps);
+}
 function applyMasterChainParams(mc, masterKnobs, masterVolume, bypass, currentTime, auto) {
   // DRIVE now controls input headroom trim — there's no saturation stage
   // left for it to drive. Always -2.5dB to -3.5dB regardless of knob value,
@@ -2107,7 +2140,8 @@ function applyMasterChainParams(mc, masterKnobs, masterVolume, bypass, currentTi
   mc.busComp.threshold.value = -8 - (comp / 100) * 10;
   mc.busComp.ratio.value = 1.5 + (comp / 100) * 2.5;
 
-  mc.widthGain.gain.value = (masterKnobs.width / 100) * 1.4;
+  // 50 = the song's own stereo width (1.0); the old mapping put 50 at 0.7, i.e. a silent -3 dB narrowing of the side signal
+  mc.widthGain.gain.value = 1 + ((masterKnobs.width - 50) / 50) * 0.5;
 
   const limit = masterKnobs.limit;
   const limiterDriveValue = 1 + (limit / 100) * 0.5;
@@ -2487,6 +2521,35 @@ function measureTrackProfile(channels, fs) {
     correlation, sideDb, cutoffHz, cutoffDropDb, hfTiltDb, spec,
   };
 }
+
+// Macro-dynamics: a slow (sections-long) gain curve built from the song's own
+// short-term loudness contour. Louder stretches get a little louder and quieter
+// ones a little quieter (strengthPct 0-100 -> up to 1.2 dB of gain per dB of
+// deviation, capped at +-3 dB), which widens a flat loudness range without
+// touching transients or adding any processing artefacts. It only exaggerates
+// the contour the song already has.
+function buildMacroCurve(timeline, durationSec, strengthPct) {
+  if (!timeline || timeline.length < 8 || !(strengthPct > 0) || !(durationSec > 0)) return null;
+  const k = strengthPct / 100 * 1.2;
+  const n = timeline.length, sm = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let sum = 0, cnt = 0;
+    for (let j = Math.max(0, i - 4); j <= Math.min(n - 1, i + 4); j++) { sum += Math.pow(10, timeline[j] / 10); cnt++; }
+    sm[i] = 10 * Math.log10(sum / cnt + 1e-12);
+  }
+  let eSum = 0, eCnt = 0;
+  for (let i = 0; i < n; i++) if (sm[i] > -45) { eSum += Math.pow(10, sm[i] / 10); eCnt++; }
+  if (!eCnt) return null;
+  const ref = 10 * Math.log10(eSum / eCnt);
+  const pps = 2, count = Math.ceil(durationSec * pps) + 1, values = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const pos = Math.max(0, Math.min(n - 1, i / pps - 1.5)), lo = Math.floor(pos), hi = Math.min(n - 1, lo + 1);
+    const level = sm[lo] + (sm[hi] - sm[lo]) * (pos - lo);
+    const gdb = level > -45 ? Math.max(-3, Math.min(3, k * (level - ref))) : 0;
+    values[i] = Math.pow(10, gdb / 20);
+  }
+  return { pps, values };
+}
 // ==== MEASURE END ====
 
 // True while the live audio graph is playing (set by startPlayback/stopPlayback).
@@ -2571,6 +2634,7 @@ async function renderMasterOnly(pre, masterKnobs, masterVolume, auto) {
   const offline = new OfflineCtx(2, pre.length, pre.sampleRate);
   const mc = buildMasterChain(offline);
   applyMasterChainParams(mc, masterKnobs, masterVolume, false, 0, auto);
+  scheduleMacroCurve(mc, offline, auto && auto.macro, 0);
   mc.output.connect(offline.destination);
   const src = offline.createBufferSource();
   src.buffer = pre;
@@ -3244,11 +3308,14 @@ function MasteringReport({ report }) {
       <div className="mreport-row"><span>통합 라우드니스</span><b className={lufsOk ? 'mreport-ok' : 'mreport-warn'}>{f1(report.before.lufs)} → {f1(report.after.lufs)} LUFS</b></div>
       <div className="mreport-row"><span>목표 ({report.mode === 'reference' ? '레퍼런스' : report.presetLabel})</span><b>{f1(report.targetLufs)} LUFS</b></div>
       <div className="mreport-row"><span>True Peak</span><b className={tpOk ? 'mreport-ok' : 'mreport-warn'}>{f1(report.before.tp)} → {f1(report.after.tp)} dBTP</b></div>
+      {report.lraBefore != null && report.lraAfter != null && (
+        <div className="mreport-row"><span>음량 변화폭 (LRA)</span><b>{f1(report.lraBefore)} → {f1(report.lraAfter)} LU</b></div>
+      )}
       <div className="mreport-row"><span>톤 보정</span><b>{eq.length ? eq.map((e) => (e.freq >= 1000 ? e.freq / 1000 + 'k' : e.freq) + ' ' + (e.gain > 0 ? '+' : '') + e.gain.toFixed(1)).join(' · ') : '없음'}</b></div>
       <SpectrumCompare report={report} />
       <div className="mreport-note">
         {report.reached ? '' : '목표 음량까지 올리면 리미터 한계(True Peak 상한)에 걸려서, 도달 가능한 최대치로 맞췄어요. '}
-        "마스터링 전"은 채널 믹스(마스터 체인 통과 전) 기준이에요. 채널 믹스를 바꾸면 다시 실행해주세요.
+        {report.compApplied < report.compPreset ? '이미 다이내믹이 좁은 곡이라 버스 컴프를 ' + report.compPreset + '%에서 ' + report.compApplied + '%로 줄였어요. ' : ''}"마스터링 전"은 채널 믹스(마스터 체인 통과 전) 기준이에요. 채널 믹스를 바꾸면 다시 실행해주세요.
         {report.mode === 'reference' ? ' 레퍼런스의 음량·톤 밸런스에 맞춘 결과예요(측정 기반, 장르 인식 아님).' : ' 톤 보정은 상업 음원의 일반적인 기울기에서 크게 벗어난 부분만 완화해요(장르 무관 추정).'}
       </div>
     </div>
@@ -3922,6 +3989,7 @@ function App() {
   const [masterAuto, setMasterAuto] = useState(NEUTRAL_AUTO);
   const [masterReport, setMasterReport] = useState(null);
   const [diffResult, setDiffResult] = useState(null);
+  const [dynRestore, setDynRestore] = useState(60);
   const [isDiffing, setIsDiffing] = useState(false);
   const [masteringStep, setMasteringStep] = useState('');
   const [masteringProgress, setMasteringProgress] = useState(0);
@@ -3961,6 +4029,12 @@ function App() {
 
   useEffect(() => { syncTrackParams(audioRef.current, tracksState); }, [tracksState]);
   useEffect(() => { syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, masterAuto); }, [masterKnobs, masterVolume, masterBypass, masterAuto]);
+  useEffect(() => {
+    const g = audioRef.current;
+    if (!g || !isPlaying) return;
+    scheduleMacroCurve(g.mc, g.ctx, masterAuto.macro, playStartOffsetRef.current + (g.ctx.currentTime - playStartCtxTimeRef.current));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [masterAuto]);
   useEffect(() => { syncGroupParams(audioRef.current, groupState); }, [groupState]);
   useEffect(() => () => { if (masteringRafRef.current) cancelAnimationFrame(masteringRafRef.current); }, []);
 
@@ -4064,6 +4138,7 @@ function App() {
       sources.master = src;
     }
     activeSourcesRef.current = sources;
+    scheduleMacroCurve(g.mc, g.ctx, masterAuto.macro, offset);
     playStartCtxTimeRef.current = now;
     playStartOffsetRef.current = offset;
     setIsPlaying(true);
@@ -4628,8 +4703,6 @@ function App() {
     setMasterReport(null);
     setMasterBypass(false);
     const preset = TARGET_PRESETS[loudnessTarget];
-    const knobs = { comp: preset.comp, drive: preset.drive, width: preset.width, limit: preset.limit };
-    setMasterKnobs(knobs);
     setMasterVolume(AUTO_MASTER_VOLUME);
     const step = (txt, pct) => { setMasteringStep(txt); setMasteringProgress(pct); return new Promise((r) => setTimeout(r, 30)); };
     try {
@@ -4640,6 +4713,14 @@ function App() {
 
       await step('음량·톤 측정 중...', 35);
       const before = { lufs: measureIntegratedLufs(preCh, fsr), tp: measureTruePeakDb(preCh) };
+      const preContour = measureLoudnessContour(preCh, fsr);
+      const lraBefore = preContour ? preContour.lra : null;
+      // Bus compression is scaled by how much dynamic range the song still has: material that
+      // is already flat (low LRA, typical of AI exports) gets little, so mastering doesn't squash it further.
+      const compScale = lraBefore != null ? Math.max(0.1, Math.min(1, (lraBefore - 1.5) / 4)) : 1;
+      const knobs = { comp: Math.round(preset.comp * compScale), drive: preset.drive, width: preset.width, limit: preset.limit };
+      setMasterKnobs(knobs);
+      const macro = buildMacroCurve(preContour && preContour.timeline, pre.length / fsr, dynRestore);
       const spec = measureThirdOctaveSpectrum(preCh, fsr);
       let refSpec = null, refLufs = null;
       if (referenceBuffer) {
@@ -4656,7 +4737,7 @@ function App() {
       for (let i = 0; i < 4; i++) {
         iterations = i + 1;
         await step('라우드니스 맞추는 중... (' + iterations + '/4)', 45 + i * 12);
-        rendered = await renderMasterOnly(pre, knobs, AUTO_MASTER_VOLUME, { eq: eqRes.eq, makeupDb });
+        rendered = await renderMasterOnly(pre, knobs, AUTO_MASTER_VOLUME, { eq: eqRes.eq, makeupDb, macro });
         const ch = bufferChannels(rendered);
         const lim = applyTruePeakLimiter(ch, fsr, TRUE_PEAK_CEILING_DB);
         after = { lufs: measureIntegratedLufs(ch, fsr), tp: measureTruePeakDb(ch), limiterDb: lim.maxReductionDb };
@@ -4668,7 +4749,8 @@ function App() {
 
       await step('결과 검증 중...', 95);
       const specAfter = measureThirdOctaveSpectrum(bufferChannels(rendered), fsr);
-      const auto = { eq: eqRes.eq, makeupDb };
+      const afterContour = measureLoudnessContour(bufferChannels(rendered), fsr);
+      const auto = { eq: eqRes.eq, makeupDb, macro };
       setMasterAuto(auto);
       setMasteredPeaks(computePeaks(rendered, 100));
       setMasterWaveView('mastered');
@@ -4676,6 +4758,7 @@ function App() {
         mode: useRef ? 'reference' : 'preset',
         presetLabel: preset.label,
         targetLufs, reached, iterations, makeupDb,
+        lraBefore, lraAfter: afterContour ? afterContour.lra : null, dynRestore, compApplied: knobs.comp, compPreset: preset.comp,
         before, after,
         eq: AUTO_EQ_FREQS.map((f, i) => ({ freq: f, gain: eqRes.eq[i] })),
         centers: spec ? spec.centers : null,
@@ -5002,6 +5085,11 @@ function App() {
                   <span className="preset-btn-lufs">{TARGET_PRESETS[key].lufs}</span>
                 </button>
               ))}
+            </div>
+            <div className="dyn-row">
+              <span className="gr-label">다이내믹 복원 · 곡의 큰 흐름(벌스↔후렴) 키우기 {dynRestore}%</span>
+              <IntensitySlider value={dynRestore} onChange={setDynRestore} size="sm" />
+              <span className="mreport-note">곡이 원래 가진 음량 흐름을 부드럽게 증폭해요(최대 ±3dB). 이미 평평한 곡은 효과가 작을 수 있어요. 다음 마스터링부터 적용돼요.</span>
             </div>
             <button type="button" className="gr-btn" onClick={refreshMasterGr} disabled={!hasAnyAudio || renderingGrId != null} style={{ marginBottom: '8px' }}>
               {renderingGrId === 'master' ? '렌더링 중…' : '버스 컴프레서 게인리덕션 보기'}

@@ -803,6 +803,7 @@
   .diff-flag { color: #ffb454; }
   .diff-list { list-style: disc; margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.55; color: var(--text); }
   .diff-note { font-size: 11.5px; color: var(--text-dim); line-height: 1.5; margin-top: 6px; }
+  .dyn-row { margin: 4px 0 10px; }
   .mreport { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: rgba(255,255,255,0.02); }
   .mreport-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
   .mreport-title small { font-size: 11.5px; font-weight: 400; color: var(--text-dim); }
@@ -2234,25 +2235,35 @@ function makeBranchGate(from, to) {
     if (next) from.connect(to);else from.disconnect(to);
   };
 }
+function buildLR4(ctx, type, freq) {
+  const a = ctx.createBiquadFilter(),
+    b = ctx.createBiquadFilter();
+  a.type = b.type = type;
+  a.frequency.value = b.frequency.value = freq;
+  a.Q.value = b.Q.value = -3.0103;
+  a.connect(b);
+  return {
+    input: a,
+    output: b
+  };
+}
+const COMPRESSOR_LOOKAHEAD_SEC = 0.006;
 function buildDeEsser(ctx) {
   const input = ctx.createGain();
-  const lowSplit = ctx.createBiquadFilter();
-  lowSplit.type = 'lowpass';
-  lowSplit.frequency.value = 4000;
-  lowSplit.Q.value = 0.7071;
-  const highSplit = ctx.createBiquadFilter();
-  highSplit.type = 'highpass';
-  highSplit.frequency.value = 4000;
-  highSplit.Q.value = 0.7071;
-  input.connect(lowSplit);
-  input.connect(highSplit);
+  const lowSplit = buildLR4(ctx, 'lowpass', 4000);
+  const highSplit = buildLR4(ctx, 'highpass', 4000);
+  const lowDelay = ctx.createDelay(0.02);
+  lowDelay.delayTime.value = COMPRESSOR_LOOKAHEAD_SEC;
+  input.connect(lowSplit.input);
+  input.connect(highSplit.input);
   const comp = ctx.createDynamicsCompressor();
   comp.attack.value = 0.001;
   comp.release.value = 0.08;
   comp.knee.value = 6;
-  highSplit.connect(comp);
+  highSplit.output.connect(comp);
   const output = ctx.createGain();
-  lowSplit.connect(output);
+  lowSplit.output.connect(lowDelay);
+  lowDelay.connect(output);
   comp.connect(output);
   return {
     input,
@@ -2440,7 +2451,7 @@ function buildTrackChain(ctx, withMeter, isVocal) {
     const rumbleCut = ctx.createBiquadFilter();
     rumbleCut.type = 'highpass';
     rumbleCut.frequency.value = 20;
-    rumbleCut.Q.value = 0.7071;
+    rumbleCut.Q.value = -3.0103;
     gain.connect(rumbleCut);
     preEq = rumbleCut;
     chain.rumbleCut = rumbleCut;
@@ -2591,25 +2602,28 @@ function buildMasterChain(ctx) {
   directInput.connect(busInput);
   const inputTrimGain = ctx.createGain();
   inputTrimGain.gain.value = 1;
-  busInput.connect(inputTrimGain);
+  const macro = ctx.createGain();
+  macro.gain.value = 1;
+  busInput.connect(macro);
+  macro.connect(inputTrimGain);
   const rumbleHp = ctx.createBiquadFilter();
   rumbleHp.type = 'highpass';
   rumbleHp.frequency.value = 35;
-  rumbleHp.Q.value = 0.7071;
+  rumbleHp.Q.value = -3.0103;
   const mudCut = ctx.createBiquadFilter();
   mudCut.type = 'peaking';
   mudCut.frequency.value = 220;
   mudCut.Q.value = 1.0;
-  mudCut.gain.value = clamp(-2.0, -3, 3);
+  mudCut.gain.value = 0;
   const harshCut = ctx.createBiquadFilter();
   harshCut.type = 'peaking';
   harshCut.frequency.value = 3500;
   harshCut.Q.value = 1.4;
-  harshCut.gain.value = clamp(-1.0, -3, 3);
+  harshCut.gain.value = 0;
   const airShelf = ctx.createBiquadFilter();
   airShelf.type = 'highshelf';
   airShelf.frequency.value = 10000;
-  airShelf.gain.value = clamp(1.2, -3, 3);
+  airShelf.gain.value = 0;
   inputTrimGain.connect(rumbleHp);
   rumbleHp.connect(mudCut);
   mudCut.connect(harshCut);
@@ -2632,20 +2646,14 @@ function buildMasterChain(ctx) {
     eqPrev = b;
   });
   eqPrev.connect(busComp);
-  const bassSplit = ctx.createBiquadFilter();
-  bassSplit.type = 'lowpass';
-  bassSplit.frequency.value = 120;
-  bassSplit.Q.value = 0.7071;
-  const widenSplit = ctx.createBiquadFilter();
-  widenSplit.type = 'highpass';
-  widenSplit.frequency.value = 120;
-  widenSplit.Q.value = 0.7071;
-  busComp.connect(bassSplit);
-  busComp.connect(widenSplit);
+  const bassSplit = buildLR4(ctx, 'lowpass', 120);
+  const widenSplit = buildLR4(ctx, 'highpass', 120);
+  busComp.connect(bassSplit.input);
+  busComp.connect(widenSplit.input);
   const bassSplitter = ctx.createChannelSplitter(2);
   const bassMono = ctx.createGain();
   bassMono.gain.value = 0.5;
-  bassSplit.connect(bassSplitter);
+  bassSplit.output.connect(bassSplitter);
   bassSplitter.connect(bassMono, 0);
   bassSplitter.connect(bassMono, 1);
   const splitter = ctx.createChannelSplitter(2);
@@ -2666,7 +2674,7 @@ function buildMasterChain(ctx) {
   const negSide = ctx.createGain();
   negSide.gain.value = -1;
   const merger = ctx.createChannelMerger(2);
-  widenSplit.connect(splitter);
+  widenSplit.output.connect(splitter);
   splitter.connect(mGainL, 0);
   splitter.connect(mGainR, 1);
   splitter.connect(sGainL, 0);
@@ -2713,6 +2721,7 @@ function buildMasterChain(ctx) {
   return {
     busInput,
     directInput,
+    macro,
     inputTrimGain,
     busComp,
     widthGain,
@@ -2729,8 +2738,22 @@ function buildMasterChain(ctx) {
 }
 const NEUTRAL_AUTO = {
   eq: [0, 0, 0, 0, 0, 0, 0, 0],
-  makeupDb: 0
+  makeupDb: 0,
+  macro: null
 };
+function scheduleMacroCurve(mc, ctx, macro, offsetSec) {
+  const p = mc.macro.gain;
+  p.cancelScheduledValues(0);
+  const now = ctx.currentTime || 0;
+  if (!macro) {
+    p.setValueAtTime(1, now);
+    return;
+  }
+  const i0 = Math.max(0, Math.min(macro.values.length - 2, Math.floor((offsetSec || 0) * macro.pps)));
+  const slice = macro.values.slice(i0);
+  p.setValueAtTime(slice[0], now);
+  if (slice.length >= 2) p.setValueCurveAtTime(slice, now + 0.001, (slice.length - 1) / macro.pps);
+}
 function applyMasterChainParams(mc, masterKnobs, masterVolume, bypass, currentTime, auto) {
   const drive = masterKnobs.drive;
   const trimDb = -(2.5 + drive / 100);
@@ -2738,7 +2761,7 @@ function applyMasterChainParams(mc, masterKnobs, masterVolume, bypass, currentTi
   const comp = masterKnobs.comp;
   mc.busComp.threshold.value = -8 - comp / 100 * 10;
   mc.busComp.ratio.value = 1.5 + comp / 100 * 2.5;
-  mc.widthGain.gain.value = masterKnobs.width / 100 * 1.4;
+  mc.widthGain.gain.value = 1 + (masterKnobs.width - 50) / 50 * 0.5;
   const limit = masterKnobs.limit;
   const limiterDriveValue = 1 + limit / 100 * 0.5;
   mc.limiterDrive.gain.value = limiterDriveValue;
@@ -3278,6 +3301,44 @@ function measureTrackProfile(channels, fs) {
     spec
   };
 }
+function buildMacroCurve(timeline, durationSec, strengthPct) {
+  if (!timeline || timeline.length < 8 || !(strengthPct > 0) || !(durationSec > 0)) return null;
+  const k = strengthPct / 100 * 1.2;
+  const n = timeline.length,
+    sm = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let sum = 0,
+      cnt = 0;
+    for (let j = Math.max(0, i - 4); j <= Math.min(n - 1, i + 4); j++) {
+      sum += Math.pow(10, timeline[j] / 10);
+      cnt++;
+    }
+    sm[i] = 10 * Math.log10(sum / cnt + 1e-12);
+  }
+  let eSum = 0,
+    eCnt = 0;
+  for (let i = 0; i < n; i++) if (sm[i] > -45) {
+    eSum += Math.pow(10, sm[i] / 10);
+    eCnt++;
+  }
+  if (!eCnt) return null;
+  const ref = 10 * Math.log10(eSum / eCnt);
+  const pps = 2,
+    count = Math.ceil(durationSec * pps) + 1,
+    values = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const pos = Math.max(0, Math.min(n - 1, i / pps - 1.5)),
+      lo = Math.floor(pos),
+      hi = Math.min(n - 1, lo + 1);
+    const level = sm[lo] + (sm[hi] - sm[lo]) * (pos - lo);
+    const gdb = level > -45 ? Math.max(-3, Math.min(3, k * (level - ref))) : 0;
+    values[i] = Math.pow(10, gdb / 20);
+  }
+  return {
+    pps,
+    values
+  };
+}
 let livePlaybackActive = false;
 function startRenderingThrottled(offline) {
   if (!livePlaybackActive || typeof offline.suspend !== 'function') return offline.startRendering();
@@ -3376,6 +3437,7 @@ async function renderMasterOnly(pre, masterKnobs, masterVolume, auto) {
   const offline = new OfflineCtx(2, pre.length, pre.sampleRate);
   const mc = buildMasterChain(offline);
   applyMasterChainParams(mc, masterKnobs, masterVolume, false, 0, auto);
+  scheduleMacroCurve(mc, offline, auto && auto.macro, 0);
   mc.output.connect(offline.destination);
   const src = offline.createBufferSource();
   src.buffer = pre;
@@ -4160,13 +4222,15 @@ function MasteringReport({
     className: "mreport-row"
   }, React.createElement("span", null, "True Peak"), React.createElement("b", {
     className: tpOk ? 'mreport-ok' : 'mreport-warn'
-  }, f1(report.before.tp), " \u2192 ", f1(report.after.tp), " dBTP")), React.createElement("div", {
+  }, f1(report.before.tp), " \u2192 ", f1(report.after.tp), " dBTP")), report.lraBefore != null && report.lraAfter != null && React.createElement("div", {
+    className: "mreport-row"
+  }, React.createElement("span", null, "\uC74C\uB7C9 \uBCC0\uD654\uD3ED (LRA)"), React.createElement("b", null, f1(report.lraBefore), " \u2192 ", f1(report.lraAfter), " LU")), React.createElement("div", {
     className: "mreport-row"
   }, React.createElement("span", null, "\uD1A4 \uBCF4\uC815"), React.createElement("b", null, eq.length ? eq.map(e => (e.freq >= 1000 ? e.freq / 1000 + 'k' : e.freq) + ' ' + (e.gain > 0 ? '+' : '') + e.gain.toFixed(1)).join(' · ') : '없음')), React.createElement(SpectrumCompare, {
     report: report
   }), React.createElement("div", {
     className: "mreport-note"
-  }, report.reached ? '' : '목표 음량까지 올리면 리미터 한계(True Peak 상한)에 걸려서, 도달 가능한 최대치로 맞췄어요. ', "\"\uB9C8\uC2A4\uD130\uB9C1 \uC804\"\uC740 \uCC44\uB110 \uBBF9\uC2A4(\uB9C8\uC2A4\uD130 \uCCB4\uC778 \uD1B5\uACFC \uC804) \uAE30\uC900\uC774\uC5D0\uC694. \uCC44\uB110 \uBBF9\uC2A4\uB97C \uBC14\uAFB8\uBA74 \uB2E4\uC2DC \uC2E4\uD589\uD574\uC8FC\uC138\uC694.", report.mode === 'reference' ? ' 레퍼런스의 음량·톤 밸런스에 맞춘 결과예요(측정 기반, 장르 인식 아님).' : ' 톤 보정은 상업 음원의 일반적인 기울기에서 크게 벗어난 부분만 완화해요(장르 무관 추정).'));
+  }, report.reached ? '' : '목표 음량까지 올리면 리미터 한계(True Peak 상한)에 걸려서, 도달 가능한 최대치로 맞췄어요. ', report.compApplied < report.compPreset ? '이미 다이내믹이 좁은 곡이라 버스 컴프를 ' + report.compPreset + '%에서 ' + report.compApplied + '%로 줄였어요. ' : '', "\"\uB9C8\uC2A4\uD130\uB9C1 \uC804\"\uC740 \uCC44\uB110 \uBBF9\uC2A4(\uB9C8\uC2A4\uD130 \uCCB4\uC778 \uD1B5\uACFC \uC804) \uAE30\uC900\uC774\uC5D0\uC694. \uCC44\uB110 \uBBF9\uC2A4\uB97C \uBC14\uAFB8\uBA74 \uB2E4\uC2DC \uC2E4\uD589\uD574\uC8FC\uC138\uC694.", report.mode === 'reference' ? ' 레퍼런스의 음량·톤 밸런스에 맞춘 결과예요(측정 기반, 장르 인식 아님).' : ' 톤 보정은 상업 음원의 일반적인 기울기에서 크게 벗어난 부분만 완화해요(장르 무관 추정).'));
 }
 function GrBars({
   curve
@@ -5059,6 +5123,7 @@ function App() {
   const [masterAuto, setMasterAuto] = useState(NEUTRAL_AUTO);
   const [masterReport, setMasterReport] = useState(null);
   const [diffResult, setDiffResult] = useState(null);
+  const [dynRestore, setDynRestore] = useState(60);
   const [isDiffing, setIsDiffing] = useState(false);
   const [masteringStep, setMasteringStep] = useState('');
   const [masteringProgress, setMasteringProgress] = useState(0);
@@ -5089,6 +5154,11 @@ function App() {
   useEffect(() => {
     syncMasterParams(audioRef.current, masterKnobs, masterVolume, masterBypass, masterAuto);
   }, [masterKnobs, masterVolume, masterBypass, masterAuto]);
+  useEffect(() => {
+    const g = audioRef.current;
+    if (!g || !isPlaying) return;
+    scheduleMacroCurve(g.mc, g.ctx, masterAuto.macro, playStartOffsetRef.current + (g.ctx.currentTime - playStartCtxTimeRef.current));
+  }, [masterAuto]);
   useEffect(() => {
     syncGroupParams(audioRef.current, groupState);
   }, [groupState]);
@@ -5222,6 +5292,7 @@ function App() {
       sources.master = src;
     }
     activeSourcesRef.current = sources;
+    scheduleMacroCurve(g.mc, g.ctx, masterAuto.macro, offset);
     playStartCtxTimeRef.current = now;
     playStartOffsetRef.current = offset;
     setIsPlaying(true);
@@ -5932,13 +6003,6 @@ function App() {
     setMasterReport(null);
     setMasterBypass(false);
     const preset = TARGET_PRESETS[loudnessTarget];
-    const knobs = {
-      comp: preset.comp,
-      drive: preset.drive,
-      width: preset.width,
-      limit: preset.limit
-    };
-    setMasterKnobs(knobs);
     setMasterVolume(AUTO_MASTER_VOLUME);
     const step = (txt, pct) => {
       setMasteringStep(txt);
@@ -5960,6 +6024,17 @@ function App() {
         lufs: measureIntegratedLufs(preCh, fsr),
         tp: measureTruePeakDb(preCh)
       };
+      const preContour = measureLoudnessContour(preCh, fsr);
+      const lraBefore = preContour ? preContour.lra : null;
+      const compScale = lraBefore != null ? Math.max(0.1, Math.min(1, (lraBefore - 1.5) / 4)) : 1;
+      const knobs = {
+        comp: Math.round(preset.comp * compScale),
+        drive: preset.drive,
+        width: preset.width,
+        limit: preset.limit
+      };
+      setMasterKnobs(knobs);
+      const macro = buildMacroCurve(preContour && preContour.timeline, pre.length / fsr, dynRestore);
       const spec = measureThirdOctaveSpectrum(preCh, fsr);
       let refSpec = null,
         refLufs = null;
@@ -5985,7 +6060,8 @@ function App() {
         await step('라우드니스 맞추는 중... (' + iterations + '/4)', 45 + i * 12);
         rendered = await renderMasterOnly(pre, knobs, AUTO_MASTER_VOLUME, {
           eq: eqRes.eq,
-          makeupDb
+          makeupDb,
+          macro
         });
         const ch = bufferChannels(rendered);
         const lim = applyTruePeakLimiter(ch, fsr, TRUE_PEAK_CEILING_DB);
@@ -6004,9 +6080,11 @@ function App() {
       }
       await step('결과 검증 중...', 95);
       const specAfter = measureThirdOctaveSpectrum(bufferChannels(rendered), fsr);
+      const afterContour = measureLoudnessContour(bufferChannels(rendered), fsr);
       const auto = {
         eq: eqRes.eq,
-        makeupDb
+        makeupDb,
+        macro
       };
       setMasterAuto(auto);
       setMasteredPeaks(computePeaks(rendered, 100));
@@ -6018,6 +6096,11 @@ function App() {
         reached,
         iterations,
         makeupDb,
+        lraBefore,
+        lraAfter: afterContour ? afterContour.lra : null,
+        dynRestore,
+        compApplied: knobs.comp,
+        compPreset: preset.comp,
         before,
         after,
         eq: AUTO_EQ_FREQS.map((f, i) => ({
@@ -6446,7 +6529,17 @@ function App() {
     className: "preset-btn-label"
   }, TARGET_PRESETS[key].label), React.createElement("span", {
     className: "preset-btn-lufs"
-  }, TARGET_PRESETS[key].lufs)))), React.createElement("button", {
+  }, TARGET_PRESETS[key].lufs)))), React.createElement("div", {
+    className: "dyn-row"
+  }, React.createElement("span", {
+    className: "gr-label"
+  }, "\uB2E4\uC774\uB0B4\uBBF9 \uBCF5\uC6D0 \xB7 \uACE1\uC758 \uD070 \uD750\uB984(\uBC8C\uC2A4\u2194\uD6C4\uB834) \uD0A4\uC6B0\uAE30 ", dynRestore, "%"), React.createElement(IntensitySlider, {
+    value: dynRestore,
+    onChange: setDynRestore,
+    size: "sm"
+  }), React.createElement("span", {
+    className: "mreport-note"
+  }, "\uACE1\uC774 \uC6D0\uB798 \uAC00\uC9C4 \uC74C\uB7C9 \uD750\uB984\uC744 \uBD80\uB4DC\uB7FD\uAC8C \uC99D\uD3ED\uD574\uC694(\uCD5C\uB300 \xB13dB). \uC774\uBBF8 \uD3C9\uD3C9\uD55C \uACE1\uC740 \uD6A8\uACFC\uAC00 \uC791\uC744 \uC218 \uC788\uC5B4\uC694. \uB2E4\uC74C \uB9C8\uC2A4\uD130\uB9C1\uBD80\uD130 \uC801\uC6A9\uB3FC\uC694.")), React.createElement("button", {
     type: "button",
     className: "gr-btn",
     onClick: refreshMasterGr,
