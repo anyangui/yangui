@@ -1017,6 +1017,7 @@
 <div id="toast-root"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="md-client.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.0/lame.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
@@ -1033,6 +1034,7 @@
       setTimeout(function () { el.remove(); }, 250);
     }, 2600);
   };
+  if (window.MD) window.MD.mountNav({ studioButton: false });
   // --- Demo auth (localStorage-only; see styles.css comment for caveats) ---
   var AUTH_ACCOUNTS_KEY = 'mixdeck_accounts_v1';
   var AUTH_SESSION_KEY = 'mixdeck_session_v1';

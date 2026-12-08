@@ -3,145 +3,103 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>관리자 페이지 — MixDeck AI</title>
+<title>관리자 — MixDeck AI</title>
+<meta name="description" content="MixDeck AI 관리자">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
-<style>
-  body { font-family: var(--font-body); }
-  .admin-wrap { max-width: 900px; margin: 0 auto; padding: calc(var(--nav-height) + 40px) max(16px, env(safe-area-inset-left, 0px)) 48px; }
-  .admin-notice {
-    display: flex; gap: 10px; padding: 14px 16px; border-radius: 12px;
-    border: 1px solid rgba(255,182,72,0.4); background: rgba(255,182,72,0.08);
-    color: var(--warn); font-size: 13px; line-height: 1.6; margin-bottom: 24px;
-  }
-  .admin-title { font-family: var(--font-display); font-size: 26px; font-weight: 700; margin: 0 0 6px; }
-  .admin-sub { color: var(--text-dim); font-size: 14px; margin: 0 0 24px; }
-  .admin-table { width: 100%; border-collapse: collapse; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-  .admin-table th, .admin-table td { text-align: left; padding: 11px 14px; font-size: 13.5px; border-bottom: 1px solid var(--border); }
-  .admin-table th { color: var(--text-faint); font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
-  .admin-table tr:last-child td { border-bottom: none; }
-  .admin-empty { color: var(--text-faint); font-size: 13.5px; padding: 32px; text-align: center; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; }
-  .admin-del-btn { font-size: 11.5px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--bg-raised); color: var(--text-dim); cursor: pointer; }
-  .admin-del-btn:hover { border-color: var(--danger); color: var(--danger); }
-  .admin-gate { max-width: 420px; margin: 120px auto 0; text-align: center; color: var(--text-dim); font-size: 14.5px; line-height: 1.8; }
-  .admin-gate a { color: var(--accent); }
-</style>
 </head>
 <body>
-
 <nav class="site-nav">
   <div class="site-nav-inner">
-    <a class="site-logo" href="index.html">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>
-      Mix<span>Deck</span> AI
-    </a>
+    <a class="site-logo" href="index.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>Mix<span>Deck</span> AI</a>
     <div class="site-nav-links">
+      <a href="index.html#how">이용 방법</a>
       <a href="index.html#features">서비스 소개</a>
-      <a href="index.html#about">회사 소개</a>
+      <a href="index.html#pricing">요금</a>
+      <a href="contact.html">문의하기</a>
     </div>
-    <div class="site-nav-actions" id="navAuthSlot"></div>
+    <div class="site-nav-actions" id="navAuthSlot"><a class="nav-btn primary" href="studio.html">스튜디오 열기</a></div>
   </div>
 </nav>
+<main class="page">
 
-<main class="admin-wrap">
-  <div class="admin-notice">
-    ⚠ <span>이 목록은 <b>지금 사용 중인 이 브라우저</b>에만 저장된 데모 계정이에요. 실제 서버·데이터베이스가 없어서 다른 사람이나 다른 기기에서 가입한 계정은 여기 보이지 않습니다. 실제 사용자 관리 기능이 아니라 UI 데모예요.</span>
+<h1 class="page-title">관리자</h1>
+<p class="page-sub">문의, 사용자, 스템 분리 작업 현황을 확인합니다.</p>
+<div id="box"></div>
+<div id="app" hidden>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="overview" type="button">개요</button>
+    <button class="tab" data-tab="inquiries" type="button">문의 <span class="badge warn" id="newBadge" hidden></span></button>
+    <button class="tab" data-tab="users" type="button">사용자</button>
+    <button class="tab" data-tab="jobs" type="button">분리 작업</button>
   </div>
+  <div id="panel"></div>
+</div>
 
-  <div id="adminGate" class="admin-gate" hidden>
-    로그인하셔야 이 페이지를 볼 수 있어요.<br>
-    <a href="index.html">홈으로 가서 로그인하기 →</a>
-  </div>
-
-  <div id="adminContent" hidden>
-    <h1 class="admin-title">관리자 페이지 (데모)</h1>
-    <p class="admin-sub">이 브라우저에 가입된 계정 목록</p>
-    <table class="admin-table" id="adminTable">
-      <thead><tr><th>닉네임</th><th>이메일</th><th>가입일</th><th></th></tr></thead>
-      <tbody id="adminTbody"></tbody>
-    </table>
-    <div class="admin-empty" id="adminEmpty" hidden>아직 가입된 계정이 없어요.</div>
-  </div>
 </main>
-
+<footer class="site-footer">
+  <div><a href="index.html">홈</a><a href="studio.html">스튜디오</a><a href="contact.html">문의하기</a><a href="privacy.html">개인정보 처리방침</a><a href="terms.html">이용약관</a></div>
+  <div>MixDeck AI는 현재 베타 버전입니다.</div>
+</footer>
 <div id="toast-root"></div>
+<script src="md-client.js"></script>
 <script>
-  window.showToast = function showToast(msg) {
-    var root = document.getElementById('toast-root');
-    var el = document.createElement('div');
-    el.className = 'toast';
-    el.textContent = msg;
-    root.appendChild(el);
-    requestAnimationFrame(function () { el.classList.add('show'); });
-    setTimeout(function () {
-      el.classList.remove('show');
-      setTimeout(function () { el.remove(); }, 250);
-    }, 2600);
-  };
+(async function () {
+  var nav = await MD.mountNav();
+  var box = document.getElementById('box'), app = document.getElementById('app'), panel = document.getElementById('panel');
+  if (!nav.health) { MD.noServerNotice(box); return; }
+  if (!nav.user) { location.replace('login.html?next=admin.html'); return; }
+  if (nav.user.role !== 'admin') { box.innerHTML = '<div class="notice warn">관리자 권한이 필요한 페이지예요.</div>'; return; }
+  app.hidden = false;
+  var CAT = { general: '일반', bug: '오류', account: '계정', privacy: '개인정보', business: '제휴' };
+  var STATUS = { queued: ['대기', 'warn'], running: ['처리 중', 'warn'], done: ['완료', 'ok'], failed: ['실패', 'bad'] };
+  var tab = 'overview';
 
-  var AUTH_ACCOUNTS_KEY = 'mixdeck_accounts_v1';
-  var AUTH_SESSION_KEY = 'mixdeck_session_v1';
-  function mdGetAccounts() { try { return JSON.parse(localStorage.getItem(AUTH_ACCOUNTS_KEY) || '[]'); } catch (e) { return []; } }
-  function mdSaveAccounts(list) { try { localStorage.setItem(AUTH_ACCOUNTS_KEY, JSON.stringify(list)); } catch (e) {} }
-  function mdGetSession() { try { return JSON.parse(localStorage.getItem(AUTH_SESSION_KEY) || 'null'); } catch (e) { return null; } }
-  function mdClearSession() { try { localStorage.removeItem(AUTH_SESSION_KEY); } catch (e) {} }
-
-  var navSlot = document.getElementById('navAuthSlot');
-  var session = mdGetSession();
-  var accounts = mdGetAccounts();
-
-  function renderNav() {
-    navSlot.innerHTML = '';
-    if (session) {
-      var acc = accounts.filter(function (a) { return a.email === session.email; })[0];
-      var span = document.createElement('span');
-      span.className = 'nav-user';
-      span.textContent = (acc ? acc.nickname : session.email) + '님';
-      var logoutBtn = document.createElement('button');
-      logoutBtn.type = 'button'; logoutBtn.className = 'nav-btn'; logoutBtn.textContent = '로그아웃';
-      logoutBtn.addEventListener('click', function () { mdClearSession(); location.href = 'index.html'; });
-      navSlot.appendChild(span);
-      navSlot.appendChild(logoutBtn);
+  async function render() {
+    var stats = await MD.api('GET', '/api/admin/stats');
+    var nb = document.getElementById('newBadge');
+    nb.hidden = !stats.newInquiries; nb.textContent = stats.newInquiries;
+    if (tab === 'overview') {
+      var jobs = {}; stats.jobs.forEach(function (j) { jobs[j.status] = j.n; });
+      panel.innerHTML = '<div class="stat-grid">' +
+        '<div class="stat"><span class="muted">가입자</span><b>' + stats.users + '</b></div>' +
+        '<div class="stat"><span class="muted">서버 보관 파일</span><b>' + stats.files + '</b><span class="faint">' + MD.fmtBytes(stats.storageBytes) + '</span></div>' +
+        '<div class="stat"><span class="muted">새 문의</span><b>' + stats.newInquiries + '</b></div>' +
+        '<div class="stat"><span class="muted">분리 완료 / 실패</span><b>' + (jobs.done || 0) + ' / ' + (jobs.failed || 0) + '</b><span class="faint">대기·진행 ' + ((jobs.queued || 0) + (jobs.running || 0)) + '</span></div></div>' +
+        '<div class="notice" style="margin-top:16px">서버 보관 파일은 올린 지 24시간이 지나면 5분 단위 점검에서 자동 삭제됩니다.</div>';
+    } else if (tab === 'inquiries') {
+      var q = (await MD.api('GET', '/api/admin/inquiries')).inquiries;
+      panel.innerHTML = q.length ? q.map(function (i) {
+        return '<div class="card"><div class="row space"><div><span class="badge">' + (CAT[i.category] || i.category) + '</span> <b>' + MD.esc(i.name || '이름 없음') + '</b> <a href="mailto:' + MD.esc(i.email) + '" style="color:var(--accent)">' + MD.esc(i.email) + '</a></div>' +
+          '<div class="row"><span class="faint">' + MD.fmtDate(i.createdAt) + '</span><select class="select" style="width:auto;padding:6px 10px" data-inq="' + i.id + '">' +
+          ['new', 'read', 'done'].map(function (s) { return '<option value="' + s + '"' + (i.status === s ? ' selected' : '') + '>' + ({ new: '새 문의', read: '확인함', done: '처리 완료' })[s] + '</option>'; }).join('') + '</select></div></div>' +
+          '<p style="white-space:pre-wrap;line-height:1.7;margin:12px 0 0;font-size:14.5px">' + MD.esc(i.message) + '</p></div>';
+      }).join('') : '<p class="muted">문의가 없어요.</p>';
+    } else if (tab === 'users') {
+      var u = (await MD.api('GET', '/api/admin/users')).users;
+      panel.innerHTML = '<div class="card table-wrap"><table class="table"><thead><tr><th>이메일</th><th>닉네임</th><th>권한</th><th>가입</th><th>마지막 로그인</th></tr></thead><tbody>' + u.map(function (x) {
+        return '<tr><td>' + MD.esc(x.email) + '</td><td>' + MD.esc(x.name) + '</td><td>' + x.role + '</td><td class="mono">' + MD.fmtDate(x.createdAt) + '</td><td class="mono">' + MD.fmtDate(x.lastLoginAt) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
     } else {
-      var loginLink = document.createElement('a');
-      loginLink.className = 'nav-btn'; loginLink.href = 'index.html'; loginLink.textContent = '로그인';
-      navSlot.appendChild(loginLink);
-    }
-    var studioLink = document.createElement('a');
-    studioLink.className = 'nav-btn primary'; studioLink.href = 'studio.html'; studioLink.textContent = '스튜디오 열기';
-    navSlot.appendChild(studioLink);
-  }
-  renderNav();
-
-  if (!session) {
-    document.getElementById('adminGate').hidden = false;
-  } else {
-    document.getElementById('adminContent').hidden = false;
-    var tbody = document.getElementById('adminTbody');
-    if (!accounts.length) {
-      document.getElementById('adminTable').hidden = true;
-      document.getElementById('adminEmpty').hidden = false;
-    } else {
-      accounts.forEach(function (a) {
-        var tr = document.createElement('tr');
-        var tdNick = document.createElement('td'); tdNick.textContent = a.nickname;
-        var tdEmail = document.createElement('td'); tdEmail.textContent = a.email;
-        var tdDate = document.createElement('td'); tdDate.textContent = new Date(a.createdAt).toLocaleDateString('ko-KR');
-        var tdActions = document.createElement('td');
-        var delBtn = document.createElement('button');
-        delBtn.type = 'button'; delBtn.className = 'admin-del-btn'; delBtn.textContent = '삭제';
-        delBtn.addEventListener('click', function () {
-          var next = mdGetAccounts().filter(function (x) { return x.email !== a.email; });
-          mdSaveAccounts(next);
-          window.showToast('"' + a.nickname + '" 계정을 삭제했어요');
-          setTimeout(function () { location.reload(); }, 400);
-        });
-        tdActions.appendChild(delBtn);
-        tr.appendChild(tdNick); tr.appendChild(tdEmail); tr.appendChild(tdDate); tr.appendChild(tdActions);
-        tbody.appendChild(tr);
-      });
+      var j = (await MD.api('GET', '/api/admin/jobs')).jobs;
+      panel.innerHTML = '<div class="card table-wrap"><table class="table"><thead><tr><th>시각</th><th>사용자</th><th>상태</th><th>엔진</th><th>보관</th><th>오류</th></tr></thead><tbody>' + j.map(function (x) {
+        var st = STATUS[x.status] || [x.status, ''];
+        return '<tr><td class="mono">' + MD.fmtDate(x.createdAt) + '</td><td>' + MD.esc(x.email) + '</td><td><span class="badge ' + st[1] + '">' + st[0] + '</span></td><td>' + MD.esc(x.engine) + '</td><td>' + (x.retention === 'once' ? '다운로드 후 삭제' : '24시간') + '</td><td class="muted">' + MD.esc(x.error || '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
     }
   }
+  document.getElementById('tabs').addEventListener('click', function (e) {
+    var t = e.target.closest('.tab'); if (!t) return;
+    tab = t.getAttribute('data-tab');
+    document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('active', b === t); });
+    render();
+  });
+  panel.addEventListener('change', async function (e) {
+    var id = e.target.getAttribute('data-inq'); if (!id) return;
+    try { await MD.api('PATCH', '/api/admin/inquiries/' + id, { json: { status: e.target.value } }); MD.toast('상태를 바꿨어요'); render(); } catch (ex) { MD.toast(ex.message); }
+  });
+  render();
+})();
 </script>
 </body>
 </html>

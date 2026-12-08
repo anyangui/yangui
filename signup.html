@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>회원가입 — MixDeck AI</title>
+<meta name="description" content="MixDeck AI 회원가입">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="site-nav-inner">
+    <a class="site-logo" href="index.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>Mix<span>Deck</span> AI</a>
+    <div class="site-nav-links">
+      <a href="index.html#how">이용 방법</a>
+      <a href="index.html#features">서비스 소개</a>
+      <a href="index.html#pricing">요금</a>
+      <a href="contact.html">문의하기</a>
+    </div>
+    <div class="site-nav-actions" id="navAuthSlot"><a class="nav-btn primary" href="studio.html">스튜디오 열기</a></div>
+  </div>
+</nav>
+<main class="page narrow">
+
+<h1 class="page-title">회원가입</h1>
+<p class="page-sub">스템 분리 같은 서버 기능을 쓰려면 계정이 필요해요. 믹싱·마스터링만 하신다면 가입 없이도 스튜디오를 쓸 수 있어요.</p>
+<div id="box"></div>
+<form id="form" class="card" novalidate hidden>
+  <div class="field"><label for="name">닉네임</label><input class="input" id="name" type="text" maxlength="60" autocomplete="nickname"></div>
+  <div class="field"><label for="email">이메일</label><input class="input" id="email" type="email" autocomplete="email" required></div>
+  <div class="field"><label for="password">비밀번호</label><input class="input" id="password" type="password" autocomplete="new-password" required minlength="8"><div class="field-hint">8자 이상. 비밀번호는 복원할 수 없는 방식(scrypt)으로 암호화해서 저장해요.</div></div>
+  <div class="field"><label for="password2">비밀번호 확인</label><input class="input" id="password2" type="password" autocomplete="new-password" required></div>
+  <label class="check"><input type="checkbox" id="agree"><span><a href="terms.html" target="_blank" rel="noopener">이용약관</a>과 <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a>에 동의합니다. (필수)</span></label>
+  <p class="form-error" id="err" role="alert"></p>
+  <button class="btn btn-primary" style="width:100%" id="submit" type="submit">가입하기</button>
+  <p class="muted" style="font-size:13.5px;margin:16px 0 0;text-align:center">이미 계정이 있나요? <a href="login.html" id="toLogin" style="color:var(--accent)">로그인</a></p>
+</form>
+<div class="notice">올리신 곡은 <b>최대 24시간</b>만 서버에 있고, 직접 선택해서 <b>다운로드 후 바로 삭제</b>하거나 언제든 삭제할 수 있어요.</div>
+
+</main>
+<footer class="site-footer">
+  <div><a href="index.html">홈</a><a href="studio.html">스튜디오</a><a href="contact.html">문의하기</a><a href="privacy.html">개인정보 처리방침</a><a href="terms.html">이용약관</a></div>
+  <div>MixDeck AI는 현재 베타 버전입니다.</div>
+</footer>
+<div id="toast-root"></div>
+<script src="md-client.js"></script>
+<script>
+(async function () {
+  function safeNext() {
+    var n = new URLSearchParams(location.search).get('next') || '';
+    return /^[a-z0-9_-]+\.html(\?[A-Za-z0-9_=&.%-]*)?$/i.test(n) ? n : 'account.html';
+  }
+  var next = safeNext();
+  document.getElementById('toLogin').href = 'login.html?next=' + encodeURIComponent(next);
+  var nav = await MD.mountNav();
+  var box = document.getElementById('box'), form = document.getElementById('form');
+  if (!nav.health) { MD.noServerNotice(box); return; }
+  if (nav.user) { location.replace(next); return; }
+  form.hidden = false;
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var err = document.getElementById('err'), btn = document.getElementById('submit');
+    err.textContent = '';
+    var pw = document.getElementById('password').value;
+    if (pw.length < 8) { err.textContent = '비밀번호는 8자 이상이어야 해요.'; return; }
+    if (pw !== document.getElementById('password2').value) { err.textContent = '비밀번호 확인이 일치하지 않아요.'; return; }
+    if (!document.getElementById('agree').checked) { err.textContent = '이용약관과 개인정보 처리방침에 동의해주세요.'; return; }
+    btn.disabled = true;
+    try {
+      await MD.api('POST', '/api/auth/signup', { json: { name: document.getElementById('name').value, email: document.getElementById('email').value, password: pw, agree: true } });
+      location.href = next;
+    } catch (ex) { err.textContent = ex.message; btn.disabled = false; }
+  });
+})();
+</script>
+</body>
+</html>

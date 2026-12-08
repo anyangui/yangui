@@ -369,13 +369,18 @@
         <a href="#pricing">요금</a>
         <a href="#about">회사 소개</a>
         <a href="studio.html">스튜디오</a>
+        <a href="contact.html">문의하기</a>
+        <a href="privacy.html">개인정보 처리방침</a>
+        <a href="terms.html">이용약관</a>
       </div>
     </div>
-    <div class="footer-note">MixDeck AI는 현재 베타 버전입니다. 모든 오디오 처리는 사용자 브라우저에서만 이루어지며 서버로 전송되지 않습니다.</div>
+    <div class="footer-note">MixDeck AI는 현재 베타 버전입니다. 믹싱·마스터링은 사용자 브라우저에서만 처리되고, 스템 분리를 직접 실행할 때만 해당 곡이 서버로 전송돼요(최대 24시간 보관, 직접 삭제 가능).</div>
   </div>
 </footer>
 
 <div id="toast-root"></div>
+<script src="md-client.js"></script>
+<script>MD.mountNav();</script>
 <script>
   window.showToast = function showToast(msg) {
     var root = document.getElementById('toast-root');

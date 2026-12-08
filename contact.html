@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>문의하기 — MixDeck AI</title>
+<meta name="description" content="MixDeck AI 문의하기와 자주 묻는 질문">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="site-nav-inner">
+    <a class="site-logo" href="index.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>Mix<span>Deck</span> AI</a>
+    <div class="site-nav-links">
+      <a href="index.html#how">이용 방법</a>
+      <a href="index.html#features">서비스 소개</a>
+      <a href="index.html#pricing">요금</a>
+      <a href="contact.html">문의하기</a>
+    </div>
+    <div class="site-nav-actions" id="navAuthSlot"><a class="nav-btn primary" href="studio.html">스튜디오 열기</a></div>
+  </div>
+</nav>
+<main class="page">
+
+<h1 class="page-title">문의하기</h1>
+<p class="page-sub">오류 제보, 계정·개인정보 문의, 제휴 제안 모두 이곳으로 보내주세요. 확인하는 대로 남겨주신 이메일로 답변드릴게요.</p>
+<div id="box"></div>
+<form id="form" class="card" novalidate hidden>
+  <div class="row" style="align-items:flex-start">
+    <div class="field grow" style="min-width:220px"><label for="category">문의 종류</label><select class="select" id="category"><option value="general">일반 문의</option><option value="bug">오류·버그 제보</option><option value="account">계정·로그인</option><option value="privacy">개인정보·파일 삭제</option><option value="business">제휴·비즈니스</option></select></div>
+    <div class="field grow" style="min-width:220px"><label for="name">이름 (선택)</label><input class="input" id="name" maxlength="60"></div>
+  </div>
+  <div class="field"><label for="email">답변 받을 이메일</label><input class="input" id="email" type="email" autocomplete="email" required></div>
+  <div class="field"><label for="message">문의 내용</label><textarea class="textarea" id="message" maxlength="5000" placeholder="어떤 화면에서 무엇을 했을 때 어떤 일이 생겼는지 적어주시면 빨리 확인할 수 있어요."></textarea><div class="field-hint">음원 파일 자체는 첨부하지 않아도 돼요. 필요하면 답변 메일로 따로 요청드릴게요.</div></div>
+  <p class="form-error" id="err" role="alert"></p>
+  <p class="form-ok" id="ok" hidden>문의가 접수됐어요. 남겨주신 이메일로 답변드릴게요.</p>
+  <button class="btn btn-primary" id="submit" type="submit">보내기</button>
+</form>
+<h2 class="page-title" style="font-size:22px;margin:36px 0 14px">자주 묻는 질문</h2>
+<details class="faq"><summary>제가 올린 곡은 서버에 얼마나 보관되나요?</summary><p>스템 분리를 선택해서 올린 곡만 서버로 전송돼요. 올리실 때 <b>“다운로드 후 바로 삭제”</b> 또는 <b>“24시간 보관”</b>을 고르고, 어느 쪽이든 올린 시점부터 24시간이 지나면 자동으로 삭제돼요. 원본은 분리가 끝나는 즉시 삭제되고 결과 스템만 남아요.</p></details>
+<details class="faq"><summary>올린 파일을 직접 삭제할 수 있나요?</summary><p>네. “내 계정” 페이지에서 파일별·작업별로, 또는 한 번에 전부 삭제할 수 있고, 삭제가 이루어진 시각이 “삭제 기록”에 남아요.</p></details>
+<details class="faq"><summary>스튜디오만 쓰면 파일이 서버로 가나요?</summary><p>아니요. 믹싱, 마스터링, 미리듣기, WAV·MP3 내보내기는 모두 사용자 브라우저 안에서 처리돼요. 스템 분리 기능을 직접 실행할 때만 서버를 사용해요.</p></details>
+<details class="faq"><summary>스템 분리는 어떻게 하나요? 품질은요?</summary><p>학습된 소스 분리 모델(Demucs 계열)로 보컬·드럼·베이스·기타로 나눠요. 완벽한 분리는 아니어서 곡에 따라 보컬에 다른 소리가 약간 섞이거나 빠질 수 있어요. 분리된 결과는 스튜디오 채널에 자동으로 배치돼요.</p></details>
+<details class="faq"><summary>마스터링 결과의 음량 수치는 믿을 수 있나요?</summary><p>통합 라우드니스(LUFS)와 True Peak를 국제 표준(ITU-R BS.1770) 방식으로 직접 측정해서 보여드려요. 다만 “어떤 소리가 더 좋은가”는 측정으로 알 수 없어서 귀로 비교해보시길 권해요.</p></details>
+<details class="faq"><summary>비밀번호를 잊어버렸어요.</summary><p>이메일 자동 재설정은 준비 중이에요. 위 양식에서 “계정·로그인”으로 문의해주시면 본인 확인 후 도와드릴게요.</p></details>
+
+</main>
+<footer class="site-footer">
+  <div><a href="index.html">홈</a><a href="studio.html">스튜디오</a><a href="contact.html">문의하기</a><a href="privacy.html">개인정보 처리방침</a><a href="terms.html">이용약관</a></div>
+  <div>MixDeck AI는 현재 베타 버전입니다.</div>
+</footer>
+<div id="toast-root"></div>
+<script src="md-client.js"></script>
+<script>
+(async function () {
+  var nav = await MD.mountNav();
+  var box = document.getElementById('box'), form = document.getElementById('form');
+  if (!nav.health) { MD.noServerNotice(box); return; }
+  form.hidden = false;
+  if (nav.user) { document.getElementById('email').value = nav.user.email; document.getElementById('name').value = nav.user.name || ''; }
+  var pre = new URLSearchParams(location.search).get('type');
+  if (pre && /^(general|bug|account|privacy|business)$/.test(pre)) document.getElementById('category').value = pre;
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var err = document.getElementById('err'), ok = document.getElementById('ok'), btn = document.getElementById('submit');
+    err.textContent = ''; ok.hidden = true; btn.disabled = true;
+    try {
+      await MD.api('POST', '/api/inquiries', { json: { category: document.getElementById('category').value, name: document.getElementById('name').value, email: document.getElementById('email').value, message: document.getElementById('message').value } });
+      ok.hidden = false; document.getElementById('message').value = '';
+    } catch (ex) { err.textContent = ex.message; }
+    btn.disabled = false;
+  });
+})();
+</script>
+</body>
+</html>
