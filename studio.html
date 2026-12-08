@@ -969,6 +969,19 @@
   }
   .chat-send:hover { filter: brightness(1.1); transform: translateY(-1px); }
   .chat-send:disabled { opacity: 0.4; cursor: default; transform: none; }
+  .chat-mic {
+    width: 38px; height: 38px; border-radius: 10px; flex: 0 0 auto;
+    background: var(--bg-raised); color: var(--text-dim);
+    border: 1px solid var(--border-strong);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 120ms;
+  }
+  .chat-mic:hover { color: var(--text); border-color: var(--text-dim); }
+  .chat-mic.unsupported { opacity: 0.45; }
+  .chat-mic.on { color: #fff; background: var(--danger); border-color: var(--danger); animation: mic-pulse 1.2s ease-in-out infinite; }
+  @keyframes mic-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,91,107,0.55); } 50% { box-shadow: 0 0 0 7px rgba(239,91,107,0); } }
+  .chat-voice-note { padding: 0 16px 8px; font-size: 12.5px; line-height: 1.5; color: var(--text-dim); }
+  .chat-voice-note.err { color: var(--warn); }
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -5160,6 +5173,15 @@ const INITIAL_MESSAGES = [{
 }];
 const CHAT_FALLBACK = '무슨 뜻인지 정확히 파악하지 못했어요. "보컬 좀 키워줘", "베이스 줄이고 드럼 키워줘", "보컬 AI 느낌 줄여줘"처럼 말해보시면 제가 바로 믹서를 조정해드려요.';
 const QUICK_CHIPS = ['보컬 선명하게', 'AI 쇳소리 제거', '펀치감 추가', '먹먹함 해결'];
+const VOICE_ERRORS = {
+  'not-allowed': '마이크 사용이 막혀 있어요. 주소창 왼쪽 아이콘에서 마이크를 허용해주세요.',
+  'service-not-allowed': '이 브라우저에서는 음성 인식 서비스를 쓸 수 없어요.',
+  'no-speech': '말소리가 들리지 않았어요. 마이크 버튼을 다시 누르고 말씀해주세요.',
+  'audio-capture': '마이크를 찾지 못했어요. 마이크 연결을 확인해주세요.',
+  'network': '음성 인식 서비스에 연결하지 못했어요. 인터넷 연결을 확인해주세요.',
+  'language-not-supported': '한국어 음성 인식을 지원하지 않는 브라우저예요.'
+};
+const VOICE_PRIVACY_NOTE = '음성은 브라우저(Chrome·Edge 등)가 제공하는 음성 인식 서비스로 전송돼 글자로 바뀌어요. MixDeck 서버를 거치지 않고, 곡 파일은 전송되지 않아요.';
 function ChatPanel({
   messages,
   onSend,
@@ -5167,7 +5189,85 @@ function ChatPanel({
   onUndo
 }) {
   const [input, setInput] = useState('');
+  const [listening, setListening] = useState(false);
+  const [voiceNote, setVoiceNote] = useState({
+    text: '',
+    error: false
+  });
+  const recRef = useRef(null);
+  const baseTextRef = useRef('');
   const scrollRef = useRef(null);
+  const toggleVoice = () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      setVoiceNote({
+        text: '이 브라우저는 음성 인식을 지원하지 않아요. Chrome이나 Edge에서 써주세요.',
+        error: true
+      });
+      return;
+    }
+    if (recRef.current) {
+      recRef.current.stop();
+      return;
+    }
+    const rec = new SR();
+    rec.lang = 'ko-KR';
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    baseTextRef.current = input.trim() ? input.trim() + ' ' : '';
+    let firstUse = false;
+    try {
+      firstUse = !window.localStorage.getItem('mixdeck_voice_note_v1');
+      window.localStorage.setItem('mixdeck_voice_note_v1', '1');
+    } catch (e) {}
+    rec.onstart = () => {
+      setListening(true);
+      setVoiceNote({
+        text: firstUse ? '듣고 있어요… 말씀하세요. ' + VOICE_PRIVACY_NOTE : '듣고 있어요… 말씀하세요',
+        error: false
+      });
+    };
+    rec.onresult = e => {
+      let text = '';
+      for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
+      setInput(baseTextRef.current + text.trim());
+    };
+    rec.onerror = e => {
+      if (e.error === 'aborted') return;
+      setVoiceNote({
+        text: VOICE_ERRORS[e.error] || '음성 인식에 실패했어요. (' + e.error + ')',
+        error: true
+      });
+    };
+    rec.onend = () => {
+      setListening(false);
+      recRef.current = null;
+      setVoiceNote(prev => prev.error ? prev : {
+        text: '',
+        error: false
+      });
+      const el = document.getElementById('chat-input');
+      if (el) el.focus();
+    };
+    recRef.current = rec;
+    try {
+      rec.start();
+    } catch (err) {
+      recRef.current = null;
+      setVoiceNote({
+        text: '음성 인식을 시작하지 못했어요. 잠시 후 다시 눌러주세요.',
+        error: true
+      });
+    }
+  };
+  useEffect(() => () => {
+    if (recRef.current) {
+      try {
+        recRef.current.abort();
+      } catch (e) {}
+    }
+  }, []);
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -5221,18 +5321,28 @@ function ChatPanel({
     key: chip,
     className: "quick-chip",
     onClick: () => onSend(chip)
-  }, chip))), React.createElement("div", {
+  }, chip))), voiceNote.text && React.createElement("div", {
+    className: 'chat-voice-note' + (voiceNote.error ? ' err' : ''),
+    role: "status"
+  }, voiceNote.text), React.createElement("div", {
     className: "chat-input-row"
   }, React.createElement("input", {
     id: "chat-input",
     className: "chat-input",
-    placeholder: "\uC5D4\uC9C0\uB2C8\uC5B4\uC5D0\uAC8C \uC9C8\uBB38\uD558\uAE30...",
+    placeholder: listening ? '듣고 있어요…' : '엔지니어에게 질문하기...',
     value: input,
     onChange: e => setInput(e.target.value),
     onKeyDown: e => {
       if (e.key === 'Enter') submit();
     }
   }), React.createElement("button", {
+    type: "button",
+    className: 'chat-mic' + (listening ? ' on' : '') + (window.SpeechRecognition || window.webkitSpeechRecognition ? '' : ' unsupported'),
+    onClick: toggleVoice,
+    "aria-label": listening ? '음성 입력 끝내기' : '음성으로 입력',
+    "aria-pressed": listening,
+    title: listening ? '누르면 음성 입력을 끝내요' : '음성으로 입력 (한국어) — ' + VOICE_PRIVACY_NOTE
+  }, React.createElement(IconMic, null)), React.createElement("button", {
     className: "chat-send",
     onClick: submit,
     disabled: !input.trim(),
