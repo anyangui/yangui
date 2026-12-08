@@ -792,6 +792,17 @@
   .master-progress { height: 4px; border-radius: 4px; background: rgba(0,0,0,0.25); margin-top: 10px; overflow: hidden; }
   .master-progress-fill { height: 100%; background: var(--accent); transition: width 120ms linear; }
   .master-step { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-dim); margin-top: 6px; }
+  .diff-box { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: rgba(255,255,255,0.02); }
+  .diff-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13.5px; font-weight: 600; margin-bottom: 6px; }
+  .diff-head small { font-size: 11.5px; font-weight: 400; color: var(--text-dim); }
+  .diff-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .diff-table th { text-align: right; font-weight: 500; color: var(--text-dim); padding: 3px 6px; }
+  .diff-table th:first-child, .diff-table td:first-child { text-align: left; }
+  .diff-table td { padding: 3px 6px; border-top: 1px solid rgba(255,255,255,0.05); text-align: right; font-family: var(--font-mono); }
+  .diff-table td:first-child { font-family: inherit; color: var(--text-dim); }
+  .diff-flag { color: #ffb454; }
+  .diff-list { list-style: disc; margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.55; color: var(--text); }
+  .diff-note { font-size: 11.5px; color: var(--text-dim); line-height: 1.5; margin-top: 6px; }
   .mreport { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: rgba(255,255,255,0.02); }
   .mreport-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
   .mreport-title small { font-size: 11.5px; font-weight: 400; color: var(--text-dim); }
@@ -2310,7 +2321,9 @@ function measureThirdOctaveSpectrum(channels, fs) {
     if (!cnt) return -120;
     return 10 * Math.log10(sum / cnt / keep.length / (N * N) + 1e-20) + 10 * Math.log10(cnt); // band power
   });
-  return { centers: THIRD_OCT_CENTERS.slice(), db };
+  const fine = new Float32Array(bins);
+  for (let k = 0; k < bins; k++) fine[k] = 10 * Math.log10(pow[k] / keep.length / (N * N) + 1e-20);
+  return { centers: THIRD_OCT_CENTERS.slice(), db, fine, binHz };
 }
 
 // Brickwall true-peak limiter run on a rendered buffer (in place). Web Audio's
@@ -2397,6 +2410,82 @@ function deriveAutoEq(spec, ref) {
     return Math.round(Math.max(-cap, Math.min(cap, g)) * 10) / 10;
   });
   return { eq, cur, target };
+}
+
+// ---- Dynamics / stereo / bandwidth profile (all plain measurements) ----
+// Short-term loudness (EBU 3342: 3 s window, read every 100 ms) -> loudness range
+// (LRA = 95th minus 10th percentile after the -70 LUFS / -20 LU gates) plus a
+// once-a-second timeline for plotting the loudness contour of a song.
+function measureLoudnessContour(channels, fs) {
+  const hop = Math.round(fs * 0.1), n = channels[0].length, hops = Math.floor(n / hop);
+  if (hops < 30) return null;
+  const energy = new Float64Array(hops);
+  channels.forEach((ch) => {
+    const y = kWeightChannel(ch, fs);
+    for (let h = 0; h < hops; h++) {
+      let sum = 0;
+      for (let i = h * hop, e = i + hop; i < e; i++) sum += y[i] * y[i];
+      energy[h] += sum / hop;
+    }
+  });
+  const loud = (z) => -0.691 + 10 * Math.log10(z);
+  const st = [];
+  let run = 0;
+  for (let h = 0; h < 30; h++) run += energy[h];
+  st.push(run / 30);
+  for (let h = 30; h < hops; h++) { run += energy[h] - energy[h - 30]; st.push(run / 30); }
+  const timeline = [];
+  for (let i = 0; i < st.length; i += 10) timeline.push(st[i] > 0 ? Math.max(-70, loud(st[i])) : -70);
+  const above = st.filter((z) => z > 0 && loud(z) > -70);
+  if (!above.length) return { lra: 0, timeline };
+  const relGate = loud(above.reduce((a, z) => a + z, 0) / above.length) - 20;
+  const kept = above.map(loud).filter((l) => l > relGate).sort((a, b) => a - b);
+  if (kept.length < 2) return { lra: 0, timeline };
+  const pct = (q) => kept[Math.min(kept.length - 1, Math.max(0, Math.round(q * (kept.length - 1))))];
+  return { lra: pct(0.95) - pct(0.1), timeline };
+}
+function measureTrackProfile(channels, fs) {
+  const n = channels[0].length;
+  const lufs = measureIntegratedLufs(channels, fs);
+  const tp = measureTruePeakDb(channels);
+  let peak = 0, sumSq = 0, sL = 0, sR = 0, sLR = 0, mid = 0, side = 0;
+  const stereo = channels.length > 1;
+  for (let i = 0; i < n; i++) {
+    const l = channels[0][i], r = stereo ? channels[1][i] : l;
+    const al = Math.abs(l), ar = Math.abs(r);
+    if (al > peak) peak = al;
+    if (ar > peak) peak = ar;
+    sumSq += l * l + r * r;
+    sL += l * l; sR += r * r; sLR += l * r;
+    const m = (l + r) * 0.5, sd = (l - r) * 0.5;
+    mid += m * m; side += sd * sd;
+  }
+  const rmsDb = 10 * Math.log10(sumSq / (2 * n) + 1e-20);
+  const crestDb = (peak > 0 ? 20 * Math.log10(peak) : -100) - rmsDb;
+  const correlation = sL > 0 && sR > 0 ? sLR / Math.sqrt(sL * sR) : 1;
+  const sideDb = side > 0 && mid > 0 ? Math.max(-60, Math.min(60, 10 * Math.log10(side / mid))) : (side > 0 ? 60 : -60);
+  const contour = measureLoudnessContour(channels, fs);
+  const spec = measureThirdOctaveSpectrum(channels, fs);
+  // bandwidth: the steepest 500 Hz-wide drop between 10 kHz and the top of the band
+  // (a lossy-codec lowpass shows up as a cliff of 20+ dB; natural roll-off doesn't).
+  let cutoffHz = null, cutoffDropDb = 0;
+  if (spec && spec.fine) {
+    const bw = Math.max(1, Math.round(500 / spec.binHz)), top = spec.fine.length - 1 - bw;
+    const avg = (a, b) => { let s = 0; for (let k = a; k < b; k++) s += Math.pow(10, spec.fine[k] / 10); return 10 * Math.log10(s / (b - a) + 1e-20); };
+    for (let k = Math.round(10000 / spec.binHz); k < top; k += Math.max(1, Math.round(100 / spec.binHz))) {
+      const drop = avg(k - bw, k) - avg(k, k + bw);
+      if (drop > cutoffDropDb) { cutoffDropDb = drop; cutoffHz = Math.round(k * spec.binHz / 100) * 100; }
+    }
+    if (cutoffDropDb < 20) cutoffHz = null;
+  }
+  // 5-10 kHz level relative to the 250 Hz-4 kHz body: how bright/"airy" the top is
+  let hfTiltDb = null;
+  if (spec) { const sh = spectrumShape(spec); let s = 0, c = 0; spec.centers.forEach((f, i) => { if (f >= 5000 && f <= 10000) { s += sh[i]; c++; } }); hfTiltDb = c ? s / c : null; }
+  return {
+    lufs, tp, plrDb: tp - lufs, crestDb,
+    lra: contour ? contour.lra : null, timeline: contour ? contour.timeline : null,
+    correlation, sideDb, cutoffHz, cutoffDropDb, hfTiltDb, spec,
+  };
 }
 // ==== MEASURE END ====
 
@@ -3032,6 +3121,96 @@ function SpectrumAnalyzer({ data, height = 44 }) {
 // A thin bar-graph of estimated gain reduction over time (see computeGrCurve)
 // — only the reduction (negative dB) is drawn, as bar height, so it reads
 // like a simple "how hard did this hit" meter rather than a signed graph.
+function resampleCurve(arr, points) {
+  const out = [];
+  for (let i = 0; i < points; i++) {
+    const pos = i / (points - 1) * (arr.length - 1), lo = Math.floor(pos), hi = Math.min(arr.length - 1, lo + 1);
+    out.push(arr[lo] + (arr[hi] - arr[lo]) * (pos - lo));
+  }
+  return out;
+}
+function buildDiffFindings(mine, ref) {
+  const f1 = (v) => v.toFixed(1);
+  const out = [];
+  const dLra = mine.lra != null && ref.lra != null ? mine.lra - ref.lra : 0;
+  if (dLra <= -3) out.push('음량 변화폭(LRA)이 레퍼런스보다 ' + f1(-dLra) + ' LU 좁아요. 곡 전체가 비슷한 크기로 이어져서 파형이 납작한 블록처럼 보이기 쉬워요. 마스터링에서 컴프·리미트를 줄이고 라우드니스 목표를 낮추면 변화가 살아나요.');
+  else if (dLra >= 3) out.push('음량 변화폭(LRA)이 레퍼런스보다 ' + f1(dLra) + ' LU 넓어요. 작은 소리 구간이 상대적으로 너무 작게 들릴 수 있어요.');
+  const dPlr = mine.plrDb - ref.plrDb;
+  if (dPlr <= -2) out.push('피크 대비 음량(PLR)이 레퍼런스보다 ' + f1(-dPlr) + ' dB 작아요 — 이미 많이 눌려 있어서 더 키우면 답답해질 수 있어요.');
+  else if (dPlr >= 2) out.push('피크 대비 음량(PLR)이 레퍼런스보다 ' + f1(dPlr) + ' dB 커요 — 음량을 올릴 여유가 있어요.');
+  const dCorr = mine.correlation - ref.correlation;
+  if (dCorr >= 0.2) out.push('스테레오가 레퍼런스보다 좁아요(모노에 가까움). 마스터링의 WIDTH를 올려보세요.');
+  else if (dCorr <= -0.2) out.push('스테레오가 레퍼런스보다 넓거나 위상이 어긋난 구간이 있어요. 모노로 들었을 때 소리가 줄어드는지 확인해보세요.');
+  if (mine.cutoffHz && !ref.cutoffHz) out.push('고역이 약 ' + (mine.cutoffHz / 1000).toFixed(1) + 'kHz에서 절벽처럼 잘려 있어요(손실 압축 등의 흔적일 수 있어요). 레퍼런스는 그렇지 않아요.');
+  if (mine.hfTiltDb != null && ref.hfTiltDb != null) {
+    const dHf = mine.hfTiltDb - ref.hfTiltDb;
+    if (dHf >= 3) out.push('5~10kHz가 레퍼런스보다 ' + f1(dHf) + ' dB 밝아요. 날카롭게 들릴 수 있어서 쇳소리·치찰음 보정을 올려보세요.');
+    else if (dHf <= -3) out.push('고역이 레퍼런스보다 ' + f1(-dHf) + ' dB 어두워요(에어감 부족). 보컬 에어 보정을 올려보세요.');
+  }
+  const dL = mine.lufs - ref.lufs;
+  if (isFinite(dL) && Math.abs(dL) >= 1.5) out.push('통합 라우드니스가 레퍼런스(' + f1(ref.lufs) + ' LUFS)와 ' + f1(Math.abs(dL)) + ' LU 차이 나요. 마스터링을 실행하면 레퍼런스 음량에 맞춰요.');
+  return out;
+}
+function ContourCompare({ mine, other }) {
+  if (!mine.timeline || !other.timeline || mine.timeline.length < 3 || other.timeline.length < 3) return null;
+  const W = 280, H = 70, P = 120;
+  const rel = (p) => resampleCurve(p.timeline.map((v) => v - p.lufs), P);
+  const a = rel(mine), b = rel(other);
+  const all = [...a, ...b];
+  const lo = Math.max(-30, Math.min(...all)) - 1, hi = Math.min(10, Math.max(...all)) + 1;
+  const pts = (arr) => arr.map((v, i) => (i / (P - 1) * (W - 8) + 4).toFixed(1) + ',' + (H - 4 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (H - 8)).toFixed(1)).join(' ');
+  return (
+    <>
+      <svg className="mreport-spec" viewBox={'0 0 ' + W + ' ' + H} preserveAspectRatio="none" role="img" aria-label="음량 변화 곡선 비교" style={{ height: '70px' }}>
+        <polyline points={pts(b)} fill="none" stroke="#9aa3b2" strokeWidth="1.6" strokeDasharray="4 3" />
+        <polyline points={pts(a)} fill="none" stroke="#39e6c0" strokeWidth="1.8" />
+      </svg>
+      <div className="mreport-legend">
+        <span><i style={{ borderColor: '#39e6c0' }} />내 곡</span>
+        <span><i style={{ borderColor: '#9aa3b2', borderTopStyle: 'dashed' }} />일반 음원(레퍼런스)</span>
+        <span>곡 전체 길이 기준 · 평균 음량 대비 단기 라우드니스</span>
+      </div>
+    </>
+  );
+}
+function DifferencePanel({ result, onClose }) {
+  const { mine, ref, refName } = result;
+  const f1 = (v) => (v != null && isFinite(v) ? v.toFixed(1) : '—');
+  const f2 = (v) => (v != null && isFinite(v) ? v.toFixed(2) : '—');
+  const cut = (p) => (p.cutoffHz ? (p.cutoffHz / 1000).toFixed(1) + ' kHz 절벽' : '없음');
+  const rows = [
+    ['통합 라우드니스 (LUFS)', f1(mine.lufs), f1(ref.lufs), f1(mine.lufs - ref.lufs), 1.5],
+    ['음량 변화폭 LRA (LU)', f1(mine.lra), f1(ref.lra), f1(mine.lra - ref.lra), 3],
+    ['피크 대비 음량 PLR (dB)', f1(mine.plrDb), f1(ref.plrDb), f1(mine.plrDb - ref.plrDb), 2],
+    ['크레스트 팩터 (dB)', f1(mine.crestDb), f1(ref.crestDb), f1(mine.crestDb - ref.crestDb), 2],
+    ['스테레오 상관 (+1=모노)', f2(mine.correlation), f2(ref.correlation), f2(mine.correlation - ref.correlation), 0.2],
+    ['고역 5~10kHz (중역 대비 dB)', f1(mine.hfTiltDb), f1(ref.hfTiltDb), f1(mine.hfTiltDb - ref.hfTiltDb), 3],
+    ['고역 컷오프', cut(mine), cut(ref), '', 0],
+  ];
+  const findings = buildDiffFindings(mine, ref);
+  return (
+    <>
+      <div className="diff-head">측정 차이 진단 <small>내 곡 vs {refName} · AI 판별 모델이 아니라 두 파일의 측정값 비교예요</small></div>
+      <table className="diff-table">
+        <thead><tr><th>항목</th><th>내 곡</th><th>레퍼런스</th><th>차이</th></tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r[0]}>
+              <td>{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td>
+              <td className={r[4] && Math.abs(parseFloat(r[3])) >= r[4] ? 'diff-flag' : ''}>{r[3]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <ContourCompare mine={mine} other={ref} />
+      {findings.length === 0
+        ? <div className="diff-note">측정값이 레퍼런스와 대체로 비슷해요.</div>
+        : <ul className="diff-list">{findings.map((t, i) => <li key={i}>{t}</li>)}</ul>}
+      <div className="diff-note">"내 곡"은 채널 믹스(마스터 체인 통과 전) 기준이에요. 어떤 곡이 더 좋게 들리는지는 측정으로 알 수 없어서, 귀로 비교해보시는 게 꼭 필요해요.</div>
+      <div className="analysis-result-actions"><button type="button" className="gr-btn" onClick={onClose}>닫기</button></div>
+    </>
+  );
+}
 function SpectrumCompare({ report }) {
   if (!report.centers || !report.shapeBefore || !report.shapeAfter) return null;
   const W = 280, H = 84, n = report.centers.length;
@@ -3742,6 +3921,8 @@ function App() {
   const [masteringStatus, setMasteringStatus] = useState('idle');
   const [masterAuto, setMasterAuto] = useState(NEUTRAL_AUTO);
   const [masterReport, setMasterReport] = useState(null);
+  const [diffResult, setDiffResult] = useState(null);
+  const [isDiffing, setIsDiffing] = useState(false);
   const [masteringStep, setMasteringStep] = useState('');
   const [masteringProgress, setMasteringProgress] = useState(0);
 
@@ -4016,6 +4197,7 @@ function App() {
       setBuffers((prev) => ({ ...prev, [id]: audioBuffer }));
       setMasterAuto(NEUTRAL_AUTO);
       setMasterReport(null);
+      setDiffResult(null);
       setFileNames((prev) => ({ ...prev, [id]: file.name }));
       setPeaksMap((prev) => ({ ...prev, [id]: peaks }));
       setTrackPreviewPeaks((prev) => ({ ...prev, [id]: null }));
@@ -4040,6 +4222,7 @@ function App() {
       const arr = await file.arrayBuffer();
       const audioBuffer = await g.ctx.decodeAudioData(arr);
       setReferenceBuffer(audioBuffer);
+      setDiffResult(null);
       setReferenceFileName(file.name);
       setAnalysisResult(null); // any earlier analysis didn't know about this reference
     } catch (err) {
@@ -4048,6 +4231,7 @@ function App() {
     }
   };
   const clearReference = () => {
+    setDiffResult(null);
     setReferenceBuffer(null);
     setReferenceFileName(null);
     setAnalysisResult(null);
@@ -4074,6 +4258,7 @@ function App() {
     setBuffers((prev) => ({ ...prev, [id]: null }));
     setMasterAuto(NEUTRAL_AUTO);
     setMasterReport(null);
+    setDiffResult(null);
     setFileNames((prev) => ({ ...prev, [id]: null }));
     setPeaksMap((prev) => ({ ...prev, [id]: null }));
     setTrackPreviewPeaks((prev) => ({ ...prev, [id]: null }));
@@ -4194,6 +4379,25 @@ function App() {
       window.showToast && window.showToast('다운로드에 실패했어요. 다시 시도해주세요.');
     } finally {
       setIsDownloading(false);
+    }
+  };
+
+  const runDifference = async () => {
+    if (!referenceBuffer || !(duration > 0) || isDiffing) return;
+    setIsDiffing(true);
+    const yieldUi = () => new Promise((r) => setTimeout(r, 30));
+    try {
+      await yieldUi();
+      const pre = await getPreMasterMix({ buffers, tracksState, duration, groupState });
+      await yieldUi();
+      const mine = measureTrackProfile(bufferChannels(pre), pre.sampleRate);
+      await yieldUi();
+      const ref = measureTrackProfile(bufferChannels(referenceBuffer), referenceBuffer.sampleRate);
+      setDiffResult({ mine, ref, refName: referenceFileName });
+    } catch (err) {
+      window.showToast && window.showToast('차이 측정에 실패했어요. 다시 시도해주세요.');
+    } finally {
+      setIsDiffing(false);
     }
   };
 
@@ -4613,6 +4817,22 @@ function App() {
                       <button type="button" className="reference-fav-remove" onClick={() => deleteReferenceFavorite(fav.name)} aria-label={fav.name + ' 즐겨찾기 삭제'}>×</button>
                     </span>
                   ))}
+                </div>
+              )}
+              {referenceFileName && (
+                <div className="diff-box">
+                  {!diffResult ? (
+                    <div className="analysis-banner-row">
+                      <div className="analysis-banner-text">
+                        <strong>일반 음원과 차이 보기</strong> 올려주신 레퍼런스(일반 음원)와 내 곡의 다이내믹·음량 변화 곡선·스테레오·고역을 측정해서 어디가 다른지 보여줘요.
+                      </div>
+                      <button type="button" className="stem-banner-btn" onClick={runDifference} disabled={isDiffing}>
+                        <IconAnalyze /> {isDiffing ? '측정 중…' : '차이 측정하기'}
+                      </button>
+                    </div>
+                  ) : (
+                    <DifferencePanel result={diffResult} onClose={() => setDiffResult(null)} />
+                  )}
                 </div>
               )}
               {!analysisResult ? (
