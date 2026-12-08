@@ -1,0 +1,17 @@
+# Run from the repository root:  docker compose -f server/docker-compose.yml up -d --build
+# Put an HTTPS reverse proxy (Caddy / nginx / your host's load balancer) in front of port 8080:
+# session cookies are marked Secure in production, so plain-http access will not stay logged in.
+services:
+  mixdeck:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    env_file:
+      - .env
+    volumes:
+      - mixdeck-data:/data
+volumes:
+  mixdeck-data:

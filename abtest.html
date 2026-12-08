@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>블라인드 비교 청취 — MixDeck AI</title>
+<meta name="description" content="여러 마스터링 결과를 이름을 가리고 음량을 맞춰 비교하는 도구">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<script src="md-dsp.js"></script>
+</head>
+<body>
+<nav class="site-nav">
+  <div class="site-nav-inner">
+    <a class="site-logo" href="index.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>Mix<span>Deck</span> AI</a>
+    <div class="site-nav-links">
+      <a href="index.html#how">이용 방법</a>
+      <a href="index.html#features">서비스 소개</a>
+      <a href="index.html#pricing">요금</a>
+      <a href="contact.html">문의하기</a>
+    </div>
+    <div class="site-nav-actions" id="navAuthSlot"><a class="nav-btn primary" href="studio.html">스튜디오 열기</a></div>
+  </div>
+</nav>
+<main class="page">
+
+<h1 class="page-title">블라인드 비교 청취</h1>
+<p class="page-sub">같은 곡을 여러 방식으로 마스터링한 파일(원곡, 다른 서비스 결과, MixDeck 결과 등)을 올려서 <b>이름을 가린 채</b> 비교하는 도구예요. 음량을 자동으로 맞춰서, 더 커서 좋게 들리는 착시를 없애요. 파일은 이 브라우저 안에서만 처리되고 어디로도 전송되지 않아요.</p>
+
+<div class="card" id="loadCard">
+  <h2>1. 비교할 파일 올리기 (2~6개)</h2>
+  <p class="card-sub">같은 곡의 서로 다른 버전을 골라주세요. 이름은 결과표에만 보이고, 듣는 중에는 숨겨져요.</p>
+  <label class="btn btn-ghost" style="cursor:pointer"><input id="files" type="file" accept="audio/*" multiple hidden>파일 선택</label>
+  <span class="faint" id="loadMsg" style="margin-left:10px"></span>
+  <div id="versions" style="margin-top:14px"></div>
+  <label class="check" style="margin-top:6px"><input type="checkbox" id="matchOn" checked><span><b>음량 맞추기</b> — 가장 작은 파일의 통합 라우드니스(LUFS)에 맞춰 나머지를 낮춰서 재생해요. 켜두는 것을 권장해요.</span></label>
+</div>
+
+<div class="card" id="roundCard" hidden>
+  <div class="row space"><h2 style="margin:0">2. 들어보고 가장 좋은 것 고르기</h2><span class="badge" id="roundBadge">라운드 1</span></div>
+  <p class="card-sub" style="margin-top:6px">재생 위치는 그대로 두고 버튼만 바꿔서 들어보세요. 번호는 라운드마다 섞여요. 곡의 다른 구간(보컬이 센 곳, 후렴, 조용한 곳)으로 옮겨가며 들으면 더 정확해요.</p>
+  <div class="row" style="margin-bottom:12px"><button class="btn btn-primary btn-sm" id="play" type="button">▶ 재생</button><input id="seek" type="range" min="0" max="1000" value="0" class="grow" aria-label="재생 위치"><span class="mono muted" id="time">0:00 / 0:00</span></div>
+  <div class="row" id="picker" style="margin-bottom:14px"></div>
+  <div class="row"><button class="btn btn-primary" id="choose" type="button" disabled>지금 듣는 것이 가장 좋아요</button><span class="faint" id="chooseHint">버튼으로 하나를 먼저 들어보세요</span></div>
+</div>
+
+<div class="card" id="resultCard" hidden>
+  <div class="row space"><h2 style="margin:0">결과</h2><div class="row"><button class="btn btn-ghost btn-sm" id="csv" type="button">CSV 저장</button><button class="btn btn-danger btn-sm" id="reset" type="button">기록 지우기</button></div></div>
+  <div class="table-wrap" style="margin-top:10px"><table class="table"><thead><tr><th>버전</th><th>선택 횟수</th><th>비율</th><th>LUFS</th></tr></thead><tbody id="results"></tbody></table></div>
+  <p class="notice" id="stat" style="margin-top:12px"></p>
+</div>
+
+</main>
+<footer class="site-footer">
+  <div><a href="index.html">홈</a><a href="studio.html">스튜디오</a><a href="contact.html">문의하기</a><a href="privacy.html">개인정보 처리방침</a><a href="terms.html">이용약관</a></div>
+  <div>MixDeck AI는 현재 베타 버전입니다.</div>
+</footer>
+<div id="toast-root"></div>
+<script src="md-client.js"></script>
+<script>
+(function () {
+  var ctx = null, versions = [], order = [], current = -1, playing = false, startedAt = 0, pausedAt = 0, sources = [], gains = [], picks = [], raf = 0;
+  var $ = function (id) { return document.getElementById(id); };
+  var COLORS = ['#39e6c0', '#8c7bff', '#ffb648', '#ff6b9d', '#6ea8ff', '#c7e85e'];
+
+  function fmtTime(s) { s = Math.max(0, s); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
+  function duration() { return versions.length ? Math.min.apply(null, versions.map(function (v) { return v.buffer.duration; })) : 0; }
+  function targetLufs() { return Math.min.apply(null, versions.map(function (v) { return v.lufs; })); }
+  function gainFor(v) { return $('matchOn').checked ? Math.pow(10, (targetLufs() - v.lufs) / 20) : 1; }
+
+  function renderVersions() {
+    var box = $('versions');
+    box.innerHTML = versions.map(function (v, i) {
+      return '<div class="row" style="padding:8px 0;border-top:1px solid var(--border)"><span style="width:10px;height:10px;border-radius:50%;background:' + COLORS[i % COLORS.length] + '"></span>' +
+        '<input class="input grow" style="padding:7px 10px" data-name="' + i + '" value="' + MD.esc(v.name) + '" aria-label="버전 이름">' +
+        '<span class="mono muted">' + v.lufs.toFixed(1) + ' LUFS</span><span class="mono faint" style="min-width:76px;text-align:right">' + (20 * Math.log10(gainFor(v))).toFixed(1) + ' dB</span>' +
+        '<button class="btn btn-ghost btn-sm" data-remove="' + i + '" type="button">빼기</button></div>';
+    }).join('');
+    $('roundCard').hidden = versions.length < 2;
+    $('resultCard').hidden = !picks.length;
+    if (versions.length >= 2 && !order.length) newRound();
+  }
+
+  async function addFiles(fileList) {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    var msg = $('loadMsg');
+    for (var f of Array.from(fileList)) {
+      if (versions.length >= 6) { msg.textContent = '최대 6개까지 올릴 수 있어요.'; break; }
+      msg.textContent = f.name + ' 분석 중…';
+      try {
+        var buf = await ctx.decodeAudioData(await f.arrayBuffer());
+        var chans = []; for (var c = 0; c < Math.min(2, buf.numberOfChannels); c++) chans.push(buf.getChannelData(c));
+        var lufs = measureIntegratedLufs(chans, buf.sampleRate);
+        if (!isFinite(lufs)) throw new Error('무음이에요');
+        versions.push({ name: f.name.replace(/\.[^.]+$/, ''), buffer: buf, lufs: lufs });
+      } catch (e) { msg.textContent = f.name + ': 읽지 못했어요 (' + e.message + ')'; return renderAfterChange(); }
+    }
+    msg.textContent = '';
+    renderAfterChange();
+  }
+  function renderAfterChange() { stop(); order = []; renderVersions(); updateTime(); }
+
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function newRound() {
+    order = shuffle(versions.map(function (_, i) { return i; }));
+    current = -1;
+    $('roundBadge').textContent = '라운드 ' + (picks.length + 1);
+    $('picker').innerHTML = order.map(function (vi, pos) { return '<button class="btn btn-ghost" data-pos="' + pos + '" type="button" style="min-width:64px">' + (pos + 1) + '</button>'; }).join('');
+    $('choose').disabled = true; $('chooseHint').textContent = '버튼으로 하나를 먼저 들어보세요';
+    applyGains();
+  }
+
+  function applyGains() {
+    if (!ctx) return;
+    gains.forEach(function (g, i) { g.gain.setTargetAtTime(i === order[current] ? gainFor(versions[i]) : 0, ctx.currentTime, 0.012); });
+    document.querySelectorAll('#picker button').forEach(function (b) { b.classList.toggle('btn-primary', Number(b.getAttribute('data-pos')) === current); b.classList.toggle('btn-ghost', Number(b.getAttribute('data-pos')) !== current); });
+  }
+  function position() { return playing ? ctx.currentTime - startedAt : pausedAt; }
+  function startAt(offset) {
+    stopSources();
+    ctx.resume();
+    var t = ctx.currentTime + 0.05;
+    gains = []; sources = [];
+    versions.forEach(function (v, i) {
+      var s = ctx.createBufferSource(); s.buffer = v.buffer;
+      var g = ctx.createGain(); g.gain.value = (current >= 0 && i === order[current]) ? gainFor(v) : 0;
+      s.connect(g); g.connect(ctx.destination); s.start(t, offset);
+      sources.push(s); gains.push(g);
+    });
+    startedAt = t - offset; playing = true; $('play').textContent = '❚❚ 일시정지';
+    tick();
+  }
+  function stopSources() { sources.forEach(function (s) { try { s.stop(); } catch (e) { /* ended */ } }); sources = []; }
+  function stop() { if (playing) pausedAt = position(); playing = false; stopSources(); $('play').textContent = '▶ 재생'; cancelAnimationFrame(raf); }
+  function updateTime() { var d = duration(); $('time').textContent = fmtTime(position()) + ' / ' + fmtTime(d); if (d) $('seek').value = Math.round(position() / d * 1000); }
+  function tick() {
+    updateTime();
+    if (playing && position() >= duration()) { stop(); pausedAt = 0; updateTime(); return; }
+    if (playing) raf = requestAnimationFrame(tick);
+  }
+
+  function stats() {
+    var counts = versions.map(function () { return 0; });
+    picks.forEach(function (p) { counts[p.version] += 1; });
+    var n = picks.length;
+    $('results').innerHTML = versions.map(function (v, i) {
+      return '<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:' + COLORS[i % COLORS.length] + '"></span>' + MD.esc(v.name) + '</td><td class="mono">' + counts[i] + '</td><td class="mono">' + (n ? Math.round(counts[i] / n * 100) + '%' : '—') + '</td><td class="mono muted">' + v.lufs.toFixed(1) + '</td></tr>';
+    }).join('');
+    var msg = n + '라운드 진행. ';
+    if (versions.length === 2 && n >= 1) {
+      var k = Math.max(counts[0], counts[1]), p = 0, C = 1;
+      // two-sided exact binomial test against "no preference" (p = 0.5)
+      function binom(x) { var r = 1; for (var j = 1; j <= x; j++) r = r * (n - x + j) / j; return r * Math.pow(0.5, n); }
+      for (var x = 0; x <= n; x++) if (binom(x) <= binom(k) + 1e-12) p += binom(x);
+      p = Math.min(1, p);
+      msg += '두 버전 사이에 실제 선호 차이가 없는데도 이 정도로 한쪽이 더 많이 뽑힐 확률은 약 ' + Math.round(p * 100) + '%예요. ' + (n < 10 ? '라운드가 적어서(10회 미만) 우연과 구분하기 어려워요. ' : p < 0.05 ? '우연이라고 보기 어려운 차이예요. ' : '아직 뚜렷한 차이는 아니에요. ');
+    } else if (n < 10) { msg += '라운드가 적을수록 결과가 우연에 크게 흔들려요. 라운드를 더 진행해보세요.'; }
+    $('stat').textContent = msg;
+    $('resultCard').hidden = !n;
+  }
+
+  $('files').addEventListener('change', function (e) { addFiles(e.target.files); e.target.value = ''; });
+  $('matchOn').addEventListener('change', function () { renderVersions(); applyGains(); });
+  $('versions').addEventListener('input', function (e) { var i = e.target.getAttribute('data-name'); if (i != null) { versions[i].name = e.target.value || ('버전 ' + (Number(i) + 1)); stats(); } });
+  $('versions').addEventListener('click', function (e) {
+    var i = e.target.getAttribute('data-remove'); if (i == null) return;
+    versions.splice(Number(i), 1); picks = []; renderAfterChange(); stats();
+  });
+  $('picker').addEventListener('click', function (e) {
+    var pos = e.target.getAttribute('data-pos'); if (pos == null || !ctx) return;
+    current = Number(pos);
+    if (!playing) startAt(pausedAt); else applyGains();
+    applyGains();
+    $('choose').disabled = false; $('chooseHint').textContent = '지금 듣는 것: ' + (current + 1) + '번';
+  });
+  $('play').addEventListener('click', function () {
+    if (!ctx || versions.length < 2) return;
+    if (playing) { stop(); } else { if (current < 0) { current = 0; applyGains(); $('choose').disabled = false; $('chooseHint').textContent = '지금 듣는 것: 1번'; } startAt(pausedAt >= duration() ? 0 : pausedAt); }
+  });
+  $('seek').addEventListener('input', function () {
+    var t = Number($('seek').value) / 1000 * duration();
+    if (playing) startAt(t); else { pausedAt = t; updateTime(); }
+  });
+  $('choose').addEventListener('click', function () {
+    if (current < 0) return;
+    picks.push({ round: picks.length + 1, version: order[current], order: order.slice() });
+    stats(); newRound();
+    if (playing) startAt(position());
+  });
+  $('reset').addEventListener('click', function () { if (confirm('이 브라우저의 비교 기록을 지울까요?')) { picks = []; stats(); newRound(); } });
+  $('csv').addEventListener('click', function () {
+    var rows = [['round', 'picked', 'position_order(1st..nth)']].concat(picks.map(function (p) { return [p.round, versions[p.version].name, p.order.map(function (i) { return versions[i].name; }).join(' > ')]; }));
+    var csv = rows.map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = 'mixdeck-blind-test.csv'; document.body.appendChild(a); a.click(); a.remove();
+  });
+  window.__abtest = { versions: function () { return versions; } };
+})();
+</script>
+</body>
+</html>
