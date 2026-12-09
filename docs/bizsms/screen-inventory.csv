@@ -1,7 +1,7 @@
 ﻿frame,title,source_file,login_required,legacy_aspx_url,backend_function,figma_frame,status
 2,메인 랜딩 (LandingV3),bizsms-landing-v3.jsx,N,/ssanIndex.aspx (확인 필요),공지 최신 5건 조회,02. Public > Landing / Desktop 1440 (75:10),Figma built / FE not started
-3,비즈문자 시안 3 · 서비스 안내,bizsms-frames-a.jsx,N,TBD,TBD,Desktop/03_서비스 안내,design done / FE not started
-4,비즈문자 시안 4 · 이용가이드,bizsms-frames-a.jsx,N,TBD,TBD,Desktop/04_이용가이드,design done / FE not started
+3,서비스 안내 (SV3),bizsms-service-v3.jsx,N,TBD (확인 필요),없음 (고정 문구),02. Public > Service / Desktop 1440 (93:2),Figma built & verified vs real render / FE not started
+4,이용가이드 (SV3 · #3과 같은 페이지),bizsms-service-v3.jsx,N,TBD (확인 필요),없음 (고정 문구),02. Public > Service / Desktop 1440 (93:2),Figma built & verified vs real render / FE not started
 5,비즈문자 시안 5 · 로그인,bizsms-frames-a.jsx,N,/Member/Member_Login.aspx?TitleCode=J0101 (확인됨),TBD,Desktop/05_로그인,design done / FE not started
 6,비즈문자 시안 6 · 랜딩 v2,bizsms-frames-a.jsx,N,TBD,TBD,Desktop/06_랜딩 v2,design done / FE not started
 7,비즈문자 시안 7 · 랜딩 v3,bizsms-frames-a.jsx,N,TBD,TBD,Desktop/07_랜딩 v3,design done / FE not started
