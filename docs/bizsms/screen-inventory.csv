@@ -1,0 +1,45 @@
+﻿frame,title,source_file,login_required,legacy_aspx_url,backend_function,figma_frame,status
+2,비즈문자 시안 2,bizsms-frames-a.jsx,N,TBD,TBD,Desktop/02_비즈문자 시안 2,design done / FE not started
+3,비즈문자 시안 3 · 서비스 안내,bizsms-frames-a.jsx,N,TBD,TBD,Desktop/03_서비스 안내,design done / FE not started
+4,비즈문자 시안 4 · 이용가이드,bizsms-frames-a.jsx,N,TBD,TBD,Desktop/04_이용가이드,design done / FE not started
+5,비즈문자 시안 5 · 로그인,bizsms-frames-a.jsx,N,/Member/Member_Login.aspx?TitleCode=J0101 (확인됨),TBD,Desktop/05_로그인,design done / FE not started
+6,비즈문자 시안 6 · 랜딩 v2,bizsms-frames-a.jsx,N,TBD,TBD,Desktop/06_랜딩 v2,design done / FE not started
+7,비즈문자 시안 7 · 랜딩 v3,bizsms-frames-a.jsx,N,TBD,TBD,Desktop/07_랜딩 v3,design done / FE not started
+8,비즈문자 시안 8 · 대시보드 홈,bizsms-frames-a.jsx,Y,TBD,TBD,Desktop/08_대시보드 홈,design done / FE not started
+9,비즈문자 시안 9 · 고객센터/자주찾는질문,bizsms-frames-a.jsx,N,TBD,TBD,Desktop/09_고객센터/자주찾는질문,design done / FE not started
+10,비즈문자 시안 10 · 1:1 상담,bizsms-frames-a.jsx,N,TBD,TBD,Desktop/10_1:1 상담,design done / FE not started
+11,비즈문자 시안 11 · 고객의소리,bizsms-frames-a.jsx,N,TBD,TBD,Desktop/11_고객의소리,design done / FE not started
+12,비즈문자 시안 12 · 공지사항,bizsms-frames-a.jsx,N,TBD,TBD,Desktop/12_공지사항,design done / FE not started
+13,비즈문자 시안 13 · 이벤트,bizsms-frames-a.jsx,N,TBD,TBD,Desktop/13_이벤트,design done / FE not started
+14,비즈문자 시안 14 · 서비스 안내(대시보드),bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/14_서비스 안내(대시보드),design done / FE not started
+15,비즈문자 시안 15 · 이용가이드(대시보드),bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/15_이용가이드(대시보드),design done / FE not started
+16,비즈문자 시안 16 · 일반문자 발송,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/16_일반문자 발송,design done / FE not started
+17,비즈문자 시안 17 · 광고 문자 발송,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/17_광고 문자 발송,design done / FE not started
+18,비즈문자 시안 18 · 주소록 관리,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/18_주소록 관리,design done / FE not started
+19,비즈문자 시안 19 · 사용내역,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/19_사용내역,design done / FE not started
+20,비즈문자 시안 20 · 계산서 안내,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/20_계산서 안내,design done / FE not started
+21,비즈문자 시안 21 · 현금영수증,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/21_현금영수증,design done / FE not started
+22,비즈문자 시안 22 · 입금확인증,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/22_입금확인증,design done / FE not started
+23,비즈문자 시안 23 · 입금대기,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/23_입금대기,design done / FE not started
+24,비즈문자 시안 24 · 요금충전,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/24_요금충전,design done / FE not started
+25,비즈문자 시안 25 · 문자 전송결과,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/25_문자 전송결과,design done / FE not started
+26,비즈문자 시안 26 · 문자 전송결과,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/26_문자 전송결과,design done / FE not started
+27,비즈문자 시안 27 · 예약관리,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/27_예약관리,design done / FE not started
+28,비즈문자 시안 28 · 주소록 등록,bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/28_주소록 등록,design done / FE not started
+29,비즈문자 시안 29 · 주소록 분석,bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/29_주소록 분석,design done / FE not started
+30,비즈문자 시안 30 · 공지사항(대시보드),bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/30_공지사항(대시보드),design done / FE not started
+31,비즈문자 시안 31 · 이벤트(대시보드),bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/31_이벤트(대시보드),design done / FE not started
+32,비즈문자 시안 32 · 1:1 상담(대시보드),bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/32_1:1 상담(대시보드),design done / FE not started
+33,비즈문자 시안 33 · 자주 찾는 질문,bizsms-frames-c.jsx,N,TBD,TBD,Desktop/33_자주 찾는 질문,design done / FE not started
+34,비즈문자 시안 34 · 발신번호 등록,bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/34_발신번호 등록,design done / FE not started
+35,비즈문자 시안 35 · 비밀번호 변경,bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/35_비밀번호 변경,design done / FE not started
+36,비즈문자 시안 36 · 서비스 관리,bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/36_서비스 관리,design done / FE not started
+37,비즈문자 시안 37 · 나의 정보 관리,bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/37_나의 정보 관리,design done / FE not started
+38,비즈문자 시안 38 · 회원 등급,bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/38_회원 등급,design done / FE not started
+39,비즈문자 시안 39 · 사용요금 내역,bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/39_사용요금 내역,design done / FE not started
+40,비즈문자 시안 40 · 서비스 탈퇴,bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/40_서비스 탈퇴,design done / FE not started
+41,비즈문자 · 대시보드,bizsms-dashboard.jsx,Y,TBD,TBD,Desktop/41_대시보드,design done / FE not started
+42,비즈문자 · 주소록 등록대행,bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/42_주소록 등록대행,design done / FE not started
+43,비즈문자 시안 43 · 알림톡 전송결과,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/43_알림톡 전송결과,design done / FE not started
+44,비즈문자 시안 44 · 고객의소리(대시보드),bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/44_고객의소리(대시보드),design done / FE not started
+45,약관/개인정보(LegalPage),bizsms-legal.jsx,N,TBD,TBD,Desktop/45_약관/개인정보(LegalPage),design done / FE not started
