@@ -3,10 +3,11 @@ const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
 const config = require('./config');
+const { createTracks } = require('./tracks');
 const { HttpError, sendJson, readJson, rateLimit, newId } = require('./http-util');
 
 const AUDIO_EXT = new Set(['wav', 'mp3', 'flac', 'm4a', 'aac', 'ogg', 'oga', 'aif', 'aiff']);
-const INQUIRY_CATEGORIES = new Set(['general', 'bug', 'account', 'privacy', 'business']);
+const INQUIRY_CATEGORIES = new Set(['general', 'bug', 'account', 'privacy', 'business', 'copyright']);
 
 function createRoutes({ db, auth, storage, jobs, mailer }) {
   const qInq = {
@@ -96,9 +97,11 @@ function createRoutes({ db, auth, storage, jobs, mailer }) {
       ok: true, version: '0.2.0', auth: true,
       mail: { available: mailer.available() }, requireVerifiedEmail: config.requireVerifiedEmail,
       separation: { available: !!eng.ok, engine: eng.engine, note: eng.note },
-      limits: { maxUploadMB: Math.round(config.maxUploadBytes / 1048576), maxDurationSec: config.maxDurationSec, maxJobsPerDay: config.maxJobsPerDay, retentionHours: Math.round(config.maxRetentionMs / 3600000) },
+      limits: { maxUploadMB: Math.round(config.maxUploadBytes / 1048576), maxDurationSec: config.maxDurationSec, maxJobsPerDay: config.maxJobsPerDay, retentionHours: Math.round(config.maxRetentionMs / 3600000), maxTrackMB: Math.round(config.maxTrackBytes / 1048576) },
     } };
   });
+
+  const tracks = createTracks({ db, storage, mailer, add, helpers: { receiveUpload, probeDuration, needUser, needAdmin, sanitizeName } });
 
   // ---- accounts ----
   add('POST', '/api/auth/signup', async (ctx) => { rateLimit('signup:' + ctx.ip, config.signupsPerHourPerIp, 3600 * 1000); return { status: 201, body: { user: await auth.signup(ctx.req, ctx.res, ctx.body, ctx.ip) } }; }, { json: true });
@@ -133,11 +136,12 @@ function createRoutes({ db, auth, storage, jobs, mailer }) {
     rateLimit('delme:' + u.id, 5, 3600 * 1000);
     if (!(await auth.verifyUserPassword(u.id, ctx.body.password))) throw new HttpError(401, 'bad_credentials', '비밀번호가 올바르지 않아요.');
     const n = storage.removeUserFiles(u.id, 'account_deleted_file', ctx.ip);
-    storage.audit(u.id, 'account_deleted', 'files removed: ' + n, ctx.ip);
+    const nt = tracks.removeUserTracks(u.id, 'account_deleted_track', ctx.ip);
+    storage.audit(u.id, 'account_deleted', 'files removed: ' + n + ', tracks removed: ' + nt, ctx.ip);
     qUserJobsDelete.run(u.id);
     qUsers.del.run(u.id);
     auth.logout(ctx.req, ctx.res);
-    return { body: { ok: true, filesDeleted: n } };
+    return { body: { ok: true, filesDeleted: n, tracksDeleted: nt } };
   }, { json: true });
   add('GET', '/api/audit', async (ctx) => ({ body: { entries: qAudit.all(needUser(ctx).id).map((a) => ({ action: a.action, detail: a.detail, at: a.created_at })) } }));
 
@@ -224,7 +228,7 @@ function createRoutes({ db, auth, storage, jobs, mailer }) {
   add('GET', '/api/admin/stats', async (ctx) => {
     needAdmin(ctx);
     const t = storage.totals();
-    return { body: { users: qUsers.count.get().n, files: t.n, storageBytes: t.bytes, jobs: jobs.adminCounts(), newInquiries: qInq.countNew.get().n } };
+    return { body: { users: qUsers.count.get().n, files: t.n, storageBytes: t.bytes, jobs: jobs.adminCounts(), newInquiries: qInq.countNew.get().n, tracks: tracks.stats(), newReports: tracks.newReports() } };
   });
   add('GET', '/api/admin/users', async (ctx) => { needAdmin(ctx); return { body: { users: qUsers.list.all().map((u) => ({ id: u.id, email: u.email, name: u.name, role: u.role, createdAt: u.created_at, lastLoginAt: u.last_login_at })) } }; });
   add('GET', '/api/admin/jobs', async (ctx) => { needAdmin(ctx); return { body: { jobs: jobs.adminList().map((j) => ({ id: j.id, email: j.email, status: j.status, progress: j.progress, error: j.error, engine: j.engine, retention: j.retention, createdAt: j.created_at, finishedAt: j.finished_at })) } }; });

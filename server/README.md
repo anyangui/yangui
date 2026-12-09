@@ -33,7 +33,9 @@ Files live unencrypted under `DATA_DIR/files/<userId>/<fileId>`. If you need enc
 `GET /api/health` · `POST /api/auth/signup|login|logout` · `GET|PATCH|DELETE /api/me` · `POST /api/me/password` · `GET /api/audit` ·
 `GET /api/files` · `GET /api/files/:id/download` · `DELETE /api/files/:id` · `DELETE /api/files` ·
 `POST /api/jobs` (raw body = audio file; headers `X-Filename` (URL-encoded), `X-Retention`) · `GET /api/jobs[/:id]` · `POST /api/jobs/:id/ack` · `DELETE /api/jobs/:id` ·
-`POST /api/inquiries` · `GET /api/admin/stats|users|jobs|inquiries` · `PATCH /api/admin/inquiries/:id`
+`POST /api/auth/verify|resend-verification|forgot|reset` ·
+`GET /api/tracks` (`sort=chart|new`, `period=week|month|all`, `genre`, `q`) · `POST /api/tracks` (raw audio body; headers `X-Filename`, `X-Meta` = URL-encoded JSON) · `GET /api/tracks/:id[/stream]` (Range) · `POST /api/tracks/:id/play-start|play|like|report` · `DELETE /api/tracks/:id[/like]` · `GET /api/me/tracks` ·
+`POST /api/inquiries` · `GET /api/admin/stats|users|jobs|inquiries` · `PATCH /api/admin/inquiries/:id` · `GET /api/admin/reports` · `PATCH /api/admin/tracks/:id`
 
 ## Security notes
 
@@ -46,10 +48,26 @@ Files live unencrypted under `DATA_DIR/files/<userId>/<fileId>`. If you need enc
 
 ## Not done yet (be honest with users about these)
 
-- No email: no address verification and no automatic password reset (the login page points users to the inquiry form). Add a mail provider to do this properly.
+- Email works only after you configure a transport (see *Email* below). Without it the forgot-password page says so honestly and verification mails are not sent.
 - No payments. The site has no checkout and none should be implied.
 - SQLite + local disk + one worker process: fine for a beta; move to Postgres/object storage/queue workers if it grows.
 - The Demucs worker (`separator/worker.py`) and `Dockerfile` follow the Demucs CLI, but were **not run against the real model** while writing this (the authoring sandbox could not download model weights). Run one real separation after deploying and check the stems before launch. CPU separation is slow (minutes per song); a GPU image is much faster.
+
+## Email (verification + password reset)
+
+Set `PUBLIC_URL` (the https origin used in mailed links — never taken from the request) and one transport:
+
+- `MAIL_TRANSPORT=smtp` with `SMTP_HOST`, `SMTP_PORT` (587 STARTTLS or 465 + `SMTP_SECURE=1`), `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM="MixDeck AI <no-reply@your-domain>"` — works with the SMTP of Cafe24 mail hosting or any provider. Certificates are verified.
+- `MAIL_TRANSPORT=webhook` with `MAIL_WEBHOOK_URL`: the server POSTs `{from,to,subject,text}`; forward it to any mail API.
+- Default is `log` (prints mails to the console) outside production and `none` in production; `log`/`memory` are refused in production.
+
+Tokens are 256-bit random, stored only as SHA-256, single use; verification links last 3 days, reset links 1 hour. `forgot` answers identically for unknown addresses and is rate limited per IP and per address. A reset signs out every device and counts as verification. `REQUIRE_VERIFIED_EMAIL=1` makes server jobs and chart uploads require a verified address (turn it on once mail delivery works). Set SPF/DKIM/DMARC on the sending domain or the mails will land in spam.
+
+## Public chart
+
+`tracks` are public and **separate from the 24 h mastering storage** (`DATA_DIR/tracks`, kept until the owner or an admin deletes them; account deletion removes them too). Publishing requires: AI disclosure for vocal/lyrics/composition (ai | human | mixed), a rights basis (`paid_plan`, `human_made`, `licensed` — `free_tier` is refused because those terms are non-commercial), explicit rights consent, 10 s–10 min, size/day/count limits (`MAX_TRACK_MB`, `MAX_TRACK_SEC`, `MAX_TRACK_UPLOADS_PER_DAY`, `MAX_TRACKS_PER_USER`).
+
+Ranking = distinct listeners + 3 × likes within the period. A play is only counted when the client reports it with a server-signed token **after the minimum listening time has elapsed on the server clock**, once per viewer per 6 h, never for the owner. This stops trivial scripted inflation, not a determined botnet — add account-age/IP-reputation checks before money depends on rankings. Reports: one per reporter per track; `REPORTS_TO_HIDE` (default 3) distinct reporters hide a track until an admin restores or removes it. **No money moves here**; do not describe revenue sharing as available until a payment provider, tax handling and terms exist.
 
 ## Docker
 

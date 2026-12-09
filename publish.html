@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>내 곡 올리기 — MixDeck AI</title>
+<meta name="description" content="내 곡을 공개 차트에 올리고 관리해요">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="site-nav-inner">
+    <a class="site-logo" href="index.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>Mix<span>Deck</span> AI</a>
+    <div class="site-nav-links">
+      <a href="index.html#how">이용 방법</a>
+      <a href="index.html#features">서비스 소개</a>
+      <a href="index.html#pricing">요금</a>
+      <a href="chart.html">차트</a>
+      <a href="contact.html">문의하기</a>
+    </div>
+    <div class="site-nav-actions" id="navAuthSlot"><a class="nav-btn primary" href="studio.html">스튜디오 열기</a></div>
+  </div>
+</nav>
+<main class="page">
+
+<h1 class="page-title">내 곡 올리기</h1>
+<p class="page-sub">공개 차트에 올린 곡은 <b>내가 삭제하기 전까지 공개 서버에 보관</b>돼요. (마스터링·스템 분리용 24시간 임시 보관과는 별개예요.) 언제든 아래 목록에서 바로 삭제할 수 있어요.</p>
+<div id="box"></div>
+<div id="app" hidden>
+  <form id="form" class="card" novalidate>
+    <div class="field"><label for="file">음원 파일 (mp3 · m4a · ogg · wav · flac, 10초~10분, 최대 <span id="maxMb">60</span>MB)</label><input class="input" id="file" type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav,.flac"></div>
+    <div class="field"><label for="title">곡 제목</label><input class="input" id="title" maxlength="100"></div>
+    <div class="field"><label for="artist">아티스트 이름</label><input class="input" id="artist" maxlength="60"></div>
+    <div class="field"><label for="genre">장르</label><select class="select input" id="genre"></select></div>
+    <div class="field"><label for="mood">분위기 (선택)</label><input class="input" id="mood" maxlength="30" placeholder="예: 밝음, 새벽 감성"></div>
+    <div class="field"><label>AI 사용 표시 (필수 · 사실대로 선택해주세요)</label>
+      <div class="origin-grid">
+        <div><div class="faint" style="font-size:12.5px;margin-bottom:4px">보컬</div><select class="select input" id="vocal"></select></div>
+        <div><div class="faint" style="font-size:12.5px;margin-bottom:4px">작사</div><select class="select input" id="lyrics"></select></div>
+        <div><div class="faint" style="font-size:12.5px;margin-bottom:4px">작곡</div><select class="select input" id="composition"></select></div>
+      </div></div>
+    <div class="field"><label for="tool">사용한 AI 도구 (선택)</label><input class="input" id="tool" maxlength="60" placeholder="예: Suno"></div>
+    <div class="field"><label for="plan">이 곡을 공개해도 되는 근거</label>
+      <select class="select input" id="plan"><option value="">선택해주세요</option><option value="paid_plan">AI 도구의 유료 요금제로 만들어 상업적 이용이 허용돼요</option><option value="human_made">직접 만들거나 연주·녹음했어요</option><option value="licensed">이 곡의 권리자에게 공개 허락을 받았어요</option><option value="free_tier">무료 요금제로 만들었어요</option></select>
+      <p class="field-hint" id="planHint">무료 요금제로 만든 곡은 상업적 이용이 제한돼 공개 차트에 올릴 수 없어요.</p></div>
+    <label class="check"><input type="checkbox" id="rights"><span>이 곡을 공개할 권리가 있고, 다른 사람의 곡·목소리·샘플을 허락 없이 쓰지 않았어요. 위 정보가 사실이며, 신고가 접수되면 곡이 비공개 또는 삭제될 수 있다는 것에 동의해요. (필수)</span></label>
+    <p class="form-error" id="err" role="alert"></p>
+    <p class="form-ok" id="ok" role="status"></p>
+    <button class="btn btn-primary" style="width:100%" id="submit" type="submit">차트에 올리기</button>
+  </form>
+  <div class="card"><h2>내가 올린 곡</h2><div id="mine" style="margin-top:12px"></div></div>
+</div>
+</main>
+<footer class="site-footer">
+  <div><a href="index.html">홈</a><a href="studio.html">스튜디오</a><a href="contact.html">문의하기</a><a href="privacy.html">개인정보 처리방침</a><a href="terms.html">이용약관</a></div>
+  <div>MixDeck AI는 현재 베타 버전입니다.</div>
+</footer>
+<div id="toast-root"></div>
+<script src="md-client.js"></script>
+<script>
+(async function () {
+  var GENRES = { pop: '팝', rock: '록', hiphop: '힙합', rnb: 'R&B', ballad: '발라드', edm: '일렉트로닉', jazz: '재즈', classical: '클래식', folk: '포크', ost: 'OST', ambient: '앰비언트', other: '기타' };
+  var ORIGIN = { '': '선택해주세요', ai: 'AI가 만들었어요', human: '사람이 했어요', mixed: '둘 다 (AI + 사람)' };
+  var STATUS = { published: '공개 중', hidden: '신고로 비공개 (확인 중)' };
+  var nav = await MD.mountNav();
+  var box = document.getElementById('box'), app = document.getElementById('app');
+  if (!nav.health) { MD.noServerNotice(box); return; }
+  if (!nav.user) { location.replace('login.html?next=publish.html'); return; }
+  if (nav.health.requireVerifiedEmail && !nav.user.emailVerified) {
+    box.innerHTML = '<div class="notice warn"><b>이메일 인증이 필요해요.</b> <a href="account.html">내 계정</a>에서 인증 메일을 받아 인증을 마치면 곡을 올릴 수 있어요.</div>';
+  }
+  app.hidden = false;
+  document.getElementById('maxMb').textContent = nav.health.limits.maxTrackMB || 60;
+  var g = document.getElementById('genre'); g.innerHTML = '<option value="">선택해주세요</option>';
+  Object.keys(GENRES).forEach(function (k) { g.insertAdjacentHTML('beforeend', '<option value="' + k + '">' + GENRES[k] + '</option>'); });
+  ['vocal', 'lyrics', 'composition'].forEach(function (id) { var s = document.getElementById(id); Object.keys(ORIGIN).forEach(function (k) { s.insertAdjacentHTML('beforeend', '<option value="' + k + '">' + ORIGIN[k] + '</option>'); }); });
+  document.getElementById('artist').value = nav.user.name || '';
+  document.getElementById('file').addEventListener('change', function () { var f = this.files[0]; if (f && !document.getElementById('title').value) document.getElementById('title').value = f.name.replace(/\.[^.]+$/, ''); });
+
+  async function loadMine() {
+    var list = (await MD.api('GET', '/api/me/tracks')).tracks, el = document.getElementById('mine');
+    if (!list.length) { el.innerHTML = '<p class="muted" style="margin:0">아직 올린 곡이 없어요.</p>'; return; }
+    el.innerHTML = list.map(function (t) {
+      return '<div class="row space" style="padding:10px 0;border-top:1px solid var(--border)" data-id="' + t.id + '"><div><div style="font-weight:600">' + MD.esc(t.title) + '</div><div class="faint" style="font-size:12.5px">' + MD.esc(STATUS[t.status] || t.status) + ' · 청취자 ' + t.plays + ' · ♥ ' + t.likes + ' · ' + MD.fmtDate(t.createdAt) + '</div></div>' +
+        '<div class="row"><a class="btn btn-ghost btn-sm" href="chart.html#t=' + t.id + '">보기</a><button class="btn btn-danger btn-sm" data-del="' + t.id + '" type="button">삭제</button></div></div>';
+    }).join('');
+  }
+  document.getElementById('mine').addEventListener('click', async function (e) {
+    var id = e.target.getAttribute('data-del'); if (!id) return;
+    if (!confirm('이 곡을 차트와 서버에서 영구 삭제할까요? 되돌릴 수 없어요.')) return;
+    try { await MD.api('DELETE', '/api/tracks/' + id); MD.toast('삭제했어요.'); loadMine(); } catch (ex) { MD.toast(ex.message); }
+  });
+  loadMine();
+
+  document.getElementById('form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var err = document.getElementById('err'), ok = document.getElementById('ok'), btn = document.getElementById('submit');
+    err.textContent = ''; ok.textContent = '';
+    var f = document.getElementById('file').files[0], v = function (id) { return document.getElementById(id).value; };
+    if (!f) { err.textContent = '음원 파일을 선택해주세요.'; return; }
+    if (!v('title').trim() || !v('artist').trim()) { err.textContent = '곡 제목과 아티스트 이름을 입력해주세요.'; return; }
+    if (!v('genre')) { err.textContent = '장르를 선택해주세요.'; return; }
+    if (!v('vocal') || !v('lyrics') || !v('composition')) { err.textContent = '보컬·작사·작곡이 AI인지 사람인지 모두 선택해주세요.'; return; }
+    if (v('plan') === 'free_tier') { err.textContent = '무료 요금제로 만든 곡은 상업적 이용이 제한돼 공개 차트에 올릴 수 없어요.'; return; }
+    if (!v('plan')) { err.textContent = '곡을 공개해도 되는 근거를 선택해주세요.'; return; }
+    if (!document.getElementById('rights').checked) { err.textContent = '권리 확인에 동의해주세요.'; return; }
+    btn.disabled = true; btn.textContent = '올리는 중…';
+    try {
+      var meta = { title: v('title'), artist: v('artist'), genre: v('genre'), mood: v('mood'), vocal: v('vocal'), lyrics: v('lyrics'), composition: v('composition'), tool: v('tool'), plan: v('plan'), rights: true };
+      await MD.api('POST', '/api/tracks', { headers: { 'X-Filename': encodeURIComponent(f.name), 'X-Meta': encodeURIComponent(JSON.stringify(meta)) }, body: f });
+      ok.textContent = '차트에 올렸어요!'; this.reset(); document.getElementById('artist').value = nav.user.name || ''; loadMine();
+    } catch (ex) { err.textContent = ex.message; }
+    btn.disabled = false; btn.textContent = '차트에 올리기';
+  });
+})();
+</script>
+</body>
+</html>

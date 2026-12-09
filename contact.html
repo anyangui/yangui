@@ -16,6 +16,7 @@
       <a href="index.html#how">이용 방법</a>
       <a href="index.html#features">서비스 소개</a>
       <a href="index.html#pricing">요금</a>
+      <a href="chart.html">차트</a>
       <a href="contact.html">문의하기</a>
     </div>
     <div class="site-nav-actions" id="navAuthSlot"><a class="nav-btn primary" href="studio.html">스튜디오 열기</a></div>
@@ -28,7 +29,7 @@
 <div id="box"></div>
 <form id="form" class="card" novalidate hidden>
   <div class="row" style="align-items:flex-start">
-    <div class="field grow" style="min-width:220px"><label for="category">문의 종류</label><select class="select" id="category"><option value="general">일반 문의</option><option value="bug">오류·버그 제보</option><option value="account">계정·로그인</option><option value="privacy">개인정보·파일 삭제</option><option value="business">제휴·비즈니스</option></select></div>
+    <div class="field grow" style="min-width:220px"><label for="category">문의 종류</label><select class="select" id="category"><option value="general">일반 문의</option><option value="bug">오류·버그 제보</option><option value="account">계정·로그인</option><option value="privacy">개인정보·파일 삭제</option><option value="copyright">저작권·곡 신고</option><option value="business">제휴·비즈니스</option></select></div>
     <div class="field grow" style="min-width:220px"><label for="name">이름 (선택)</label><input class="input" id="name" maxlength="60"></div>
   </div>
   <div class="field"><label for="email">답변 받을 이메일</label><input class="input" id="email" type="email" autocomplete="email" required></div>
@@ -60,7 +61,7 @@
   form.hidden = false;
   if (nav.user) { document.getElementById('email').value = nav.user.email; document.getElementById('name').value = nav.user.name || ''; }
   var pre = new URLSearchParams(location.search).get('type');
-  if (pre && /^(general|bug|account|privacy|business)$/.test(pre)) document.getElementById('category').value = pre;
+  if (pre && /^(general|bug|account|privacy|business|copyright)$/.test(pre)) document.getElementById('category').value = pre;
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
     var err = document.getElementById('err'), ok = document.getElementById('ok'), btn = document.getElementById('submit');

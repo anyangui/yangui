@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>차트 — MixDeck AI</title>
+<meta name="description" content="AI와 사람이 만든 곡을 듣고 좋아요를 누르는 공개 차트">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="site-nav-inner">
+    <a class="site-logo" href="index.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>Mix<span>Deck</span> AI</a>
+    <div class="site-nav-links">
+      <a href="index.html#how">이용 방법</a>
+      <a href="index.html#features">서비스 소개</a>
+      <a href="index.html#pricing">요금</a>
+      <a href="chart.html">차트</a>
+      <a href="contact.html">문의하기</a>
+    </div>
+    <div class="site-nav-actions" id="navAuthSlot"><a class="nav-btn primary" href="studio.html">스튜디오 열기</a></div>
+  </div>
+</nav>
+<main class="page">
+
+<h1 class="page-title">차트</h1>
+<p class="page-sub">AI로 만든 곡도, 직접 만든 곡도 있어요. 곡마다 보컬·작사·작곡이 AI인지 사람인지 표시돼 있어요. 순위는 <b>끝까지 들은 서로 다른 청취자 수 + 좋아요(×3)</b>로 계산하고, 곡당 한 사람은 6시간에 한 번만 세요.</p>
+<div class="notice" style="margin-bottom:16px"><b>지금은 베타예요.</b> 수익 분배 없이 곡을 공개하고 들려주는 단계이고, 수익 공유는 준비 중이에요. 확정되기 전에는 지급을 약속하지 않아요.</div>
+<div id="box"></div>
+<div id="app" hidden>
+  <div class="chart-controls">
+    <div class="tabs" id="tabs" role="tablist">
+      <button class="tab active" data-v="week" type="button">주간</button>
+      <button class="tab" data-v="month" type="button">월간</button>
+      <button class="tab" data-v="all" type="button">전체</button>
+      <button class="tab" data-v="new" type="button">신곡</button>
+    </div>
+    <select class="select" id="genre" aria-label="장르"><option value="">전체 장르</option></select>
+    <input class="input" id="q" type="search" placeholder="곡 · 아티스트 검색" aria-label="검색">
+    <a class="btn btn-primary btn-sm" href="publish.html">내 곡 올리기</a>
+  </div>
+  <ul class="chart-list" id="list"></ul>
+  <p class="muted" id="empty" hidden style="text-align:center;margin:30px 0">아직 곡이 없어요. 첫 번째로 올려보세요!</p>
+  <div class="player-bar" id="bar" aria-live="polite">
+    <div class="row space"><div class="chart-info"><div class="chart-title" id="npTitle"></div><div class="chart-meta" id="npMeta"></div></div><button class="icon-btn" id="npToggle" type="button">일시정지</button></div>
+    <div class="bar" id="seek"><i id="seekFill"></i></div>
+  </div>
+</div>
+<audio id="audio" preload="none"></audio>
+</main>
+<footer class="site-footer">
+  <div><a href="index.html">홈</a><a href="studio.html">스튜디오</a><a href="contact.html">문의하기</a><a href="privacy.html">개인정보 처리방침</a><a href="terms.html">이용약관</a></div>
+  <div>MixDeck AI는 현재 베타 버전입니다.</div>
+</footer>
+<div id="toast-root"></div>
+<script src="md-client.js"></script>
+<script>
+(async function () {
+  var GENRES = { pop: '팝', rock: '록', hiphop: '힙합', rnb: 'R&B', ballad: '발라드', edm: '일렉트로닉', jazz: '재즈', classical: '클래식', folk: '포크', ost: 'OST', ambient: '앰비언트', other: '기타' };
+  var ORIGIN = { ai: 'AI', human: '사람', mixed: '혼합' };
+  var nav = await MD.mountNav();
+  var box = document.getElementById('box'), app = document.getElementById('app');
+  if (!nav.health) { MD.noServerNotice(box); return; }
+  app.hidden = false;
+  var genreSel = document.getElementById('genre');
+  Object.keys(GENRES).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = GENRES[k]; genreSel.appendChild(o); });
+
+  var view = 'week', tracks = [], current = null, token = null, counted = false, listened = 0, lastT = 0;
+  var audio = document.getElementById('audio');
+  var fmt = function (s) { s = Math.round(s || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+  function chip(label, v) { return '<span class="chip ' + (v === 'ai' ? 'ai' : v === 'human' ? 'human' : '') + '">' + label + ' ' + ORIGIN[v] + '</span>'; }
+  function rowHtml(t, i) {
+    return '<li class="chart-row' + (current === t.id ? ' playing' : '') + '" data-id="' + t.id + '">' +
+      '<div class="chart-rank">' + (view === 'new' ? '' : i + 1) + '</div>' +
+      '<button class="chart-play" type="button" aria-label="재생 ' + MD.esc(t.title) + '" data-act="play"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>' +
+      '<div class="chart-info"><div class="chart-title">' + MD.esc(t.title) + '</div><div class="chart-meta"><span>' + MD.esc(t.artist) + '</span><span>' + (GENRES[t.genre] || '') + '</span><span>' + fmt(t.duration) + '</span>' +
+      chip('보컬', t.vocal) + chip('작사', t.lyrics) + chip('작곡', t.composition) + (t.tool ? '<span class="chip">' + MD.esc(t.tool) + '</span>' : '') + '</div></div>' +
+      '<div class="chart-actions"><button class="icon-btn' + (t.liked ? ' on' : '') + '" data-act="like" type="button" aria-pressed="' + t.liked + '">♥ ' + t.likes + '</button>' +
+      '<span class="faint" style="font-size:12.5px" title="끝까지 들은 서로 다른 청취자">▶ ' + t.plays + '</span>' +
+      '<button class="icon-btn" data-act="share" type="button">공유</button><button class="icon-btn" data-act="report" type="button">신고</button></div></li>';
+  }
+  async function load() {
+    var p = new URLSearchParams();
+    p.set('sort', view === 'new' ? 'new' : 'chart'); if (view !== 'new') p.set('period', view);
+    if (genreSel.value) p.set('genre', genreSel.value);
+    var q = document.getElementById('q').value.trim(); if (q) p.set('q', q);
+    try { tracks = (await MD.api('GET', '/api/tracks?' + p)).tracks; } catch (e) { MD.toast(e.message); return; }
+    document.getElementById('list').innerHTML = tracks.map(rowHtml).join('');
+    document.getElementById('empty').hidden = tracks.length > 0;
+  }
+  document.getElementById('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('.tab'); if (!b) return;
+    view = b.dataset.v; [].forEach.call(this.children, function (c) { c.classList.toggle('active', c === b); }); load();
+  });
+  genreSel.addEventListener('change', load);
+  var qT; document.getElementById('q').addEventListener('input', function () { clearTimeout(qT); qT = setTimeout(load, 300); });
+
+  async function play(t) {
+    if (current === t.id) { audio.paused ? audio.play() : audio.pause(); return; }
+    current = t.id; counted = false; listened = 0; lastT = 0; token = null;
+    audio.src = '/api/tracks/' + t.id + '/stream'; 
+    try { await audio.play(); } catch (e) { MD.toast('재생하지 못했어요.'); return; }
+    document.getElementById('bar').classList.add('show');
+    document.getElementById('npTitle').textContent = t.title;
+    document.getElementById('npMeta').textContent = t.artist;
+    [].forEach.call(document.querySelectorAll('.chart-row'), function (r) { r.classList.toggle('playing', r.dataset.id === t.id); });
+    try { var s = await MD.api('POST', '/api/tracks/' + t.id + '/play-start'); if (current === t.id) { token = s.token; t._min = s.minSeconds; } } catch (e) { /* counting is best-effort */ }
+  }
+  // a play is reported once the listener has actually heard enough (counted from real playback time)
+  audio.addEventListener('timeupdate', function () {
+    var t = tracks.find(function (x) { return x.id === current; });
+    document.getElementById('seekFill').style.width = (audio.duration ? audio.currentTime / audio.duration * 100 : 0) + '%';
+    if (!t || counted || !token) return;
+    var dt = audio.currentTime - lastT; lastT = audio.currentTime;
+    if (dt > 0 && dt < 1.5) listened += dt;
+    if (listened >= (t._min || 30)) {
+      counted = true;
+      MD.api('POST', '/api/tracks/' + t.id + '/play', { json: { token: token } }).then(function (r) { if (r.counted) { t.plays += 1; } }).catch(function () { counted = false; });
+    }
+  });
+  audio.addEventListener('play', function () { document.getElementById('npToggle').textContent = '일시정지'; });
+  audio.addEventListener('pause', function () { document.getElementById('npToggle').textContent = '재생'; });
+  audio.addEventListener('ended', function () {
+    var i = tracks.findIndex(function (x) { return x.id === current; });
+    if (i >= 0 && tracks[i + 1]) play(tracks[i + 1]);
+  });
+  document.getElementById('npToggle').addEventListener('click', function () { audio.paused ? audio.play() : audio.pause(); });
+  document.getElementById('seek').addEventListener('click', function (e) { var r = this.getBoundingClientRect(); if (audio.duration) audio.currentTime = (e.clientX - r.left) / r.width * audio.duration; });
+
+  document.getElementById('list').addEventListener('click', async function (e) {
+    var btn = e.target.closest('[data-act]'); if (!btn) return;
+    var row = btn.closest('.chart-row'), t = tracks.find(function (x) { return x.id === row.dataset.id; });
+    var act = btn.dataset.act;
+    if (act === 'play') return play(t);
+    if (act === 'like') {
+      if (!nav.user) { location.href = 'login.html?next=chart.html'; return; }
+      try { await MD.api(t.liked ? 'DELETE' : 'POST', '/api/tracks/' + t.id + '/like'); t.liked = !t.liked; t.likes += t.liked ? 1 : -1; row.outerHTML = rowHtml(t, tracks.indexOf(t)); } catch (ex) { MD.toast(ex.message); }
+    }
+    if (act === 'share') {
+      var url = location.origin + '/chart.html#t=' + t.id;
+      try { await navigator.clipboard.writeText(url); MD.toast('링크를 복사했어요.'); } catch (ex) { prompt('링크를 복사하세요', url); }
+    }
+    if (act === 'report') {
+      var reasons = { '1': ['copyright', '저작권 침해 / 내 곡이에요'], '2': ['impersonation', '다른 사람(가수) 목소리 도용'], '3': ['spam', '스팸 · 도배'], '4': ['inappropriate', '부적절한 내용'], '5': ['other', '기타'] };
+      var pick = prompt('신고 사유 번호를 입력하세요.\n1 저작권 침해  2 목소리 도용  3 스팸  4 부적절  5 기타');
+      if (!pick || !reasons[pick.trim()]) return;
+      var msg = prompt('자세한 내용을 적어주세요. (선택)') || '';
+      try { await MD.api('POST', '/api/tracks/' + t.id + '/report', { json: { reason: reasons[pick.trim()][0], message: msg } }); MD.toast('신고가 접수됐어요. 확인 후 조치할게요.'); } catch (ex) { MD.toast(ex.message); }
+    }
+  });
+  await load();
+  var m = /^#t=([0-9a-f]+)$/.exec(location.hash);
+  if (m) { try { var one = (await MD.api('GET', '/api/tracks/' + m[1])).track; if (!tracks.some(function (x) { return x.id === one.id; })) { tracks.unshift(one); document.getElementById('list').insertAdjacentHTML('afterbegin', rowHtml(one, 0)); } document.getElementById('empty').hidden = true; } catch (e) { MD.toast('공유된 곡을 찾을 수 없어요.'); } }
+})();
+</script>
+</body>
+</html>

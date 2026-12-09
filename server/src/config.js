@@ -37,5 +37,11 @@ module.exports = {
   smtpUser: env.SMTP_USER || '',
   smtpPass: env.SMTP_PASS || '',
   mailWebhookUrl: env.MAIL_WEBHOOK_URL || '',
+  // public chart (separate from the 24 h mastering storage: tracks stay until the owner deletes them)
+  maxTrackBytes: num(env.MAX_TRACK_MB, 60) * 1024 * 1024,
+  maxTrackSec: num(env.MAX_TRACK_SEC, 600),
+  maxTrackUploadsPerDay: num(env.MAX_TRACK_UPLOADS_PER_DAY, 5),
+  maxTracksPerUser: num(env.MAX_TRACKS_PER_USER, 50),
+  reportsToHide: num(env.REPORTS_TO_HIDE, 3),
   requireVerifiedEmail: env.REQUIRE_VERIFIED_EMAIL === '1',
 };

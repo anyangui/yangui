@@ -75,6 +75,51 @@ function openDb() {
       expires_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_email_tokens_user ON email_tokens(user_id, kind);
+    CREATE TABLE IF NOT EXISTS tracks (
+      id TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      artist TEXT NOT NULL,
+      genre TEXT NOT NULL,
+      mood TEXT NOT NULL DEFAULT '',
+      vocal TEXT NOT NULL,
+      lyrics TEXT NOT NULL,
+      composition TEXT NOT NULL,
+      tool TEXT NOT NULL DEFAULT '',
+      plan TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'published',
+      path TEXT NOT NULL,
+      mime TEXT NOT NULL,
+      size INTEGER NOT NULL,
+      duration REAL,
+      created_at INTEGER NOT NULL,
+      rights_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_tracks_user ON tracks(user_id);
+    CREATE INDEX IF NOT EXISTS idx_tracks_status ON tracks(status, created_at);
+    CREATE TABLE IF NOT EXISTS track_plays (
+      track_id TEXT NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+      viewer TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_plays ON track_plays(track_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_plays_viewer ON track_plays(track_id, viewer, created_at);
+    CREATE TABLE IF NOT EXISTS track_likes (
+      track_id TEXT NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (track_id, user_id)
+    );
+    CREATE TABLE IF NOT EXISTS track_reports (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      track_id TEXT NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+      reporter TEXT NOT NULL,
+      reason TEXT NOT NULL,
+      message TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'new',
+      created_at INTEGER NOT NULL,
+      UNIQUE (track_id, reporter)
+    );
     -- proof that a deletion happened (user-requested, expiry, or after-download)
     CREATE TABLE IF NOT EXISTS audit (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

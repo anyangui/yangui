@@ -1,0 +1,270 @@
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const config = require('./config');
+const { HttpError, newId, sha256, rateLimit } = require('./http-util');
+
+// Public chart. Deliberately separate from the 24 h mastering storage: a track here is public and
+// stays until its owner (or an admin, after a report) removes it. No money is handled here.
+const AUDIO = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', oga: 'audio/ogg', wav: 'audio/wav', flac: 'audio/flac' };
+const GENRES = ['pop', 'rock', 'hiphop', 'rnb', 'ballad', 'edm', 'jazz', 'classical', 'folk', 'ost', 'ambient', 'other'];
+const ORIGINS = ['ai', 'human', 'mixed'];
+const PLANS = ['paid_plan', 'human_made', 'licensed']; // 'free_tier' is refused: non-commercial terms
+const REPORT_REASONS = ['copyright', 'impersonation', 'spam', 'inappropriate', 'other'];
+const PERIODS = { week: 7 * 86400000, month: 30 * 86400000, all: 0 };
+const PLAY_DEDUPE_MS = 6 * 3600 * 1000;
+const LIKE_WEIGHT = 3;
+
+function createTracks({ db, storage, helpers, add, mailer }) {
+  const { receiveUpload, probeDuration, needUser, needAdmin, sanitizeName } = helpers;
+  const dir = path.join(config.dataDir, 'tracks');
+  fs.mkdirSync(dir, { recursive: true });
+
+  const secretFile = path.join(config.dataDir, 'play-secret.key');
+  let secret;
+  try { secret = fs.readFileSync(secretFile); } catch (e) { secret = crypto.randomBytes(32); fs.writeFileSync(secretFile, secret, { mode: 0o600 }); }
+  const usedNonces = new Map();
+  setInterval(() => { const now = Date.now(); for (const [k, t] of usedNonces) if (now - t > 86400000) usedNonces.delete(k); }, 3600 * 1000).unref();
+
+  const q = {
+    insert: db.prepare('INSERT INTO tracks (id,user_id,title,artist,genre,mood,vocal,lyrics,composition,tool,plan,status,path,mime,size,duration,created_at,rights_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'),
+    byId: db.prepare('SELECT t.*, u.name AS owner_name FROM tracks t JOIN users u ON u.id = t.user_id WHERE t.id = ?'),
+    byUser: db.prepare("SELECT * FROM tracks WHERE user_id = ? AND status != 'removed' ORDER BY created_at DESC"),
+    countUser: db.prepare("SELECT COUNT(*) AS n FROM tracks WHERE user_id = ?"),
+    countSince: db.prepare('SELECT COUNT(*) AS n FROM tracks WHERE user_id = ? AND created_at > ?'),
+    del: db.prepare('DELETE FROM tracks WHERE id = ?'),
+    setStatus: db.prepare('UPDATE tracks SET status = ? WHERE id = ?'),
+    playRecent: db.prepare('SELECT 1 FROM track_plays WHERE track_id = ? AND viewer = ? AND created_at > ? LIMIT 1'),
+    playInsert: db.prepare('INSERT INTO track_plays (track_id, viewer, created_at) VALUES (?,?,?)'),
+    likeInsert: db.prepare('INSERT OR IGNORE INTO track_likes (track_id, user_id, created_at) VALUES (?,?,?)'),
+    likeDelete: db.prepare('DELETE FROM track_likes WHERE track_id = ? AND user_id = ?'),
+    likedBy: db.prepare('SELECT track_id FROM track_likes WHERE user_id = ?'),
+    reportInsert: db.prepare('INSERT OR IGNORE INTO track_reports (track_id, reporter, reason, message, created_at) VALUES (?,?,?,?,?)'),
+    reportCount: db.prepare("SELECT COUNT(*) AS n FROM track_reports WHERE track_id = ? AND status = 'new'"),
+    reportsAll: db.prepare("SELECT r.*, t.title, t.artist, t.status AS track_status, t.user_id AS owner_id FROM track_reports r JOIN tracks t ON t.id = r.track_id ORDER BY r.status = 'new' DESC, r.created_at DESC LIMIT 200"),
+    reportsDone: db.prepare("UPDATE track_reports SET status = 'done' WHERE track_id = ?"),
+  };
+
+  const ranked = (where, order) => db.prepare(`
+    SELECT t.*, u.name AS owner_name,
+      (SELECT COUNT(DISTINCT viewer) FROM track_plays p WHERE p.track_id = t.id AND p.created_at >= @since) AS pc,
+      (SELECT COUNT(*) FROM track_likes l WHERE l.track_id = t.id AND l.created_at >= @since) AS lc,
+      (SELECT COUNT(DISTINCT viewer) FROM track_plays p WHERE p.track_id = t.id) AS plays_all,
+      (SELECT COUNT(*) FROM track_likes l WHERE l.track_id = t.id) AS likes_all
+    FROM tracks t JOIN users u ON u.id = t.user_id
+    WHERE t.status = 'published' ${where}
+    ORDER BY ${order} LIMIT @limit OFFSET @offset`);
+  const qChart = ranked('AND (@genre = \'\' OR t.genre = @genre) AND (@q = \'\' OR t.title LIKE @like OR t.artist LIKE @like)', '(pc + ' + LIKE_WEIGHT + ' * lc) DESC, t.created_at DESC');
+  const qNew = ranked('AND (@genre = \'\' OR t.genre = @genre) AND (@q = \'\' OR t.title LIKE @like OR t.artist LIKE @like)', 't.created_at DESC');
+  const qMine = db.prepare(`
+    SELECT t.*, u.name AS owner_name,
+      (SELECT COUNT(DISTINCT viewer) FROM track_plays p WHERE p.track_id = t.id) AS plays_all,
+      (SELECT COUNT(*) FROM track_likes l WHERE l.track_id = t.id) AS likes_all
+    FROM tracks t JOIN users u ON u.id = t.user_id WHERE t.id = ?`);
+
+  const dto = (t, ctx, liked, extra) => ({
+    id: t.id, title: t.title, artist: t.artist, genre: t.genre, mood: t.mood,
+    vocal: t.vocal, lyrics: t.lyrics, composition: t.composition, tool: t.tool,
+    duration: t.duration, createdAt: t.created_at,
+    plays: t.plays_all || 0, likes: t.likes_all || 0,
+    score: extra && extra.score != null ? extra.score : undefined,
+    liked: liked ? liked.has(t.id) : false,
+    mine: !!(ctx && ctx.user && ctx.user.id === t.user_id),
+    status: ctx && ctx.user && ctx.user.id === t.user_id ? t.status : undefined,
+  });
+
+  function viewerKey(ctx) {
+    return ctx.user ? 'u:' + ctx.user.id : 'a:' + sha256(ctx.ip + '|' + String(ctx.req.headers['user-agent'] || '')).slice(0, 24);
+  }
+  const sign = (payload) => crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+  function makeToken(trackId, viewer) {
+    const payload = [trackId, viewer, Date.now(), newId(6)].join('|');
+    return Buffer.from(payload).toString('base64url') + '.' + sign(payload);
+  }
+  function readToken(token, trackId, viewer) {
+    const [p, sig] = String(token || '').split('.');
+    let payload;
+    try { payload = Buffer.from(p || '', 'base64url').toString('utf8'); } catch (e) { payload = ''; }
+    const ok = sig && sig.length === sign(payload).length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(sign(payload)));
+    const [tid, v, ts, nonce] = payload.split('|');
+    if (!ok || tid !== trackId || v !== viewer) throw new HttpError(400, 'bad_token', '재생 확인에 실패했어요.');
+    return { ts: Number(ts), nonce };
+  }
+
+  function removeTrack(row, reason, ip) {
+    try { fs.unlinkSync(row.path); } catch (e) { /* already gone */ }
+    q.del.run(row.id);
+    storage.audit(row.user_id, reason, 'track:' + row.title + ' (' + row.id + ')', ip);
+  }
+  const publishedOrOwner = (ctx, row) => {
+    if (!row) throw new HttpError(404, 'not_found', '찾을 수 없어요.');
+    if (row.status !== 'published' && !(ctx.user && (ctx.user.id === row.user_id || ctx.user.role === 'admin'))) throw new HttpError(404, 'not_found', '찾을 수 없어요.');
+    return row;
+  };
+  const clampText = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, max);
+
+  // ---- publishing ----
+  add('POST', '/api/tracks', async (ctx) => {
+    const u = needUser(ctx);
+    if (config.requireVerifiedEmail && !u.email_verified_at) throw new HttpError(403, 'email_unverified', '이메일 인증을 먼저 완료해주세요.');
+    let meta;
+    try { meta = JSON.parse(decodeURIComponent(String(ctx.req.headers['x-meta'] || ''))); } catch (e) { meta = null; }
+    if (!meta || typeof meta !== 'object') throw new HttpError(400, 'bad_meta', '곡 정보를 확인해주세요.');
+    const title = clampText(meta.title, 100), artist = clampText(meta.artist, 60);
+    if (title.length < 1) throw new HttpError(400, 'bad_title', '곡 제목을 입력해주세요.');
+    if (artist.length < 1) throw new HttpError(400, 'bad_artist', '아티스트 이름을 입력해주세요.');
+    if (!GENRES.includes(meta.genre)) throw new HttpError(400, 'bad_genre', '장르를 선택해주세요.');
+    for (const k of ['vocal', 'lyrics', 'composition']) if (!ORIGINS.includes(meta[k])) throw new HttpError(400, 'bad_origin', '보컬·작사·작곡이 AI인지 사람인지 모두 표시해주세요.');
+    if (meta.plan === 'free_tier') throw new HttpError(400, 'free_tier', '무료 요금제로 만든 곡은 상업적 이용이 제한돼 공개 차트에 등록할 수 없어요. 유료 요금제로 만든 곡이거나 직접 만든 곡이어야 해요.');
+    if (!PLANS.includes(meta.plan)) throw new HttpError(400, 'bad_plan', '곡의 권리 상태를 선택해주세요.');
+    if (meta.rights !== true) throw new HttpError(400, 'rights_required', '이 곡을 공개할 권리가 있다는 것에 동의해주세요.');
+    const name = sanitizeName(decodeURIComponent(String(ctx.req.headers['x-filename'] || 'track')));
+    const ext = path.extname(name).slice(1).toLowerCase();
+    if (!AUDIO[ext]) throw new HttpError(400, 'bad_type', '지원하지 않는 형식이에요. (mp3, m4a, ogg, wav, flac)');
+    const len = Number(ctx.req.headers['content-length']);
+    if (!Number.isFinite(len) || len <= 0) throw new HttpError(411, 'length_required', '파일 크기를 알 수 없어요.');
+    if (len > config.maxTrackBytes) throw new HttpError(413, 'too_large', '파일이 너무 커요. (최대 ' + Math.round(config.maxTrackBytes / 1048576) + 'MB)');
+    if (q.countUser.get(u.id).n >= config.maxTracksPerUser) throw new HttpError(409, 'track_limit', '등록할 수 있는 곡 수(' + config.maxTracksPerUser + '곡)를 다 채웠어요. 안 쓰는 곡을 삭제해주세요.');
+    if (q.countSince.get(u.id, Date.now() - 86400000).n >= config.maxTrackUploadsPerDay) throw new HttpError(429, 'daily_limit', '하루에 등록할 수 있는 곡 수(' + config.maxTrackUploadsPerDay + '곡)를 넘었어요.');
+    rateLimit('track-up:' + u.id, 10, 3600 * 1000);
+
+    const id = newId(10);
+    const abs = path.join(dir, id);
+    await receiveUpload(ctx.req, abs, config.maxTrackBytes);
+    const dur = await probeDuration(abs);
+    const reject = (status, code, msg) => { try { fs.unlinkSync(abs); } catch (e) { /* none */ } throw new HttpError(status, code, msg); };
+    if (dur !== null && (!Number.isFinite(dur) || dur <= 0)) reject(400, 'bad_audio', '오디오 파일을 읽을 수 없어요.');
+    if (dur !== null && dur < 10) reject(400, 'too_short', '10초보다 짧은 곡은 등록할 수 없어요.');
+    if (dur !== null && dur > config.maxTrackSec) reject(413, 'too_long', '곡이 너무 길어요. (최대 ' + Math.round(config.maxTrackSec / 60) + '분)');
+    const now = Date.now();
+    q.insert.run(id, u.id, title, artist, meta.genre, clampText(meta.mood, 30), meta.vocal, meta.lyrics, meta.composition, clampText(meta.tool, 60), meta.plan, 'published', abs, AUDIO[ext], fs.statSync(abs).size, dur, now, now);
+    storage.audit(u.id, 'track_published', title + ' (' + id + ')', ctx.ip);
+    return { status: 201, body: { track: dto(qMine.get(id), ctx) } };
+  }, { raw: true });
+
+  add('GET', '/api/me/tracks', async (ctx) => {
+    const u = needUser(ctx);
+    return { body: { tracks: q.byUser.all(u.id).map((t) => dto(qMine.get(t.id), ctx)) } };
+  });
+  add('DELETE', '/api/tracks/:id', async (ctx) => {
+    const u = needUser(ctx);
+    const row = q.byId.get(ctx.params.id);
+    if (!row || row.user_id !== u.id) throw new HttpError(404, 'not_found', '찾을 수 없어요.');
+    removeTrack(row, 'track_deleted', ctx.ip);
+    return { body: { ok: true } };
+  });
+
+  // ---- browsing ----
+  add('GET', '/api/tracks', async (ctx) => {
+    const url = new URL(ctx.req.url, 'http://x');
+    const sort = url.searchParams.get('sort') === 'new' ? 'new' : 'chart';
+    const period = PERIODS[url.searchParams.get('period')] !== undefined ? url.searchParams.get('period') : 'week';
+    const genre = GENRES.includes(url.searchParams.get('genre')) ? url.searchParams.get('genre') : '';
+    const text = clampText(url.searchParams.get('q'), 60).replace(/[%_\\]/g, ' ').trim();
+    const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 50));
+    const offset = Math.max(0, Number(url.searchParams.get('offset')) || 0);
+    const since = PERIODS[period] ? Date.now() - PERIODS[period] : 0;
+    const rows = (sort === 'new' ? qNew : qChart).all({ since, genre, q: text, like: '%' + text + '%', limit, offset });
+    const liked = ctx.user ? new Set(q.likedBy.all(ctx.user.id).map((r) => r.track_id)) : null;
+    return { body: { sort, period, tracks: rows.map((t) => dto(t, ctx, liked, { score: t.pc + LIKE_WEIGHT * t.lc })) } };
+  });
+  add('GET', '/api/tracks/:id', async (ctx) => {
+    const row = publishedOrOwner(ctx, q.byId.get(ctx.params.id));
+    const liked = ctx.user ? new Set(q.likedBy.all(ctx.user.id).map((r) => r.track_id)) : null;
+    return { body: { track: dto(qMine.get(row.id), ctx, liked) } };
+  });
+  add('GET', '/api/tracks/:id/stream', async (ctx) => {
+    const row = publishedOrOwner(ctx, q.byId.get(ctx.params.id));
+    let stat;
+    try { stat = fs.statSync(row.path); } catch (e) { throw new HttpError(410, 'gone', '파일을 찾을 수 없어요.'); }
+    const range = /^bytes=(\d*)-(\d*)$/.exec(String(ctx.req.headers.range || ''));
+    let start = 0, end = stat.size - 1, status = 200;
+    const headers = { 'Content-Type': row.mime, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=0' };
+    if (range && (range[1] || range[2])) {
+      if (range[1] === '') { start = Math.max(0, stat.size - Number(range[2])); } else { start = Number(range[1]); if (range[2]) end = Math.min(end, Number(range[2])); }
+      if (start > end || start >= stat.size) { ctx.res.writeHead(416, { 'Content-Range': 'bytes */' + stat.size }); ctx.res.end(); return { handled: true }; }
+      status = 206; headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + stat.size;
+    }
+    headers['Content-Length'] = end - start + 1;
+    ctx.res.writeHead(status, headers);
+    if (ctx.req.method === 'HEAD') { ctx.res.end(); return { handled: true }; }
+    fs.createReadStream(row.path, { start, end }).pipe(ctx.res);
+    return { handled: true };
+  });
+
+  // ---- plays: a play only counts after the listener actually listened (server-timed), once per 6 h per viewer ----
+  add('POST', '/api/tracks/:id/play-start', async (ctx) => {
+    const row = publishedOrOwner(ctx, q.byId.get(ctx.params.id));
+    rateLimit('play-start:' + ctx.ip, 120, 3600 * 1000);
+    const viewer = viewerKey(ctx);
+    return { body: { token: makeToken(row.id, viewer), minSeconds: Math.min(30, Math.max(5, Math.floor((row.duration || 60) / 2))) } };
+  });
+  add('POST', '/api/tracks/:id/play', async (ctx) => {
+    const row = publishedOrOwner(ctx, q.byId.get(ctx.params.id));
+    rateLimit('play:' + ctx.ip, 60, 3600 * 1000);
+    const viewer = viewerKey(ctx);
+    const { ts, nonce } = readToken(ctx.body.token, row.id, viewer);
+    const minMs = Math.min(30, Math.max(5, Math.floor((row.duration || 60) / 2))) * 1000;
+    if (Date.now() - ts < minMs - 1000) throw new HttpError(400, 'too_early', '아직 충분히 듣지 않았어요.');
+    if (Date.now() - ts > 86400000 || usedNonces.has(nonce)) throw new HttpError(400, 'bad_token', '재생 확인에 실패했어요.');
+    usedNonces.set(nonce, Date.now());
+    const own = ctx.user && ctx.user.id === row.user_id;
+    if (own || q.playRecent.get(row.id, viewer, Date.now() - PLAY_DEDUPE_MS)) return { body: { ok: true, counted: false } };
+    q.playInsert.run(row.id, viewer, Date.now());
+    return { body: { ok: true, counted: true } };
+  }, { json: true });
+
+  // ---- likes & reports ----
+  add('POST', '/api/tracks/:id/like', async (ctx) => {
+    const u = needUser(ctx); const row = publishedOrOwner(ctx, q.byId.get(ctx.params.id));
+    rateLimit('like:' + u.id, 120, 3600 * 1000);
+    if (row.user_id !== u.id) q.likeInsert.run(row.id, u.id, Date.now());
+    return { body: { ok: true } };
+  });
+  add('DELETE', '/api/tracks/:id/like', async (ctx) => { const u = needUser(ctx); q.likeDelete.run(ctx.params.id, u.id); return { body: { ok: true } }; });
+  add('POST', '/api/tracks/:id/report', async (ctx) => {
+    rateLimit('report:' + ctx.ip, 10, 3600 * 1000);
+    const row = q.byId.get(ctx.params.id);
+    if (!row || row.status === 'removed') throw new HttpError(404, 'not_found', '찾을 수 없어요.');
+    const reason = String(ctx.body.reason || '');
+    if (!REPORT_REASONS.includes(reason)) throw new HttpError(400, 'bad_reason', '신고 사유를 선택해주세요.');
+    const reporter = ctx.user ? 'u:' + ctx.user.id : 'a:' + sha256(ctx.ip).slice(0, 16);
+    q.reportInsert.run(row.id, reporter, reason, clampText(ctx.body.message, 1000), Date.now());
+    let hidden = false;
+    if (row.status === 'published' && q.reportCount.get(row.id).n >= config.reportsToHide) { q.setStatus.run('hidden', row.id); hidden = true; storage.audit(row.user_id, 'track_auto_hidden', row.title + ' (' + row.id + ')', ''); }
+    if (config.inquiryWebhook) {
+      fetch(config.inquiryWebhook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: '[MixDeck 곡 신고] ' + reason + ' / ' + row.title + ' (' + row.id + ')' + (hidden ? ' — 자동 비공개' : '') }), signal: AbortSignal.timeout(5000) }).catch(() => {});
+    }
+    return { status: 201, body: { ok: true } };
+  }, { json: true });
+
+  // ---- admin moderation ----
+  add('GET', '/api/admin/reports', async (ctx) => {
+    needAdmin(ctx);
+    return { body: { reports: q.reportsAll.all().map((r) => ({ id: r.id, trackId: r.track_id, title: r.title, artist: r.artist, trackStatus: r.track_status, reason: r.reason, message: r.message, status: r.status, createdAt: r.created_at })) } };
+  });
+  add('PATCH', '/api/admin/tracks/:id', async (ctx) => {
+    needAdmin(ctx);
+    const row = q.byId.get(ctx.params.id);
+    if (!row) throw new HttpError(404, 'not_found', '찾을 수 없어요.');
+    const status = String(ctx.body.status || '');
+    if (!['published', 'hidden', 'removed'].includes(status)) throw new HttpError(400, 'bad_status', '상태 값이 올바르지 않아요.');
+    if (status === 'removed') removeTrack(row, 'track_removed_by_admin', ctx.ip);
+    else q.setStatus.run(status, row.id);
+    q.reportsDone.run(row.id);
+    return { body: { ok: true } };
+  }, { json: true });
+
+  return {
+    removeUserTracks(userId, reason, ip) {
+      const rows = q.byUser.all(userId);
+      rows.forEach((r) => removeTrack(r, reason, ip));
+      return rows.length;
+    },
+    newReports: () => db.prepare("SELECT COUNT(DISTINCT track_id) AS n FROM track_reports WHERE status = 'new'").get().n,
+    stats: () => db.prepare("SELECT COUNT(*) AS n FROM tracks WHERE status = 'published'").get().n,
+  };
+}
+
+module.exports = { createTracks, GENRES };

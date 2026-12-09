@@ -16,6 +16,7 @@
       <a href="index.html#how">이용 방법</a>
       <a href="index.html#features">서비스 소개</a>
       <a href="index.html#pricing">요금</a>
+      <a href="chart.html">차트</a>
       <a href="contact.html">문의하기</a>
     </div>
     <div class="site-nav-actions" id="navAuthSlot"><a class="nav-btn primary" href="studio.html">스튜디오 열기</a></div>
@@ -32,6 +33,7 @@
     <button class="tab" data-tab="inquiries" type="button">문의 <span class="badge warn" id="newBadge" hidden></span></button>
     <button class="tab" data-tab="users" type="button">사용자</button>
     <button class="tab" data-tab="jobs" type="button">분리 작업</button>
+    <button class="tab" data-tab="reports" type="button">곡 신고 <span class="badge warn" id="repBadge" hidden></span></button>
   </div>
   <div id="panel"></div>
 </div>
@@ -51,7 +53,9 @@
   if (!nav.user) { location.replace('login.html?next=admin.html'); return; }
   if (nav.user.role !== 'admin') { box.innerHTML = '<div class="notice warn">관리자 권한이 필요한 페이지예요.</div>'; return; }
   app.hidden = false;
-  var CAT = { general: '일반', bug: '오류', account: '계정', privacy: '개인정보', business: '제휴' };
+  var CAT = { general: '일반', bug: '오류', account: '계정', privacy: '개인정보', business: '제휴', copyright: '저작권·곡 신고' };
+  var REASON = { copyright: '저작권 침해', impersonation: '목소리 도용', spam: '스팸', inappropriate: '부적절', other: '기타' };
+  var TSTATUS = { published: '공개', hidden: '비공개(신고)', removed: '삭제됨' };
   var STATUS = { queued: ['대기', 'warn'], running: ['처리 중', 'warn'], done: ['완료', 'ok'], failed: ['실패', 'bad'] };
   var tab = 'overview';
 
@@ -59,6 +63,7 @@
     var stats = await MD.api('GET', '/api/admin/stats');
     var nb = document.getElementById('newBadge');
     nb.hidden = !stats.newInquiries; nb.textContent = stats.newInquiries;
+    var rb = document.getElementById('repBadge'); rb.hidden = !stats.newReports; rb.textContent = stats.newReports;
     if (tab === 'overview') {
       var jobs = {}; stats.jobs.forEach(function (j) { jobs[j.status] = j.n; });
       panel.innerHTML = '<div class="stat-grid">' +
@@ -80,6 +85,12 @@
       panel.innerHTML = '<div class="card table-wrap"><table class="table"><thead><tr><th>이메일</th><th>닉네임</th><th>권한</th><th>가입</th><th>마지막 로그인</th></tr></thead><tbody>' + u.map(function (x) {
         return '<tr><td>' + MD.esc(x.email) + '</td><td>' + MD.esc(x.name) + '</td><td>' + x.role + '</td><td class="mono">' + MD.fmtDate(x.createdAt) + '</td><td class="mono">' + MD.fmtDate(x.lastLoginAt) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
+    } else if (tab === 'reports') {
+      var rp = (await MD.api('GET', '/api/admin/reports')).reports;
+      panel.innerHTML = rp.length ? '<div class="card table-wrap"><table class="table"><thead><tr><th>시각</th><th>곡</th><th>사유</th><th>내용</th><th>곡 상태</th><th>조치</th></tr></thead><tbody>' + rp.map(function (r) {
+        return '<tr><td class="mono">' + MD.fmtDate(r.createdAt) + '</td><td><a style="color:var(--accent)" href="chart.html#t=' + MD.esc(r.trackId) + '" target="_blank" rel="noopener">' + MD.esc(r.title) + '</a><div class="faint">' + MD.esc(r.artist) + '</div></td><td>' + (REASON[r.reason] || r.reason) + (r.status === 'new' ? ' <span class="badge warn">새 신고</span>' : '') + '</td><td class="muted" style="max-width:260px">' + MD.esc(r.message) + '</td><td>' + (TSTATUS[r.trackStatus] || r.trackStatus) + '</td><td>' +
+          (r.trackStatus === 'removed' ? '' : '<div class="row"><button class="btn btn-ghost btn-sm" data-trk="' + MD.esc(r.trackId) + '" data-set="published" type="button">공개 유지</button><button class="btn btn-ghost btn-sm" data-trk="' + MD.esc(r.trackId) + '" data-set="hidden" type="button">비공개</button><button class="btn btn-danger btn-sm" data-trk="' + MD.esc(r.trackId) + '" data-set="removed" type="button">삭제</button></div>') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' : '<p class="muted">접수된 신고가 없어요.</p>';
     } else {
       var j = (await MD.api('GET', '/api/admin/jobs')).jobs;
       panel.innerHTML = '<div class="card table-wrap"><table class="table"><thead><tr><th>시각</th><th>사용자</th><th>상태</th><th>엔진</th><th>보관</th><th>오류</th></tr></thead><tbody>' + j.map(function (x) {
@@ -97,6 +108,12 @@
   panel.addEventListener('change', async function (e) {
     var id = e.target.getAttribute('data-inq'); if (!id) return;
     try { await MD.api('PATCH', '/api/admin/inquiries/' + id, { json: { status: e.target.value } }); MD.toast('상태를 바꿨어요'); render(); } catch (ex) { MD.toast(ex.message); }
+  });
+  panel.addEventListener('click', async function (e) {
+    var id = e.target.getAttribute('data-trk'); if (!id) return;
+    var st = e.target.getAttribute('data-set');
+    if (st === 'removed' && !confirm('이 곡을 서버에서 영구 삭제할까요?')) return;
+    try { await MD.api('PATCH', '/api/admin/tracks/' + id, { json: { status: st } }); MD.toast('조치했어요'); render(); } catch (ex) { MD.toast(ex.message); }
   });
   render();
 })();
