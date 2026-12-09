@@ -1,0 +1,52 @@
+/* ===== Biz SMS UI 통일 레이어 — 토스풍 미니멀 =====
+   기준: 브랜드 #2563EB · 잉크 #191F28 · 보조 #6B7684 · 선 #E5E8EB · 면 #F2F4F6/#F9FAFB
+   라운드: 카드 20 / 박스 14 / 버튼·입력 12 · 그림자 최소화 · 그라데이션 제거
+   랜딩(.lv3-root)·서비스 안내(.sv3)는 자체 스타일이라 제외 */
+:root{--ui-brand:#2563EB;--ui-brand-d:#1D4ED8;--ui-brand-soft:#EFF4FF;--ui-ink:#191F28;--ui-sub:#6B7684;--ui-line:#E5E8EB;--ui-fill:#F2F4F6;--ui-bg:#F9FAFB}
+body{color:var(--ui-ink)}
+
+/* 브랜드 색 — 기존 색 유지 (#3366FF), 텍스트 톤만 정리 */
+:not(.lv3-root *):not(.sv3 *).text-brand-navy{color:var(--ui-ink)!important}
+
+/* 라운드 체계 */
+:not(.lv3-root *):not(.sv3 *).rounded-3xl,:not(.lv3-root *):not(.sv3 *).rounded-2xl{border-radius:20px!important}
+:not(.lv3-root *):not(.sv3 *).rounded-xl{border-radius:14px!important}
+:not(.lv3-root *):not(.sv3 *).rounded-lg{border-radius:12px!important}
+
+/* 선·그림자 — 얇고 가볍게 */
+:not(.lv3-root *):not(.sv3 *).border-slate-200,:not(.lv3-root *):not(.sv3 *).border-slate-100{border-color:var(--ui-line)!important}
+:not(.lv3-root *):not(.sv3 *).shadow-sm,:not(.lv3-root *):not(.sv3 *).shadow,:not(.lv3-root *):not(.sv3 *).shadow-md,:not(.lv3-root *):not(.sv3 *).shadow-lg,:not(.lv3-root *):not(.sv3 *).shadow-xl{box-shadow:0 1px 2px rgba(0,0,0,.04)!important}
+:not(.lv3-root *):not(.sv3 *)[class*="hover:shadow-[0_24px"]:hover{box-shadow:0 12px 28px -18px rgba(0,0,0,.18)!important}
+
+/* 아이콘 타일 — 입체 그라데이션 → 연한 단색 */
+:not(.lv3-root *):not(.sv3 *).icon-3d{background:#EFF6FF!important;color:#3366FF!important;box-shadow:none!important;border-radius:14px!important}
+:not(.lv3-root *):not(.sv3 *).icon-3d::before,:not(.lv3-root *):not(.sv3 *).icon-3d::after{display:none!important}
+
+/* 그라데이션 배너 → 단색 다크 */
+:not(.lv3-root *):not(.sv3 *).bg-gradient-to-r.from-brand-navy,:not(.lv3-root *):not(.sv3 *).bg-gradient-to-br.from-brand-navy{background:var(--ui-ink)!important}
+:not(.lv3-root *):not(.sv3 *).blur-\[100px\],:not(.lv3-root *):not(.sv3 *).blur-\[120px\]{display:none!important}
+
+/* 입력창 — 회색 면, 테두리 없음, 포커스 시 브랜드 링 */
+main input:is([type="text"],[type="password"],[type="email"],[type="tel"],[type="number"],[type="search"],[type="date"],:not([type])):not(.lv3-root *):not(.sv3 *),
+main select:not(.lv3-root *):not(.sv3 *),main textarea:not(.lv3-root *):not(.sv3 *){background-color:var(--ui-fill)!important;border-color:transparent!important;border-radius:12px!important;color:var(--ui-ink);transition:box-shadow .15s,background-color .15s}
+main input:is([type="text"],[type="password"],[type="email"],[type="tel"],[type="number"],[type="search"],[type="date"],:not([type])):not(.lv3-root *):not(.sv3 *):focus,
+main select:not(.lv3-root *):not(.sv3 *):focus,main textarea:not(.lv3-root *):not(.sv3 *):focus{background-color:#fff!important;border-color:#3366FF!important;box-shadow:0 0 0 3px rgba(51,102,255,.14)!important;outline:none}
+main input::placeholder,main textarea::placeholder{color:#B0B8C1}
+aside input:is([type="text"],[type="password"]){background-color:var(--ui-fill)!important;border-color:transparent!important;border-radius:12px!important}
+
+/* 체크박스·라디오 브랜드색 */
+input[type="checkbox"],input[type="radio"]{accent-color:#3366FF}
+
+/* 표 */
+main table:not(.lv3-root *):not(.sv3 *) thead th{background:var(--ui-bg)!important;color:var(--ui-sub)!important;font-size:13px;font-weight:600;border-bottom:1px solid var(--ui-line)!important}
+main table:not(.lv3-root *):not(.sv3 *) tbody td{border-color:var(--ui-fill)!important}
+main table:not(.lv3-root *):not(.sv3 *) tbody tr:hover td{background:var(--ui-bg)}
+
+/* 사이드바 활성 항목 */
+
+/* 버튼 공통 터치감 */
+main button:not(.lv3-root *):not(.sv3 *){transition:background-color .15s,color .15s,border-color .15s,transform .1s}
+main button:not(.lv3-root *):not(.sv3 *):active{transform:scale(.98)}
+
+/* 페이지 상단 탭(TabRow) 가운데 정렬 */
+.ui-tabrow{width:fit-content;margin-left:auto;margin-right:auto}
