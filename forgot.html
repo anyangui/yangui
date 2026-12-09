@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>비밀번호 찾기 — MixDeck AI</title>
+<meta name="description" content="가입한 이메일로 비밀번호 재설정 링크를 받아요.">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="site-nav-inner">
+    <a class="site-logo" href="index.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>Mix<span>Deck</span> AI</a>
+    <div class="site-nav-links">
+      <a href="index.html#how">이용 방법</a>
+      <a href="index.html#features">서비스 소개</a>
+      <a href="index.html#pricing">요금</a>
+      <a href="contact.html">문의하기</a>
+    </div>
+    <div class="site-nav-actions" id="navAuthSlot"><a class="nav-btn primary" href="studio.html">스튜디오 열기</a></div>
+  </div>
+</nav>
+<main class="page narrow">
+
+<h1 class="page-title">비밀번호 찾기</h1>
+<p class="page-sub">가입한 이메일을 입력하면 재설정 링크를 보내드려요. 링크는 1시간 동안, 한 번만 쓸 수 있어요.</p>
+<div id="box"></div>
+<form id="form" class="card" novalidate hidden>
+  <div class="field"><label for="email">이메일</label><input class="input" id="email" type="email" autocomplete="email" required></div>
+  <p class="form-error" id="err" role="alert"></p>
+  <button class="btn btn-primary" style="width:100%" id="submit" type="submit">재설정 링크 받기</button>
+  <p class="muted" style="font-size:13.5px;margin:16px 0 0;text-align:center"><a href="login.html" style="color:var(--accent)">로그인으로 돌아가기</a></p>
+</form>
+<div id="sent" class="card" hidden>
+  <h2>메일을 확인해주세요</h2>
+  <p class="card-sub" style="margin-bottom:0">입력하신 주소로 가입된 계정이 있다면 재설정 링크를 보냈어요. 몇 분이 지나도 오지 않으면 스팸함을 확인하거나 <a href="contact.html" style="color:var(--accent)">문의하기</a>로 알려주세요. (계정이 있는지는 보안을 위해 알려드리지 않아요.)</p>
+</div>
+</main>
+<footer class="site-footer">
+  <div><a href="index.html">홈</a><a href="studio.html">스튜디오</a><a href="contact.html">문의하기</a><a href="privacy.html">개인정보 처리방침</a><a href="terms.html">이용약관</a></div>
+  <div>MixDeck AI는 현재 베타 버전입니다.</div>
+</footer>
+<div id="toast-root"></div>
+<script src="md-client.js"></script>
+<script>
+(async function () {
+  var nav = await MD.mountNav();
+  var box = document.getElementById('box'), form = document.getElementById('form');
+  if (!nav.health) { MD.noServerNotice(box); return; }
+  if (!nav.health.mail || !nav.health.mail.available) {
+    box.innerHTML = '<div class="notice warn"><b>메일 발송이 아직 설정되지 않았어요.</b> 지금은 자동 재설정을 쓸 수 없어요. <a href="contact.html">문의하기</a>로 계정 이메일을 알려주시면 직접 도와드릴게요.</div>';
+    return;
+  }
+  form.hidden = false;
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var err = document.getElementById('err'), btn = document.getElementById('submit');
+    err.textContent = ''; btn.disabled = true;
+    try {
+      await MD.api('POST', '/api/auth/forgot', { json: { email: document.getElementById('email').value } });
+      form.hidden = true; document.getElementById('sent').hidden = false;
+    } catch (ex) { err.textContent = ex.message; btn.disabled = false; }
+  });
+})();
+</script>
+</body>
+</html>

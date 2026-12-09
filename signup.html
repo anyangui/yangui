@@ -69,7 +69,8 @@
     btn.disabled = true;
     try {
       await MD.api('POST', '/api/auth/signup', { json: { name: document.getElementById('name').value, email: document.getElementById('email').value, password: pw, agree: true } });
-      location.href = next;
+      MD.toast((nav.health.mail && nav.health.mail.available) ? '가입 완료! 이메일 인증 메일을 보냈어요.' : '가입 완료!');
+      setTimeout(function () { location.href = next; }, 700);
     } catch (ex) { err.textContent = ex.message; btn.disabled = false; }
   });
 })();

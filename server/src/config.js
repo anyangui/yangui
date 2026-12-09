@@ -26,4 +26,16 @@ module.exports = {
   pythonBin: env.PYTHON_BIN || 'python3',
   inquiryWebhook: env.INQUIRY_WEBHOOK_URL || '',
   trustProxy: env.TRUST_PROXY === '1',
+  // public origin used in emailed links (e.g. https://mixdeck.example). Never derived from the Host header.
+  publicUrl: (env.PUBLIC_URL || '').replace(/\/+$/, ''),
+  // 'smtp' | 'webhook' | 'log' (dev: prints mails to the console, refused in production) | 'memory' (tests) | 'none'
+  mailTransport: env.MAIL_TRANSPORT || (env.NODE_ENV === 'production' ? 'none' : 'log'),
+  mailFrom: env.MAIL_FROM || '',
+  smtpHost: env.SMTP_HOST || '',
+  smtpPort: num(env.SMTP_PORT, 587),
+  smtpSecure: env.SMTP_SECURE === '1', // true = implicit TLS (port 465); false = STARTTLS
+  smtpUser: env.SMTP_USER || '',
+  smtpPass: env.SMTP_PASS || '',
+  mailWebhookUrl: env.MAIL_WEBHOOK_URL || '',
+  requireVerifiedEmail: env.REQUIRE_VERIFIED_EMAIL === '1',
 };

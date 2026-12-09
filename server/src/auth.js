@@ -20,10 +20,10 @@ async function verifyPassword(password, hashHex, saltHex) {
 }
 
 function publicUser(u) {
-  return u ? { id: u.id, email: u.email, name: u.name, role: u.role, createdAt: u.created_at } : null;
+  return u ? { id: u.id, email: u.email, name: u.name, role: u.role, createdAt: u.created_at, emailVerified: !!u.email_verified_at } : null;
 }
 
-function createAuth(db) {
+function createAuth(db, mailer) {
   const q = {
     userByEmail: db.prepare('SELECT * FROM users WHERE email = ?'),
     userById: db.prepare('SELECT * FROM users WHERE id = ?'),
@@ -36,7 +36,43 @@ function createAuth(db) {
     updateName: db.prepare('UPDATE users SET name = ? WHERE id = ?'),
     updatePassword: db.prepare('UPDATE users SET pass_hash = ?, pass_salt = ? WHERE id = ?'),
     purgeSessions: db.prepare('DELETE FROM sessions WHERE expires_at < ?'),
+    setVerified: db.prepare('UPDATE users SET email_verified_at = ? WHERE id = ? AND email_verified_at IS NULL'),
+    insertToken: db.prepare('INSERT INTO email_tokens (token_hash, user_id, kind, created_at, expires_at) VALUES (?,?,?,?,?)'),
+    tokenByHash: db.prepare('SELECT * FROM email_tokens WHERE token_hash = ?'),
+    deleteToken: db.prepare('DELETE FROM email_tokens WHERE token_hash = ?'),
+    deleteUserTokens: db.prepare('DELETE FROM email_tokens WHERE user_id = ? AND kind = ?'),
+    purgeTokens: db.prepare('DELETE FROM email_tokens WHERE expires_at < ?'),
   };
+  const TOKEN_TTL = { verify: 3 * 86400 * 1000, reset: 60 * 60 * 1000 };
+
+  function linkBase() {
+    if (config.publicUrl) return config.publicUrl;
+    if (config.production) return '';
+    return 'http://localhost:' + config.port;
+  }
+  // one live token per user and kind; only its hash is stored
+  function issueToken(userId, kind) {
+    q.deleteUserTokens.run(userId, kind);
+    const token = crypto.randomBytes(32).toString('base64url');
+    const now = Date.now();
+    q.insertToken.run(sha256(token), userId, kind, now, now + TOKEN_TTL[kind]);
+    return token;
+  }
+  function takeToken(token, kind) {
+    const row = q.tokenByHash.get(sha256(String(token || '')));
+    if (!row || row.kind !== kind || row.expires_at < Date.now()) throw new HttpError(400, 'bad_token', '링크가 만료됐거나 올바르지 않아요. 새 링크를 요청해주세요.');
+    q.deleteToken.run(row.token_hash); // single use
+    return row;
+  }
+  async function sendVerification(user) {
+    const base = linkBase();
+    if (!base || !mailer.available()) return false;
+    const token = issueToken(user.id, 'verify');
+    await mailer.send({ to: user.email, subject: '[MixDeck AI] 이메일 주소를 인증해주세요', text:
+      (user.name || '회원') + '님, 안녕하세요.\n\n아래 링크를 열면 이메일 인증이 완료돼요. (3일 안에 열어주세요)\n' + base + '/verify.html?token=' + token +
+      '\n\n본인이 가입하지 않았다면 이 메일을 무시해주세요.\n— MixDeck AI' });
+    return true;
+  }
 
   function validate({ email, password, name }) {
     const e = String(email || '').trim().toLowerCase();
@@ -68,6 +104,7 @@ function createAuth(db) {
       const info = q.insertUser.run(email, name, hash, salt, role, Date.now());
       const user = q.userById.get(Number(info.lastInsertRowid));
       await startSession(res, user, req, ip);
+      sendVerification(user).catch((e) => console.error('verification mail failed:', e.message));
       return publicUser(user);
     },
     async login(req, res, body, ip) {
@@ -106,7 +143,34 @@ function createAuth(db) {
       const u = q.userById.get(userId);
       return verifyPassword(String(password || ''), u.pass_hash, u.pass_salt);
     },
-    purgeSessions() { q.purgeSessions.run(Date.now()); },
+    purgeSessions() { q.purgeSessions.run(Date.now()); q.purgeTokens.run(Date.now()); },
+    sendVerification,
+    verifyEmail(token) {
+      const row = takeToken(token, 'verify');
+      q.setVerified.run(Date.now(), row.user_id);
+      return publicUser(q.userById.get(row.user_id));
+    },
+    // Always resolves without revealing whether the address has an account.
+    async requestReset(email) {
+      const base = linkBase();
+      if (!base || !mailer.available()) throw new HttpError(503, 'mail_unavailable', '메일 발송이 아직 설정되지 않았어요. 문의하기로 알려주시면 직접 도와드릴게요.');
+      const user = q.userByEmail.get(String(email || '').trim().toLowerCase());
+      if (!user) return;
+      const token = issueToken(user.id, 'reset');
+      await mailer.send({ to: user.email, subject: '[MixDeck AI] 비밀번호 재설정', text:
+        (user.name || '회원') + '님, 비밀번호 재설정을 요청하셨어요.\n\n아래 링크에서 새 비밀번호를 정해주세요. (1시간 안에, 한 번만 쓸 수 있어요)\n' + base + '/reset.html?token=' + token +
+        '\n\n요청하지 않았다면 이 메일을 무시하세요. 비밀번호는 바뀌지 않아요.\n— MixDeck AI' });
+    },
+    async resetPassword(token, next) {
+      if (typeof next !== 'string' || next.length < 8 || next.length > 200) throw new HttpError(400, 'weak_password', '새 비밀번호는 8자 이상이어야 해요.');
+      const row = takeToken(token, 'reset');
+      const { hash, salt } = await hashPassword(next);
+      q.updatePassword.run(hash, salt, row.user_id);
+      q.setVerified.run(Date.now(), row.user_id); // proving control of the inbox also verifies it
+      q.deleteUserSessions.run(row.user_id);      // sign out every device
+      q.deleteUserTokens.run(row.user_id, 'reset');
+      return row.user_id;
+    },
     publicUser,
   };
 }

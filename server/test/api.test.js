@@ -14,6 +14,7 @@ process.env.MAX_UPLOAD_MB = '5';
 process.env.MAX_JOBS_PER_DAY = '4';
 process.env.NODE_ENV = 'test';
 process.env.SIGNUPS_PER_HOUR = '1000';
+process.env.MAIL_TRANSPORT = 'memory';
 const { createApp } = require('../src/index.js');
 
 let app, base;

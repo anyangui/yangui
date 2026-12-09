@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>이메일 인증 — MixDeck AI</title>
+<meta name="description" content="이메일 인증을 완료해요.">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+</head>
+<body>
+<nav class="site-nav">
+  <div class="site-nav-inner">
+    <a class="site-logo" href="index.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>Mix<span>Deck</span> AI</a>
+    <div class="site-nav-links">
+      <a href="index.html#how">이용 방법</a>
+      <a href="index.html#features">서비스 소개</a>
+      <a href="index.html#pricing">요금</a>
+      <a href="contact.html">문의하기</a>
+    </div>
+    <div class="site-nav-actions" id="navAuthSlot"><a class="nav-btn primary" href="studio.html">스튜디오 열기</a></div>
+  </div>
+</nav>
+<main class="page narrow">
+
+<h1 class="page-title">이메일 인증</h1>
+<div id="box"><div class="notice">확인하는 중이에요…</div></div>
+</main>
+<footer class="site-footer">
+  <div><a href="index.html">홈</a><a href="studio.html">스튜디오</a><a href="contact.html">문의하기</a><a href="privacy.html">개인정보 처리방침</a><a href="terms.html">이용약관</a></div>
+  <div>MixDeck AI는 현재 베타 버전입니다.</div>
+</footer>
+<div id="toast-root"></div>
+<script src="md-client.js"></script>
+<script>
+(async function () {
+  var token = new URLSearchParams(location.search).get('token') || '';
+  if (token) history.replaceState(null, '', location.pathname);
+  var nav = await MD.mountNav();
+  var box = document.getElementById('box');
+  if (!nav.health) { MD.noServerNotice(box); return; }
+  if (!token) { box.innerHTML = '<div class="notice warn"><b>링크가 올바르지 않아요.</b> 메일의 링크를 그대로 열어주세요. 로그인한 뒤 <a href="account.html">내 계정</a>에서 인증 메일을 다시 받을 수 있어요.</div>'; return; }
+  try {
+    await MD.api('POST', '/api/auth/verify', { json: { token: token } });
+    box.innerHTML = '<div class="notice"><b>이메일 인증이 완료됐어요.</b> <a href="account.html">내 계정으로 이동</a></div>';
+  } catch (ex) {
+    box.innerHTML = '<div class="notice warn"><b>' + MD.esc(ex.message) + '</b> 로그인한 뒤 <a href="account.html">내 계정</a>에서 인증 메일을 다시 받을 수 있어요.</div>';
+  }
+})();
+</script>
+</body>
+</html>

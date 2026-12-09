@@ -67,6 +67,14 @@ function openDb() {
       created_at INTEGER NOT NULL,
       ip TEXT
     );
+    CREATE TABLE IF NOT EXISTS email_tokens (
+      token_hash TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_email_tokens_user ON email_tokens(user_id, kind);
     -- proof that a deletion happened (user-requested, expiry, or after-download)
     CREATE TABLE IF NOT EXISTS audit (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -77,6 +85,9 @@ function openDb() {
       ip TEXT
     );
   `);
+  // additive migrations for databases created by earlier versions
+  const cols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+  if (!cols.includes('email_verified_at')) db.exec('ALTER TABLE users ADD COLUMN email_verified_at INTEGER');
   return db;
 }
 

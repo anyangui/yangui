@@ -8,7 +8,7 @@ const { HttpError, sendJson, readJson, rateLimit, newId } = require('./http-util
 const AUDIO_EXT = new Set(['wav', 'mp3', 'flac', 'm4a', 'aac', 'ogg', 'oga', 'aif', 'aiff']);
 const INQUIRY_CATEGORIES = new Set(['general', 'bug', 'account', 'privacy', 'business']);
 
-function createRoutes({ db, auth, storage, jobs }) {
+function createRoutes({ db, auth, storage, jobs, mailer }) {
   const qInq = {
     insert: db.prepare('INSERT INTO inquiries (user_id, email, name, category, message, created_at, ip) VALUES (?,?,?,?,?,?,?)'),
     list: db.prepare('SELECT * FROM inquiries ORDER BY created_at DESC LIMIT 200'),
@@ -93,7 +93,8 @@ function createRoutes({ db, auth, storage, jobs }) {
   add('GET', '/api/health', async () => {
     const eng = await jobs.checkEngine();
     return { status: 200, body: {
-      ok: true, version: '0.1.0', auth: true,
+      ok: true, version: '0.2.0', auth: true,
+      mail: { available: mailer.available() }, requireVerifiedEmail: config.requireVerifiedEmail,
       separation: { available: !!eng.ok, engine: eng.engine, note: eng.note },
       limits: { maxUploadMB: Math.round(config.maxUploadBytes / 1048576), maxDurationSec: config.maxDurationSec, maxJobsPerDay: config.maxJobsPerDay, retentionHours: Math.round(config.maxRetentionMs / 3600000) },
     } };
@@ -103,6 +104,27 @@ function createRoutes({ db, auth, storage, jobs }) {
   add('POST', '/api/auth/signup', async (ctx) => { rateLimit('signup:' + ctx.ip, config.signupsPerHourPerIp, 3600 * 1000); return { status: 201, body: { user: await auth.signup(ctx.req, ctx.res, ctx.body, ctx.ip) } }; }, { json: true });
   add('POST', '/api/auth/login', async (ctx) => { rateLimit('login:' + ctx.ip, 10, 60 * 1000); return { body: { user: await auth.login(ctx.req, ctx.res, ctx.body, ctx.ip) } }; }, { json: true });
   add('POST', '/api/auth/logout', async (ctx) => { auth.logout(ctx.req, ctx.res); return { body: { ok: true } }; });
+  add('POST', '/api/auth/verify', async (ctx) => { rateLimit('verify:' + ctx.ip, 20, 3600 * 1000); return { body: { ok: true, user: auth.verifyEmail(ctx.body.token) } }; }, { json: true });
+  add('POST', '/api/auth/resend-verification', async (ctx) => {
+    const u = needUser(ctx);
+    if (u.email_verified_at) return { body: { ok: true, alreadyVerified: true } };
+    rateLimit('resend:' + u.id, 3, 3600 * 1000);
+    const sent = await auth.sendVerification(u).catch((e) => { console.error('verification mail failed:', e.message); return false; });
+    if (!sent) throw new HttpError(503, 'mail_unavailable', '메일 발송이 아직 설정되지 않았어요. 문의하기로 알려주세요.');
+    return { body: { ok: true } };
+  });
+  add('POST', '/api/auth/forgot', async (ctx) => {
+    rateLimit('forgot:ip:' + ctx.ip, 5, 3600 * 1000);
+    rateLimit('forgot:mail:' + String(ctx.body.email || '').trim().toLowerCase().slice(0, 254), 3, 3600 * 1000);
+    await auth.requestReset(ctx.body.email).catch((e) => { if (e instanceof HttpError) throw e; console.error('reset mail failed:', e.message); });
+    return { body: { ok: true } };
+  }, { json: true });
+  add('POST', '/api/auth/reset', async (ctx) => {
+    rateLimit('reset:' + ctx.ip, 10, 3600 * 1000);
+    const userId = await auth.resetPassword(ctx.body.token, ctx.body.password);
+    storage.audit(userId, 'password_reset', 'via email link', ctx.ip);
+    return { body: { ok: true } };
+  }, { json: true });
   add('GET', '/api/me', async (ctx) => ({ body: { user: auth.publicUser(ctx.user) } }));
   add('PATCH', '/api/me', async (ctx) => { const u = needUser(ctx); return { body: { user: auth.updateName(u.id, ctx.body.name) } }; }, { json: true });
   add('POST', '/api/me/password', async (ctx) => { const u = needUser(ctx); rateLimit('pw:' + u.id, 5, 3600 * 1000); await auth.changePassword(u.id, ctx.body.current, ctx.body.next); auth.logout(ctx.req, ctx.res); return { body: { ok: true, relogin: true } }; }, { json: true });
@@ -137,6 +159,7 @@ function createRoutes({ db, auth, storage, jobs }) {
   // ---- stem separation jobs ----
   add('POST', '/api/jobs', async (ctx) => {
     const u = needUser(ctx);
+    if (config.requireVerifiedEmail && !u.email_verified_at) throw new HttpError(403, 'email_unverified', '이메일 인증을 먼저 완료해주세요. (계정 페이지에서 인증 메일을 다시 받을 수 있어요)');
     const eng = await jobs.checkEngine();
     if (!eng.ok) throw new HttpError(503, 'engine_unavailable', '스템 분리 엔진이 아직 준비되지 않았어요. (' + eng.note + ')');
     const name = sanitizeName(decodeURIComponent(String(ctx.req.headers['x-filename'] || 'song')));

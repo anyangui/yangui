@@ -39,7 +39,8 @@
   </div>
   <div class="card">
     <h2>내 정보</h2>
-    <p class="card-sub">이메일: <b id="meEmail"></b></p>
+    <p class="card-sub" style="margin-bottom:6px">이메일: <b id="meEmail"></b> <span id="verBadge" class="faint"></span></p>
+    <div id="verRow" hidden style="margin-bottom:14px"><button class="btn btn-ghost btn-sm" id="resendVer" type="button">인증 메일 다시 받기</button></div>
     <div class="field"><label for="meName">닉네임</label><div class="row"><input class="input grow" id="meName" maxlength="60"><button class="btn btn-ghost btn-sm" id="saveName" type="button">저장</button></div></div>
     <h2 style="margin-top:20px">비밀번호 변경</h2>
     <div class="field" style="margin-top:10px"><label for="pwCur">현재 비밀번호</label><input class="input" id="pwCur" type="password" autocomplete="current-password"></div>
@@ -72,6 +73,18 @@
   app.hidden = false;
   document.getElementById('retHours').textContent = nav.health.limits.retentionHours;
   document.getElementById('meEmail').textContent = nav.user.email;
+  (function () {
+    var badge = document.getElementById('verBadge'), row = document.getElementById('verRow');
+    if (nav.user.emailVerified) { badge.textContent = '· 인증 완료'; return; }
+    badge.textContent = '· 인증 전';
+    if (nav.health.mail && nav.health.mail.available) {
+      row.hidden = false;
+      document.getElementById('resendVer').addEventListener('click', async function () {
+        try { await MD.api('POST', '/api/auth/resend-verification'); MD.toast('인증 메일을 보냈어요. 메일함을 확인해주세요.'); }
+        catch (ex) { MD.toast(ex.message); }
+      });
+    }
+  })();
   document.getElementById('meName').value = nav.user.name || '';
   var timer = null;
   var ACTION = {
