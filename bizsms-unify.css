@@ -5,7 +5,7 @@
 :root{--ui-brand:#2563EB;--ui-brand-d:#1D4ED8;--ui-brand-soft:#EFF4FF;--ui-ink:#191F28;--ui-sub:#6B7684;--ui-line:#E5E8EB;--ui-fill:#F2F4F6;--ui-bg:#F9FAFB}
 body{color:var(--ui-ink)}
 
-/* 브랜드 색 — 기존 색 유지 (#3366FF), 텍스트 톤만 정리 */
+/* 브랜드 색 — 기존 색 유지 (#2563EB), 텍스트 톤만 정리 */
 :not(.lv3-root *):not(.sv3 *).text-brand-navy{color:var(--ui-ink)!important}
 
 /* 라운드 체계 */
@@ -19,7 +19,7 @@ body{color:var(--ui-ink)}
 :not(.lv3-root *):not(.sv3 *)[class*="hover:shadow-[0_24px"]:hover{box-shadow:0 12px 28px -18px rgba(0,0,0,.18)!important}
 
 /* 아이콘 타일 — 입체 그라데이션 → 연한 단색 */
-:not(.lv3-root *):not(.sv3 *).icon-3d{background:#EFF6FF!important;color:#3366FF!important;box-shadow:none!important;border-radius:14px!important}
+:not(.lv3-root *):not(.sv3 *).icon-3d{background:#EFF6FF!important;color:#2563EB!important;box-shadow:none!important;border-radius:14px!important}
 :not(.lv3-root *):not(.sv3 *).icon-3d::before,:not(.lv3-root *):not(.sv3 *).icon-3d::after{display:none!important}
 
 /* 그라데이션 배너 → 단색 다크 */
@@ -30,12 +30,12 @@ body{color:var(--ui-ink)}
 main input:is([type="text"],[type="password"],[type="email"],[type="tel"],[type="number"],[type="search"],[type="date"],:not([type])):not(.lv3-root *):not(.sv3 *),
 main select:not(.lv3-root *):not(.sv3 *),main textarea:not(.lv3-root *):not(.sv3 *){background-color:var(--ui-fill)!important;border-color:transparent!important;border-radius:12px!important;color:var(--ui-ink);transition:box-shadow .15s,background-color .15s}
 main input:is([type="text"],[type="password"],[type="email"],[type="tel"],[type="number"],[type="search"],[type="date"],:not([type])):not(.lv3-root *):not(.sv3 *):focus,
-main select:not(.lv3-root *):not(.sv3 *):focus,main textarea:not(.lv3-root *):not(.sv3 *):focus{background-color:#fff!important;border-color:#3366FF!important;box-shadow:0 0 0 3px rgba(51,102,255,.14)!important;outline:none}
+main select:not(.lv3-root *):not(.sv3 *):focus,main textarea:not(.lv3-root *):not(.sv3 *):focus{background-color:#fff!important;border-color:#2563EB!important;box-shadow:0 0 0 3px rgba(51,102,255,.14)!important;outline:none}
 main input::placeholder,main textarea::placeholder{color:#B0B8C1}
 aside input:is([type="text"],[type="password"]){background-color:var(--ui-fill)!important;border-color:transparent!important;border-radius:12px!important}
 
 /* 체크박스·라디오 브랜드색 */
-input[type="checkbox"],input[type="radio"]{accent-color:#3366FF}
+input[type="checkbox"],input[type="radio"]{accent-color:#2563EB}
 
 /* 표 */
 main table:not(.lv3-root *):not(.sv3 *) thead th{background:var(--ui-bg)!important;color:var(--ui-sub)!important;font-size:13px;font-weight:600;border-bottom:1px solid var(--ui-line)!important}

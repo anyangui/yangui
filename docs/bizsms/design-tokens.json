@@ -1,6 +1,6 @@
 {
   "color": {
-    "brand": {"primary":"#3366FF","primary-strong":"#2855DD","blue-600":"#2563EB","navy":"#1A2F6F","sky":"#2B7FFF","soft":"#EFF6FF","bg4":"#EFF3FB"},
+    "brand": {"primary":"#2563EB","primary-strong":"#1D4ED8","blue-600":"#2563EB","navy":"#1E3A8A","sky":"#2B7FFF","soft":"#EFF6FF","bg4":"#EFF3FB"},
     "ink": {"default":"#191F28","strong":"#0F172A","sub":"#6B7684","muted":"#94A3B8","placeholder":"#B0B8C1"},
     "surface": {"white":"#FFFFFF","bg":"#F9FAFB","fill":"#F2F4F6","line":"#E5E8EB"},
     "status": {"ok":"#00C950","warn":"#FDC700","fail":"#E7000B"}
