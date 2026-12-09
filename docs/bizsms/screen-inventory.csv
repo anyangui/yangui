@@ -43,3 +43,4 @@
 43,비즈문자 시안 43 · 알림톡 전송결과,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/43_알림톡 전송결과,design done / FE not started
 44,비즈문자 시안 44 · 고객의소리(대시보드),bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/44_고객의소리(대시보드),design done / FE not started
 45,약관/개인정보(LegalPage),bizsms-legal.jsx,N,TBD,TBD,Desktop/45_약관/개인정보(LegalPage),design done / FE not started
+P1,요금 안내 (LV3Pricing · 어느 화면에도 미연결),bizsms-landing-v3-more.jsx,N,TBD (확인 필요),단가표 일치 확인 (회원 등급별 단가),02. Public > Pricing / Desktop 1440 (98:2),Figma built & verified vs real render of the component / 연결 위치 결정 필요
