@@ -31,13 +31,13 @@
 31,비즈문자 시안 31 · 이벤트(대시보드),bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/31_이벤트(대시보드),design done / FE not started
 32,비즈문자 시안 32 · 1:1 상담(대시보드),bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/32_1:1 상담(대시보드),design done / FE not started
 33,비즈문자 시안 33 · 자주 찾는 질문,bizsms-frames-c.jsx,N,TBD,TBD,Desktop/33_자주 찾는 질문,design done / FE not started
-34,비즈문자 시안 34 · 발신번호 등록,bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/34_발신번호 등록,design done / FE not started
-35,비즈문자 시안 35 · 비밀번호 변경,bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/35_비밀번호 변경,design done / FE not started
-36,비즈문자 시안 36 · 서비스 관리,bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/36_서비스 관리,design done / FE not started
+34,비즈문자 시안 34 · 발신번호 등록,bizsms-frames-c.jsx,Y,TBD,TBD,03. Dashboard > My Page 하위 화면 > My Page / 발신번호 등록 / Desktop 1440 (#34) (147:3),Figma built & compared vs real render / FE not started
+35,비즈문자 시안 35 · 비밀번호 변경,bizsms-frames-c.jsx,Y,TBD,TBD,03. Dashboard > My Page 하위 화면 > My Page / 비밀번호변경 / Desktop 1440 (#35) (147:303),Figma built & compared vs real render / FE not started
+36,비즈문자 시안 36 · 서비스 관리,bizsms-frames-c.jsx,Y,TBD,TBD,03. Dashboard > My Page 하위 화면 > My Page / 서비스 관리 / Desktop 1440 (#36) (147:603),Figma built & compared vs real render / FE not started
 37,비즈문자 시안 37 · 나의 정보 관리,bizsms-frames-c.jsx,Y,TBD,TBD,03. Dashboard > My Page / Desktop 1440 (#37) (146:115),Figma built & compared vs real render / FE not started
-38,비즈문자 시안 38 · 회원 등급,bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/38_회원 등급,design done / FE not started
-39,비즈문자 시안 39 · 사용요금 내역,bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/39_사용요금 내역,design done / FE not started
-40,비즈문자 시안 40 · 서비스 탈퇴,bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/40_서비스 탈퇴,design done / FE not started
+38,비즈문자 시안 38 · 회원 등급,bizsms-frames-c.jsx,Y,TBD,TBD,03. Dashboard > My Page 하위 화면 > My Page / 회원 등급 / Desktop 1440 (#38) (147:903),Figma built & compared vs real render / FE not started
+39,비즈문자 시안 39 · 사용요금 내역,bizsms-frames-c.jsx,Y,TBD,TBD,03. Dashboard > My Page 하위 화면 > My Page / 사용요금 내역 / Desktop 1440 (#39) (147:1203),Figma built & compared vs real render / FE not started
+40,비즈문자 시안 40 · 서비스 탈퇴,bizsms-frames-c.jsx,Y,TBD,TBD,03. Dashboard > My Page 하위 화면 > My Page / 서비스탈퇴 / Desktop 1440 (#40) (147:1503),Figma built & compared vs real render / FE not started
 41,비즈문자 · 대시보드,bizsms-dashboard.jsx,Y,TBD,TBD,03. Dashboard > Dashboard Home / Desktop 1440 (#41) (135:314),Figma built & compared vs real render / FE not started
 42,비즈문자 · 주소록 등록대행,bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/42_주소록 등록대행,design done / FE not started
 43,비즈문자 시안 43 · 알림톡 전송결과,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/43_알림톡 전송결과,design done / FE not started
