@@ -252,36 +252,39 @@ const LV3Steps = () => {
 };
 
 const LV3Pricing = ({goto}) => {
-  const [p,setP] = React.useState(40);
-  const [n,setN] = React.useState(1000);
+  // 요금은 고객(회원 유형·충전 금액·발송량)마다 달라서 가격(숫자)은 표시하지 않는다.
   const plans = [
-    ['SMS · 단문',15,'짧은 안내·인증번호에 적합',['최대 90byte (한글 45자)','24시간 일반문자 발송','예약 발송 · 주소록 연동']],
-    ['LMS · 장문',40,'공지·안내문 등 긴 메시지',['최대 2,000byte (한글 1,000자)','제목 입력 지원','광고 문자 자동 규정 적용'],1],
-    ['MMS · 이미지',90,'쿠폰·전단·상품 홍보',['이미지 최대 3장 첨부','본문 2,000byte 포함','실시간 전송 결과 확인']],
+    ['SMS · 단문','짧은 안내·인증번호에 적합',['최대 90byte (한글 45자)','24시간 일반문자 발송','예약 발송 · 주소록 연동']],
+    ['LMS · 장문','공지·안내문 등 긴 메시지',['최대 2,000byte (한글 1,000자)','제목 입력 지원','광고 문자 자동 규정 적용'],1],
+    ['MMS · 이미지','쿠폰·전단·상품 홍보',['이미지 최대 3장 첨부','본문 2,000byte 포함','실시간 전송 결과 확인']],
   ];
-  const v = n*p, pct = (n-100)/49900*100;
+  const steps = [
+    ['1. 로그인 후 확인','요금 충전 화면에서 내 회원 유형에 맞는 문자 종류별 단가를 바로 볼 수 있어요.'],
+    ['2. 고객센터 상담','대량 발송·기업 고객은 1599-8898로 문의하시면 맞춤 단가를 안내해 드려요.'],
+    ['3. 단가가 정해지는 기준','회원 유형, 충전 금액, 발송량에 따라 단가가 달라질 수 있어요.'],
+  ];
   return (
     <section className="lv3x lv3x-soft" id="lv3-pricing">
       <div className="lv3-wrap">
-        <div className="lv3x-head lv3-reveal"><span className="lv3x-tag">요금</span><h2 className="lv3-title">쓴 만큼만 내는 단순한 요금</h2><p className="lv3-lead">월 기본료 없이 건당 과금. 충전 금액과 회원 유형에 따라 단가가 더 내려갑니다.</p></div>
-        <div className="lv3x-plans">{plans.map(([h,w,sub,li,pop],i)=>(
+        <div className="lv3x-head lv3-reveal"><span className="lv3x-tag">요금</span><h2 className="lv3-title">고객별 맞춤 요금</h2><p className="lv3-lead">요금은 회원 유형·충전 금액·발송량에 따라 고객마다 다르게 적용돼서 가격표로 안내하기 어렵습니다. 로그인 후 내 단가를 확인하거나 고객센터로 문의해 주세요.</p></div>
+        <div className="lv3x-plans">{plans.map(([h,sub,li,pop],i)=>(
           <div key={i} className={'lv3x-plan lv3-reveal'+(pop?' pop':'')} style={{transitionDelay:(i*70)+'ms'}}>
             <div className="lv3x-plan__top"><h5>{h}</h5>{pop?<span className="lv3x-plan__badge">가장 많이 사용</span>:null}</div>
-            <div className="lv3x-plan__won">{w}<small>원 / 건</small></div><p className="lv3x-plan__sub">{sub}</p>
+            <div className="lv3x-plan__won">맞춤<small>고객별 단가</small></div><p className="lv3x-plan__sub">{sub}</p>
             <ul>{li.map((t,k)=><li key={k}>{t}</li>)}</ul>
-            <button type="button" className="lv3x-plan__btn" onClick={()=>goto && goto(5)}>지금 시작하기</button>
+            <button type="button" className="lv3x-plan__btn" onClick={()=>goto && goto(5)}>내 단가 확인하기</button>
           </div>
         ))}</div>
-        <div className="lv3x-calc lv3-reveal">
-          <div>
-            <h4>예상 발송 비용 계산</h4>
-            <div className="lv3x-seg">{[['SMS',15],['LMS',40],['MMS',90]].map(([t,x])=><button key={t} type="button" className={p===x?'on':''} onClick={()=>setP(x)}>{t}</button>)}</div>
-            <label>수신자 수 <b>{lv3xFmt(n)}명</b></label>
-            <input type="range" min="100" max="50000" step="100" value={n} onChange={e=>setN(+e.target.value)} style={{background:`linear-gradient(90deg,var(--brand) ${pct}%,#e6eaf0 0)`}}/>
-          </div>
-          <div className="lv3x-calc__out"><span>예상 금액 (부가세 별도)</span><b>{lv3xFmt(v)}원</b><span>부가세 포함 {lv3xFmt(Math.round(v*1.1))}원</span></div>
+        <div className="lv3x-calc lv3-reveal" style={{display:'block'}}>
+          <h4>내 요금은 이렇게 확인하세요</h4>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:24,marginTop:20}}>{steps.map(([h,d])=>(
+            <div key={h} style={{background:'#EFF6FF',borderRadius:16,padding:'16px 20px'}}>
+              <b style={{display:'block',color:'#2563EB',fontSize:16,marginBottom:6}}>{h}</b>
+              <span style={{color:'#6B7684',fontSize:14,lineHeight:1.6}}>{d}</span>
+            </div>
+          ))}</div>
         </div>
-        <p className="lv3x-note">모든 요금은 부가세 별도 기본 단가입니다. 대량 발송 단가는 고객센터로 문의해 주세요.</p>
+        <p className="lv3x-note">요금은 부가세 별도이며 고객마다 다르게 적용됩니다. 내 단가는 로그인 후 확인하거나 고객센터(1599-8898)로 문의해 주세요.</p>
       </div>
     </section>
   );
