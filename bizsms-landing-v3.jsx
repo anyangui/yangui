@@ -2159,8 +2159,8 @@ const LV3Star = () => <svg viewBox="0 0 20 20"><path d="M10 1l2.6 5.3 5.9.9-4.2 
 const LV3ChatIcon = () => <svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h2l2 4-2 1a12 12 0 0 0 6 6l1-2 4 2v2a2 2 0 0 1-2 2A16 16 0 0 1 4 5z"/></svg>;
 
 const LV3Chars = ({t, o=0}) => t.split('').map((c,i)=> c===' ' ? ' ' : <span key={i} className="lv3-ch" style={{'--ci': i + o}}>{c}</span>);
-const LV3_CLIPS = [window.__R('assets/hero-woman-v2.mp4'),window.__R('assets/hero-man-v2.mp4')];
-const LV3_POSTER = window.__R('assets/hero-woman-v2-poster.png');
+const LV3_CLIPS = [window.__R('assets/hero.mp4')];
+const LV3_POSTER = window.__R('assets/hero-poster.png');
 if (LV3_POSTER && !document.getElementById('lv3-preload')) { const l=document.createElement('link'); l.id='lv3-preload'; l.rel='preload'; l.as='image'; l.href=LV3_POSTER; document.head.appendChild(l); }
 
 const LV3_BA_IC = {
@@ -2502,7 +2502,7 @@ const LandingV3 = () => {
       </section>
 
       <section className="lv3-block lv3-cta lv3-sec-ink lv3-cta-band lv3-cta-photo">
-        <div className="lv3-cta-photo__bg"><image-slot id="cta-bg" shape="rect" placeholder=" "></image-slot><span className="lv3-cta-photo__hint">배경 사진을 끌어다 놓으세요</span></div>
+        <div className="lv3-cta-photo__bg"><img src={window.__R('assets/cta-bg.jpg')} alt="" style={{width:'100%',height:'100%',objectFit:'cover',objectPosition:'30% 35%'}}/></div>
         <div className="lv3-cta-photo__scrim"></div>
         <div className="lv3-wrap">
           <h2 className="lv3-reveal lv3-chars"><LV3Chars t="문자, 이제 업그레이드할 시간"/></h2>
