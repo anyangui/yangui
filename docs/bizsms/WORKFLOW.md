@@ -8,9 +8,10 @@
 ## 전달 패키지
 | 항목 | 위치 | 상태 |
 |---|---|---|
-| Figma 원본(네이티브 레이어, 컴포넌트, Auto layout) | Figma `BizSMS — Design System & Prototype` | 재구성 필요 (자동변환 불가) |
+| Figma 원본(네이티브 레이어, 컴포넌트, Auto layout) | Figma `BizSMS — Design System & Prototype` (페이지 00~04 구축 완료, 05 Prototype 작업 중) | 데스크톱 #2–#45 + 태블릿/모바일 일부 구축 |
 | 프론트 소스 | 이 저장소 (현재: 프로토타입 정적 포팅) | 컴포넌트 분리 필요 |
-| 화면 인벤토리 | `docs/bizsms/screen-inventory.csv` | 프레임 #2–#45 정리됨, URL/기능은 TBD |
+| 화면 인벤토리 | `docs/bizsms/screen-inventory.csv` | 프레임 #2–#45 정리됨, Figma 프레임 연결됨. `backend_function`은 시안 기준으로 채움(확인 필요), `legacy_aspx_url`은 TBD |
+| 화면 명세 | `docs/bizsms/SCREEN_SPEC.md` | 핵심 3개 흐름 작성(시안 기준) |
 | 백엔드 연동 명세 | (미작성) | **ASP.NET 소스 또는 요청/응답 캡처 필요** |
 
 ## 단계
@@ -25,4 +26,8 @@
 - ASP.NET 소스 또는 접근 가능한 로그인 계정/네트워크 캡처
 - 로그인 제출/리턴 URL 규칙, 세션 쿠키, ViewState·CSRF 방식
 - 발송·결과·파일·결제의 요청/응답 형식
-- Figma 커넥터 연결(현재 인증 미완료)
+
+## 반응형 기준 (Figma 04. Responsive)
+- Tablet 834 (≤1024px): 사이드바 → 상단바 + 햄버거 드로어, 푸터 링크 3열.
+- Mobile 390 (≤768px): 거터 16px, 푸터 링크 2열, 결제수단 2열.
+- 구축 완료: 대시보드 홈(#41), 드로어, 로그인(#5), 일반문자(#16), 랜딩(#2), 요금충전(#24), 전송결과(#25). 나머지 화면은 같은 규칙을 적용한다.

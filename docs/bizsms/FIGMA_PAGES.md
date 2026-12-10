@@ -13,6 +13,7 @@
 | 05_Prototype | Login Flow, Send Message Flow, Payment Flow | 5→41, 16→25, 24→23→22 |
 
 ## 주의
-- 이 환경에서는 Figma 커넥터가 연결되지 않아 파일을 직접 만들거나 수정하지 못했다. 위 표는 사람이 Figma에서 만들 때의 기준이다.
+- Figma 파일 `BizSMS — Design System & Prototype`에 위 구조대로 구축됨 (00 Cover, 00 Foundations, 01 Components, 02 Public, 03 Dashboard, 04 Responsive, 05 Prototype, `99_Archive`는 보존).
+- 브랜드 색은 #2563EB로 통일. 화면별 프레임 ID는 `screen-inventory.csv`의 `figma_frame` 열 참조.
 - 기존 Figma 파일의 `99_Archive`(Code 레이어)는 보존한다.
 - 반복되는 UI(버튼, 표 헤더, 사이드바 항목)는 컴포넌트 + Auto layout로 만든다. HTML 자동 변환 결과는 초안으로만 쓴다.
