@@ -17,3 +17,14 @@
 - 브랜드 색은 #2563EB로 통일. 화면별 프레임 ID는 `screen-inventory.csv`의 `figma_frame` 열 참조.
 - 기존 Figma 파일의 `99_Archive`(Code 레이어)는 보존한다.
 - 반복되는 UI(버튼, 표 헤더, 사이드바 항목)는 컴포넌트 + Auto layout로 만든다. HTML 자동 변환 결과는 초안으로만 쓴다.
+
+## 05_Prototype 흐름 (Figma 프로토타입 연결)
+각 Flow 섹션에 해당 화면을 복제해 두고 클릭 동작(Dissolve 0.3s)을 연결했다. Flow 시작점은 페이지의 flow starting points에 등록됨.
+
+| Flow | 화면 순서 | 클릭 동작 |
+|---|---|---|
+| Login Flow | #5 로그인 → #41 대시보드 | 「로그인 하기」 |
+| Send Message Flow | #16 일반문자 → #25 전송결과 | 「✈ 바로 발송」 |
+| Payment Flow | #24 요금충전 → #23 입금대기 → #22 입금확인증 | 「가상계좌」 타일 → 목록의 「입금정보」 |
+
+단순화한 부분(후속): 입력 검증/오류 상태, 가상계좌 발급 팝업, 입금 확인 시 대기 목록 자동 삭제. 상태 화면은 `SCREEN_SPEC.md` 핵심 흐름 명세 참조.
