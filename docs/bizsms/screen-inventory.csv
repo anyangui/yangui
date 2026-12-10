@@ -11,26 +11,26 @@
 11,비즈문자 시안 11 · 고객의소리,bizsms-frames-a.jsx,N,TBD (확인 필요),의견 목록·등록 (진입 메뉴 확정 필요),02. Public > Customer Center / Voice Desktop 1440 (111:2),Figma built & verified vs real render / FE not started
 12,비즈문자 시안 12 · 공지사항,bizsms-frames-a.jsx,N,TBD (확인 필요),공지 목록·검색·페이지 조회 (기존 공지 게시판),02. Public > Customer Center / Notice Desktop 1440 (101:2),Figma built & verified vs real render / FE not started
 13,비즈문자 시안 13 · 이벤트,bizsms-frames-a.jsx,N,TBD (확인 필요),이벤트 목록 조회,02. Public > Customer Center / Event Desktop 1440 (101:492),Figma built & verified vs real render / FE not started
-14,비즈문자 시안 14 · 서비스 안내(대시보드),bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/14_서비스 안내(대시보드),design done / FE not started
-15,비즈문자 시안 15 · 이용가이드(대시보드),bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/15_이용가이드(대시보드),design done / FE not started
+14,비즈문자 시안 14 · 서비스 안내(대시보드),bizsms-frames-b.jsx,Y,TBD,TBD,03. Dashboard > Dashboard 나머지 — 서비스 안내 > Dashboard / 서비스 안내 (181:2) / Desktop 1440,Figma built & compared vs real render / FE not started
+15,비즈문자 시안 15 · 이용가이드(대시보드),bizsms-frames-b.jsx,Y,TBD,TBD,03. Dashboard > Dashboard 나머지 — 서비스 안내 > Dashboard / 이용가이드 (181:408) / Desktop 1440,Figma built & compared vs real render / FE not started
 16,비즈문자 시안 16 · 일반문자 발송,bizsms-frames-b.jsx,Y,TBD,TBD,"03. Dashboard > Message Send / Desktop 1440 (#16) (138:370) · 반응형: 04. Responsive > Tablet / Message Send 834 (169:2), Mobile / Message Send 390 (169:361)",Figma built & compared vs real render / FE not started
-17,비즈문자 시안 17 · 광고 문자 발송,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/17_광고 문자 발송,design done / FE not started
+17,비즈문자 시안 17 · 광고 문자 발송,bizsms-frames-b.jsx,Y,TBD,TBD,03. Dashboard > Dashboard 나머지 — 광고 문자 > Dashboard / 광고 문자 (185:435) / Desktop 1440,Figma built & compared vs real render / FE not started
 18,비즈문자 시안 18 · 주소록 관리,bizsms-frames-b.jsx,Y,TBD,TBD,03. Dashboard > Address Book / Desktop 1440 (#18) (142:2),Figma built & compared vs real render / FE not started
-19,비즈문자 시안 19 · 사용내역,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/19_사용내역,design done / FE not started
-20,비즈문자 시안 20 · 계산서 안내,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/20_계산서 안내,design done / FE not started
-21,비즈문자 시안 21 · 현금영수증,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/21_현금영수증,design done / FE not started
-22,비즈문자 시안 22 · 입금확인증,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/22_입금확인증,design done / FE not started
-23,비즈문자 시안 23 · 입금대기,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/23_입금대기,design done / FE not started
+19,비즈문자 시안 19 · 사용내역,bizsms-frames-b.jsx,Y,TBD,TBD,03. Dashboard > Dashboard 나머지 — 요금충전 문서 > Dashboard / 사용내역 (181:806) / Desktop 1440,Figma built & compared vs real render / FE not started
+20,비즈문자 시안 20 · 계산서 안내,bizsms-frames-b.jsx,Y,TBD,TBD,03. Dashboard > Dashboard 나머지 — 요금충전 문서 > Dashboard / 계산서 안내 (181:1208) / Desktop 1440,Figma built & compared vs real render / FE not started
+21,비즈문자 시안 21 · 현금영수증,bizsms-frames-b.jsx,Y,TBD,TBD,03. Dashboard > Dashboard 나머지 — 요금충전 문서 > Dashboard / 현금영수증 (181:1592) / Desktop 1440,Figma built & compared vs real render / FE not started
+22,비즈문자 시안 22 · 입금확인증,bizsms-frames-b.jsx,Y,TBD,TBD,03. Dashboard > Dashboard 나머지 — 요금충전 문서 > Dashboard / 입금확인증 (182:6) / Desktop 1440,Figma built & compared vs real render / FE not started
+23,비즈문자 시안 23 · 입금대기,bizsms-frames-b.jsx,Y,TBD,TBD,03. Dashboard > Dashboard 나머지 — 요금충전 문서 > Dashboard / 입금대기 (182:418) / Desktop 1440,Figma built & compared vs real render / FE not started
 24,비즈문자 시안 24 · 요금충전,bizsms-frames-b.jsx,Y,TBD,TBD,03. Dashboard > Payments / Desktop 1440 (#24) (145:2),Figma built & compared vs real render / FE not started
 25,비즈문자 시안 25 · 문자 전송결과,bizsms-frames-b.jsx,Y,TBD,TBD,03. Dashboard > Send Results / Desktop 1440 (#25) (144:2),Figma built & compared vs real render / FE not started
-26,비즈문자 시안 26 · 문자 전송결과,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/26_문자 전송결과,design done / FE not started
+26,비즈문자 시안 26 · 문자 전송결과,bizsms-frames-b.jsx,Y,TBD,TBD,03. Dashboard > Dashboard 나머지 — 전송결과 > Dashboard / 문자 전송 결과 (182:826) / Desktop 1440,Figma built & compared vs real render / FE not started
 27,비즈문자 시안 27 · 예약관리,bizsms-frames-b.jsx,Y,TBD,TBD,03. Dashboard > Reservations / Desktop 1440 (#27) (144:662),Figma built & compared vs real render / FE not started
-28,비즈문자 시안 28 · 주소록 등록,bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/28_주소록 등록,design done / FE not started
-29,비즈문자 시안 29 · 주소록 분석,bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/29_주소록 분석,design done / FE not started
-30,비즈문자 시안 30 · 공지사항(대시보드),bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/30_공지사항(대시보드),design done / FE not started
-31,비즈문자 시안 31 · 이벤트(대시보드),bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/31_이벤트(대시보드),design done / FE not started
-32,비즈문자 시안 32 · 1:1 상담(대시보드),bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/32_1:1 상담(대시보드),design done / FE not started
-33,비즈문자 시안 33 · 자주 찾는 질문,bizsms-frames-c.jsx,N,TBD,TBD,Desktop/33_자주 찾는 질문,design done / FE not started
+28,비즈문자 시안 28 · 주소록 등록,bizsms-frames-c.jsx,Y,TBD,TBD,03. Dashboard > Dashboard 나머지 — 주소록 > Dashboard / 주소록 등록 (183:2) / Desktop 1440,Figma built & compared vs real render / FE not started
+29,비즈문자 시안 29 · 주소록 분석,bizsms-frames-c.jsx,Y,TBD,TBD,03. Dashboard > Dashboard 나머지 — 주소록 > Dashboard / 주소록 분석 (183:403) / Desktop 1440,Figma built & compared vs real render / FE not started
+30,비즈문자 시안 30 · 공지사항(대시보드),bizsms-frames-c.jsx,Y,TBD,TBD,03. Dashboard > Dashboard 나머지 — 고객센터 > Dashboard / 공지사항 (184:2) / Desktop 1440,Figma built & compared vs real render / FE not started
+31,비즈문자 시안 31 · 이벤트(대시보드),bizsms-frames-c.jsx,Y,TBD,TBD,03. Dashboard > Dashboard 나머지 — 고객센터 > Dashboard / 이벤트 (184:535) / Desktop 1440,Figma built & compared vs real render / FE not started
+32,비즈문자 시안 32 · 1:1 상담(대시보드),bizsms-frames-c.jsx,Y,TBD,TBD,03. Dashboard > Dashboard 나머지 — 고객센터 > Dashboard / 1:1 상담 (184:926) / Desktop 1440,Figma built & compared vs real render / FE not started
+33,비즈문자 시안 33 · 자주 찾는 질문,bizsms-frames-c.jsx,N,TBD,TBD,03. Dashboard > Dashboard 나머지 — 고객센터 > Dashboard / 자주 찾는 질문 (184:1432) / Desktop 1440,Figma built & compared vs real render / FE not started
 34,비즈문자 시안 34 · 발신번호 등록,bizsms-frames-c.jsx,Y,TBD,TBD,03. Dashboard > My Page 하위 화면 > My Page / 발신번호 등록 / Desktop 1440 (#34) (147:3),Figma built & compared vs real render / FE not started
 35,비즈문자 시안 35 · 비밀번호 변경,bizsms-frames-c.jsx,Y,TBD,TBD,03. Dashboard > My Page 하위 화면 > My Page / 비밀번호변경 / Desktop 1440 (#35) (147:303),Figma built & compared vs real render / FE not started
 36,비즈문자 시안 36 · 서비스 관리,bizsms-frames-c.jsx,Y,TBD,TBD,03. Dashboard > My Page 하위 화면 > My Page / 서비스 관리 / Desktop 1440 (#36) (147:603),Figma built & compared vs real render / FE not started
@@ -39,8 +39,8 @@
 39,비즈문자 시안 39 · 사용요금 내역,bizsms-frames-c.jsx,Y,TBD,TBD,03. Dashboard > My Page 하위 화면 > My Page / 사용요금 내역 / Desktop 1440 (#39) (147:1203),Figma built & compared vs real render / FE not started
 40,비즈문자 시안 40 · 서비스 탈퇴,bizsms-frames-c.jsx,Y,TBD,TBD,03. Dashboard > My Page 하위 화면 > My Page / 서비스탈퇴 / Desktop 1440 (#40) (147:1503),Figma built & compared vs real render / FE not started
 41,비즈문자 · 대시보드,bizsms-dashboard.jsx,Y,TBD,TBD,"03. Dashboard > Dashboard Home / Desktop 1440 (#41) (135:314) · 반응형: 04. Responsive > Tablet 834 (161:2), Mobile 390 (161:287), Mobile Drawer (165:2)",Figma built & compared vs real render / FE not started
-42,비즈문자 · 주소록 등록대행,bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/42_주소록 등록대행,design done / FE not started
-43,비즈문자 시안 43 · 알림톡 전송결과,bizsms-frames-b.jsx,Y,TBD,TBD,Desktop/43_알림톡 전송결과,design done / FE not started
-44,비즈문자 시안 44 · 고객의소리(대시보드),bizsms-frames-c.jsx,Y,TBD,TBD,Desktop/44_고객의소리(대시보드),design done / FE not started
-45,약관/개인정보(LegalPage),bizsms-legal.jsx,N,TBD,TBD,Desktop/45_약관/개인정보(LegalPage),design done / FE not started
+42,비즈문자 · 주소록 등록대행,bizsms-frames-c.jsx,Y,TBD,TBD,03. Dashboard > Dashboard 나머지 — 주소록 > Dashboard / 주소록 등록대행 (183:817) / Desktop 1440,Figma built & compared vs real render / FE not started
+43,비즈문자 시안 43 · 알림톡 전송결과,bizsms-frames-b.jsx,Y,TBD,TBD,03. Dashboard > Dashboard 나머지 — 전송결과 > Dashboard / 알림톡 전송결과 (182:1246) / Desktop 1440,Figma built & compared vs real render / FE not started
+44,비즈문자 시안 44 · 고객의소리(대시보드),bizsms-frames-c.jsx,Y,TBD,TBD,03. Dashboard > Dashboard 나머지 — 고객센터 > Dashboard / 고객의소리 (184:1959) / Desktop 1440,Figma built & compared vs real render / FE not started
+45,약관/개인정보(LegalPage),bizsms-legal.jsx,N,TBD,TBD,"03. Dashboard > Dashboard 나머지 — 약관 > Dashboard / 이용약관 및 정책 (185:2, 목차+제1장까지) / Desktop 1440",Figma built & compared vs real render / FE not started
 P1,요금 안내 (LV3Pricing · 어느 화면에도 미연결),bizsms-landing-v3-more.jsx,N,TBD (확인 필요),단가표 일치 확인 (회원 등급별 단가),02. Public > Pricing / Desktop 1440 (98:2),Figma built & verified vs real render of the component / 연결 위치 결정 필요
