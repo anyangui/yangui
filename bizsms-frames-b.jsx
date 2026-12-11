@@ -2991,7 +2991,7 @@ const Frame24 = () => {
                   return (
                     <button key={val} onClick={()=>{ if(!disabled) setMethod(val); }}
                       title={disabled?'로그인 후 이용 가능':label}
-                      className={"group relative flex items-center gap-3 py-3 px-3.5 rounded-xl border-2 transition-colors "+(
+                      className={"group relative flex flex-col items-center justify-center gap-2 py-4 px-2 rounded-xl border-2 transition-colors "+(
                         disabled?'border-slate-100 bg-slate-50 opacity-50 cursor-not-allowed':
                         sel?'border-[#3366FF] bg-[#3366FF]':'border-slate-200 bg-white hover:border-[#3366FF] hover:bg-[#3366FF]'
                       )}>
@@ -3001,7 +3001,7 @@ const Frame24 = () => {
                       )}>
                         <Icon name={ic} className="w-7 h-7" sw={1.8}/>
                       </div>
-                      <div className="min-w-0 text-left">
+                      <div className="min-w-0 text-center">
                         <div className={"text-[13.5px] font-bold leading-tight transition-colors "+(
                           disabled?'text-slate-400':
                           sel?'text-white':'text-slate-700 group-hover:text-white'
