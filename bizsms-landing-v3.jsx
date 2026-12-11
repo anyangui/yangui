@@ -1913,7 +1913,8 @@ const LV3_CSS = `
 .lv3-hero__scrim{background:linear-gradient(0deg,rgba(255,255,255,.92) 0%,rgba(255,255,255,.7) 32%,rgba(255,255,255,0) 62%)!important;opacity:1!important}
 }
 
-@media(max-width:1024px){.lv3-hero__copy,.lv3-hero__inner>p,.lv3-hero__cta,.lv3-hero__inner h1{align-self:flex-start!important;margin-left:0!important;margin-right:auto!important}}
+/* 태블릿·모바일에서도 데스크톱 기준대로 문구·CTA 블록을 오른쪽에 둔다 (블록 안 글자는 왼쪽 정렬) */
+@media(max-width:1024px){.lv3-hero__copy{align-self:flex-end!important;margin-left:auto!important;margin-right:0!important;min-width:266px;align-items:flex-start!important;text-align:left!important}.lv3-hero__inner .lv3-hero__copy h1,.lv3-hero__inner .lv3-hero__copy h1 .lv3-ln:nth-child(n){align-items:flex-start!important;align-self:flex-start!important;text-align:left!important}.lv3-hero__copy>.lv3-hero__cta{justify-content:flex-start!important}.lv3-hero__inner>p,.lv3-hero__cta,.lv3-hero__inner h1{align-self:flex-start!important;margin-left:0!important;margin-right:0!important}}
 
 @media(max-width:1024px){.lv3-root .lv3-sound{top:20px!important;bottom:auto!important;right:20px!important;left:auto!important}}
 
