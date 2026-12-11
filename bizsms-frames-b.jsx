@@ -2841,7 +2841,7 @@ const Frame24 = () => {
     ['농협','NH'],['SC은행','SC'],['신한은행','SH'],['우체국','PO'],
   ];
   const METHODS = [
-    {val:'virtual',   ic:'creditcard', label:'가상계좌',   sub:'1회용'},
+    {val:'virtual',   ic:'bank',       label:'가상계좌',   sub:'1회용'},
     {val:'dedicated', ic:'file',       label:'전용계좌',   sub:'영구', needsLogin:true},
     {val:'card',      ic:'creditcard', label:'카드결제',   sub:'즉시'},
     {val:'phone',     ic:'phone',      label:'휴대폰결제', sub:'소액전용'},
@@ -2857,7 +2857,7 @@ const Frame24 = () => {
       </div>
       <div className="p-3.5 space-y-2.5">
         {[['전용계좌 발급','은행을 선택하고 전용계좌를 발급받으세요','file'],
-          ['계좌 입금','은행창구, 인터넷·폰뱅킹을 통해 입금하세요','creditcard'],
+          ['계좌 입금','은행창구, 인터넷·폰뱅킹을 통해 입금하세요','bank'],
           ['충전 완료','입금 확인 즉시 자동으로 잔액이 충전됩니다','check']
         ].map(([t,d,ic])=>(
           <div key={t} className="flex items-start gap-3 py-1.5">
