@@ -3,23 +3,29 @@
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#FFE9A8"/><stop offset="1" stop-color="#FFB9B0"/>
     </linearGradient>
+    <radialGradient id="ball" cx=".35" cy=".3" r=".9">
+      <stop offset="0" stop-color="#B5F2E2"/><stop offset=".55" stop-color="#7ED9C3"/><stop offset="1" stop-color="#4FB59E"/>
+    </radialGradient>
+    <filter id="blur"><feGaussianBlur stdDeviation="8"/></filter>
   </defs>
   <rect width="512" height="512" fill="url(#bg)"/>
   <circle cx="110" cy="100" r="9" fill="#fff" opacity=".7"/><circle cx="410" cy="150" r="12" fill="#fff" opacity=".6"/>
   <circle cx="90" cy="400" r="7" fill="#fff" opacity=".6"/><circle cx="430" cy="410" r="9" fill="#fff" opacity=".7"/>
-  <ellipse cx="256" cy="448" rx="120" ry="14" fill="#4A3F57" opacity=".15"/>
+  <ellipse cx="256" cy="452" rx="130" ry="16" fill="#4A3F57" opacity=".28" filter="url(#blur)"/>
   <!-- flag -->
   <line x1="256" y1="72" x2="256" y2="128" stroke="#4A3F57" stroke-width="10" stroke-linecap="round"/>
   <path d="M260 76 L326 94 L260 114 Z" fill="#FF8A80" stroke="#4A3F57" stroke-width="10" stroke-linejoin="round"/>
   <!-- arms -->
-  <ellipse cx="96" cy="310" rx="38" ry="30" fill="#7ED9C3" stroke="#4A3F57" stroke-width="12"/>
-  <ellipse cx="416" cy="310" rx="38" ry="30" fill="#7ED9C3" stroke="#4A3F57" stroke-width="12"/>
+  <ellipse cx="96" cy="310" rx="38" ry="30" fill="url(#ball)" stroke="#3E9C88" stroke-width="8"/>
+  <ellipse cx="416" cy="310" rx="38" ry="30" fill="url(#ball)" stroke="#3E9C88" stroke-width="8"/>
   <!-- body -->
-  <rect x="80" y="110" width="352" height="330" rx="150" fill="#7ED9C3" stroke="#4A3F57" stroke-width="14"/>
+  <rect x="80" y="110" width="352" height="330" rx="150" fill="url(#ball)" stroke="#3E9C88" stroke-width="9"/>
+  <ellipse cx="190" cy="165" rx="52" ry="24" fill="#fff" opacity=".55" transform="rotate(-30 190 165)"/>
   <!-- eyes (half-moon, shiny) -->
   <circle cx="190" cy="232" r="34" fill="#4A3F57"/><circle cx="322" cy="232" r="34" fill="#4A3F57"/>
   <circle cx="178" cy="218" r="13" fill="#fff"/><circle cx="310" cy="218" r="13" fill="#fff"/>
   <circle cx="132" cy="282" r="20" fill="#FF8A80" opacity=".6"/><circle cx="380" cy="282" r="20" fill="#FF8A80" opacity=".6"/>
   <path d="M226 290 Q256 322 286 290" fill="none" stroke="#4A3F57" stroke-width="12" stroke-linecap="round"/>
+  <path d="M212 360 H300 V422" fill="none" stroke="#2F8F7B" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/>
   <path d="M212 352 H300 V414" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
