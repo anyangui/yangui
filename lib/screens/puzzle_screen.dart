@@ -3,6 +3,9 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'package:provider/provider.dart';
+
+import '../data/characters.dart';
 import '../data/words.dart';
 import '../logic/puzzle.dart';
 import '../state/game_state.dart';
@@ -51,6 +54,13 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
   int? _hintTileId;
   String? _message;
   final List<Word> _learned = [];
+  int _coins = 0;
+  String _speech = '';
+  final _rnd = Random();
+
+  Character get _friend => ownerOf(_word);
+  int get _bond => context.read<GameState>().friendshipOf(_friend.id);
+  String _pick(List<String> l) => l[_rnd.nextInt(l.length)];
 
   Word get _word => widget.words[_index];
 
@@ -76,6 +86,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
     _won = false;
     _hintTileId = null;
     _message = null;
+    _speech = _pick(_friend.intro);
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_locked) return;
@@ -108,7 +119,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
     final result = SessionResult(
       total: widget.words.length,
       correct: _correct,
-      coins: _correct * GameState.coinsPerWord,
+      coins: _coins,
       bestCombo: _bestCombo,
       learned: _learned,
     );
@@ -137,7 +148,9 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
         _won = true;
         _timer?.cancel();
         _correct++;
+        _coins += context.read<GameState>().coinsFor(_word);
         _combo++;
+        _speech = _combo >= 2 ? _friend.combo : _pick(_friend.correct);
         _bestCombo = max(_bestCombo, _combo);
         _learned.add(_word);
         _attack.forward(from: 0); // star flies, then hit + confetti + shake
@@ -148,7 +161,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
         if (_puzzle.isDead) {
           _fail('Out of hearts!');
         } else {
-          _message = 'Oops! Hint: next is "${_puzzle.nextJamo}"';
+          _speech = '${_pick(_friend.wrong)}\nHint: next is "${_puzzle.nextJamo}"';
         }
       case SubmitResult.incomplete:
         break;
@@ -233,20 +246,34 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
           Text(_combo > 1 ? 'Combo x$_combo 🔥' : '', style: t.titleMedium),
         ]),
         const SizedBox(height: 8),
-        // Enemy monster
-        AnimatedBuilder(
-          animation: _hit,
-          builder: (_, child) => Opacity(
-            opacity: 1 - 0.5 * sin(_hit.value * pi * 4).abs() * (_hit.isAnimating ? 1 : 0),
-            child: Transform.scale(scale: 1 - 0.12 * sin(_hit.value * pi), child: child),
+        // Friend monster + speech bubble
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          AnimatedBuilder(
+            animation: _hit,
+            builder: (_, child) => Transform.scale(
+                scale: 1 + 0.12 * sin(_hit.value * pi), child: child),
+            child: Monster(
+              jamo: _friend.jamo,
+              color: _bond >= 5 ? _friend.skin : _friend.color,
+              size: 96,
+              mood: _won
+                  ? Mood.surprised
+                  : (_bond >= 3 && p.lives <= 2)
+                      ? Mood.angry
+                      : (_bond >= 3 && _timeLeft <= 5)
+                          ? Mood.sleepy
+                          : Mood.smile,
+            ),
           ),
-          child: Monster(
-            jamo: p.answer.first,
-            color: HQ.lavender,
-            size: 110,
-            mood: _won ? Mood.surprised : (p.lives <= 2 ? Mood.angry : Mood.smile),
+          const SizedBox(width: 8),
+          Expanded(
+            child: HQCard(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Text(_speech,
+                  style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+            ),
           ),
-        ),
+        ]),
         const SizedBox(height: 8),
         HQCard(
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -286,7 +313,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
           height: 44,
           child: Center(
             child: Text(
-              _message ?? (_won ? '${p.word.korean}  ✨ +${GameState.coinsPerWord} coins' : p.preview),
+              _message ?? (_won ? '${p.word.korean}  ✨ +${context.read<GameState>().coinsFor(p.word)} coins' : p.preview),
               textAlign: TextAlign.center,
               style: (_won || _message != null ? t.titleMedium : t.headlineMedium)
                   ?.copyWith(fontWeight: FontWeight.w800),

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../data/characters.dart';
 import '../state/game_state.dart';
 import '../theme.dart';
 import '../widgets/monster.dart';
+import 'friends_screen.dart';
 import 'puzzle_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -13,7 +15,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final g = context.watch<GameState>();
     final now = DateTime.now();
-    final words = g.todaysWords(now);
+    final words = g.todaysWords();
     final t = Theme.of(context).textTheme;
 
     return Scaffold(
@@ -63,7 +65,8 @@ class HomeScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text("Today's puzzles", style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                      Text(ownerOf(words.first).chapter,
+                          style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                       const SizedBox(height: 8),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -104,6 +107,15 @@ class HomeScreen extends StatelessWidget {
                         onPressed: () => _soon(context, 'In-app purchases'),
                         icon: const Icon(Icons.shopping_bag_rounded),
                         label: const Text('Shop'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => Navigator.push(context,
+                            MaterialPageRoute(builder: (_) => const FriendsScreen())),
+                        icon: const Icon(Icons.favorite_rounded),
+                        label: const Text('Friends'),
                       ),
                     ),
                   ],

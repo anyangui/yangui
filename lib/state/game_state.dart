@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/characters.dart';
 import '../data/words.dart';
 
 class SessionResult {
@@ -30,13 +33,18 @@ class GameState extends ChangeNotifier {
   int streak;
   String? lastPlayDate;
   final Set<String> learnedWords;
+  int storyCursor;
+  final Map<String, int> friendship;
 
   GameState(this._prefs)
       : coins = _prefs.getInt('coins') ?? 0,
         totalCorrect = _prefs.getInt('totalCorrect') ?? 0,
         streak = _prefs.getInt('streak') ?? 0,
         lastPlayDate = _prefs.getString('lastPlayDate'),
-        learnedWords = (_prefs.getStringList('learned') ?? []).toSet();
+        learnedWords = (_prefs.getStringList('learned') ?? []).toSet(),
+        storyCursor = _prefs.getInt('storyCursor') ?? 0,
+        friendship = Map<String, int>.from(
+            jsonDecode(_prefs.getString('friendship') ?? '{}') as Map);
 
   static Future<GameState> load() async =>
       GameState(await SharedPreferences.getInstance());
@@ -57,12 +65,16 @@ class GameState extends ChangeNotifier {
 
   bool playedToday(DateTime now) => lastPlayDate == dateKey(now);
 
-  /// Today's 3 puzzles: a date-based rotation through the 10 words.
-  List<Word> todaysWords(DateTime now) {
-    final day = DateTime(now.year, now.month, now.day)
-        .difference(DateTime(2024))
-        .inDays;
-    return [for (var i = 0; i < 3; i++) allWords[(day * 3 + i) % allWords.length]];
+  int friendshipOf(String id) => friendship[id] ?? 0;
+
+  /// Coins for one correct word; a friend at 10+ adds a bonus.
+  int coinsFor(Word w) =>
+      coinsPerWord + (friendshipOf(ownerOf(w).id) >= 10 ? 5 : 0);
+
+  /// The next 3 puzzles, following the story order (chapters 1-5, then loop).
+  List<Word> todaysWords() {
+    final order = storyOrder;
+    return [for (var i = 0; i < 3; i++) order[(storyCursor + i) % order.length]];
   }
 
   Future<void> recordSession(SessionResult r, DateTime now) async {
@@ -70,7 +82,10 @@ class GameState extends ChangeNotifier {
     totalCorrect += r.correct;
     for (final w in r.learned) {
       learnedWords.add(w.korean);
+      final id = ownerOf(w).id;
+      friendship[id] = friendshipOf(id) + 1;
     }
+    storyCursor = (storyCursor + 3) % storyOrder.length;
     final today = dateKey(now);
     if (lastPlayDate != today) {
       streak = streakFor(now) + 1;
@@ -81,6 +96,8 @@ class GameState extends ChangeNotifier {
     await _prefs.setInt('streak', streak);
     await _prefs.setString('lastPlayDate', lastPlayDate!);
     await _prefs.setStringList('learned', learnedWords.toList());
+    await _prefs.setInt('storyCursor', storyCursor);
+    await _prefs.setString('friendship', jsonEncode(friendship));
     notifyListeners();
   }
 }
