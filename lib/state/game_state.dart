@@ -34,6 +34,7 @@ class GameState extends ChangeNotifier {
   String? lastPlayDate;
   final Set<String> learnedWords;
   int storyCursor;
+  bool soundOn;
   final Map<String, int> friendship;
 
   GameState(this._prefs)
@@ -43,6 +44,7 @@ class GameState extends ChangeNotifier {
         lastPlayDate = _prefs.getString('lastPlayDate'),
         learnedWords = (_prefs.getStringList('learned') ?? []).toSet(),
         storyCursor = _prefs.getInt('storyCursor') ?? 0,
+        soundOn = _prefs.getBool('soundOn') ?? true,
         friendship = Map<String, int>.from(
             jsonDecode(_prefs.getString('friendship') ?? '{}') as Map);
 
@@ -64,6 +66,12 @@ class GameState extends ChangeNotifier {
   }
 
   bool playedToday(DateTime now) => lastPlayDate == dateKey(now);
+
+  Future<void> toggleSound() async {
+    soundOn = !soundOn;
+    await _prefs.setBool('soundOn', soundOn);
+    notifyListeners();
+  }
 
   int friendshipOf(String id) => friendship[id] ?? 0;
 

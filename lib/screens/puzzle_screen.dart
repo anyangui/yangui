@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../data/characters.dart';
 import '../data/words.dart';
 import '../logic/puzzle.dart';
+import '../services/speaker.dart';
 import '../state/game_state.dart';
 import '../theme.dart';
 import '../widgets/confetti.dart';
@@ -170,6 +171,12 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
     });
   }
 
+  /// Say the word out loud (respects the sound setting).
+  void _say() {
+    if (!context.read<GameState>().soundOn) return;
+    Future.delayed(const Duration(milliseconds: 250), () => Speaker.speak(_word.korean));
+  }
+
   void _tapSlot(int slot) {
     if (_locked) return;
     setState(() => _puzzle.removeAt(slot));
@@ -188,6 +195,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
         _bestCombo = max(_bestCombo, _combo);
         _learned.add(_word);
         HapticFeedback.mediumImpact();
+        _say();
         _pop('+${context.read<GameState>().coinsFor(_word)}', HQ.yellow);
         if (_combo >= 2) {
           Future.delayed(const Duration(milliseconds: 350),
@@ -379,7 +387,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
           height: 44,
           child: Center(
             child: Text(
-              _message ?? (_won ? '${p.word.korean}  ✨ +${context.read<GameState>().coinsFor(p.word)} coins' : p.preview),
+              _message ?? (_won ? '${p.word.korean} (${p.word.roman})  🔊  +${context.read<GameState>().coinsFor(p.word)} coins' : p.preview),
               textAlign: TextAlign.center,
               style: (_won || _message != null ? t.titleMedium : t.headlineMedium)
                   ?.copyWith(fontWeight: FontWeight.w800),

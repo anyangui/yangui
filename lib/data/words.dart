@@ -2,20 +2,21 @@ class Word {
   final String korean;
   final String english;
   final String emoji;
-  const Word(this.korean, this.english, this.emoji);
+  final String roman; // romanization, shown after the word is learned
+  const Word(this.korean, this.english, this.emoji, this.roman);
 }
 
 const List<Word> allWords = [
-  Word('물', 'water', '💧'),
-  Word('밥', 'rice', '🍚'),
-  Word('집', 'house', '🏠'),
-  Word('책', 'book', '📖'),
-  Word('개', 'dog', '🐶'),
-  Word('고양이', 'cat', '🐱'),
-  Word('사과', 'apple', '🍎'),
-  Word('커피', 'coffee', '☕'),
-  Word('학교', 'school', '🏫'),
-  Word('친구', 'friend', '👫'),
+  Word('물', 'water', '💧', 'mul'),
+  Word('밥', 'rice', '🍚', 'bap'),
+  Word('집', 'house', '🏠', 'jip'),
+  Word('책', 'book', '📖', 'chaek'),
+  Word('개', 'dog', '🐶', 'gae'),
+  Word('고양이', 'cat', '🐱', 'goyangi'),
+  Word('사과', 'apple', '🍎', 'sagwa'),
+  Word('커피', 'coffee', '☕', 'keopi'),
+  Word('학교', 'school', '🏫', 'hakgyo'),
+  Word('친구', 'friend', '👫', 'chingu'),
 ];
 
 /// Pool the distractor tiles are drawn from.

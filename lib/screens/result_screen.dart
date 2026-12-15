@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../services/speaker.dart';
 import '../state/game_state.dart';
 import '../theme.dart';
 import '../widgets/game_fx.dart';
@@ -92,7 +93,19 @@ class _ResultScreenState extends State<ResultScreen>
                     const Text('No new words this time.')
                   else
                     for (final w in r.learned)
-                      Text('${w.emoji}  ${w.korean} = ${w.english}', style: t.titleLarge),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => Speaker.speak(w.korean),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 8),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Text('${w.emoji}  ${w.korean} (${w.roman}) = ${w.english}',
+                                style: t.titleMedium),
+                            const SizedBox(width: 6),
+                            const Icon(Icons.volume_up_rounded, size: 20, color: HQ.coral),
+                          ]),
+                        ),
+                      ),
                 ]),
               ),
               const Spacer(),

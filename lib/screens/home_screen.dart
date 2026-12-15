@@ -44,6 +44,11 @@ class HomeScreen extends StatelessWidget {
                         color: HQ.coral,
                         text: '${g.streakFor(now)} day${g.streakFor(now) == 1 ? '' : 's'}'),
                     _Chip(icon: Icons.monetization_on_rounded, color: HQ.yellow, text: '${g.coins}'),
+                    _Chip(
+                        icon: g.soundOn ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                        color: Colors.white,
+                        text: g.soundOn ? 'On' : 'Off',
+                        onTap: () => context.read<GameState>().toggleSound()),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -130,10 +135,13 @@ class _Chip extends StatelessWidget {
   final IconData icon;
   final Color color;
   final String text;
-  const _Chip({required this.icon, required this.color, required this.text});
+  final VoidCallback? onTap;
+  const _Chip({required this.icon, required this.color, required this.text, this.onTap});
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => GestureDetector(
+      onTap: onTap,
+      child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: color,
@@ -146,7 +154,7 @@ class _Chip extends StatelessWidget {
           const SizedBox(width: 4),
           Text(text, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
         ]),
-      );
+      ));
 }
 
 class _MiniButton extends StatelessWidget {
