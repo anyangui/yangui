@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'services/sfx.dart';
+
 class HQ {
   static const mint = Color(0xFF7ED9C3);
   static const coral = Color(0xFFFF8A80);
@@ -107,7 +109,10 @@ class _GameButtonState extends State<GameButton> {
       onTapDown: (_) => setState(() => _down = true),
       onTapCancel: () => setState(() => _down = false),
       onTapUp: (_) => setState(() => _down = false),
-      onTap: widget.onPressed,
+      onTap: () {
+        Sfx.play('tap');
+        widget.onPressed?.call();
+      },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 70),
         margin: EdgeInsets.only(top: 7 - depth),

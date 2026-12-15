@@ -11,3 +11,5 @@ flutter test       # jamo + puzzle + save logic tests
 Ad, purchase and push-notification buttons are placeholders; real SDK keys come later.
 
 Fonts: Baloo 2 (Google Fonts, OFL) and Pretendard (OFL, https://github.com/orioncactus/pretendard) for Hangul.
+
+Sounds are original and synthesized by `tools/make_audio.py` (run it to regenerate `assets/audio/`).

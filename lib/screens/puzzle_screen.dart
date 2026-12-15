@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../data/characters.dart';
 import '../data/words.dart';
 import '../logic/puzzle.dart';
+import '../services/sfx.dart';
 import '../services/speaker.dart';
 import '../state/game_state.dart';
 import '../theme.dart';
@@ -92,6 +93,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
     Future.delayed(const Duration(milliseconds: 900), () {
       if (!mounted) return;
       HapticFeedback.mediumImpact();
+      Sfx.play('go');
       setState(() => _banner = 'GO!');
     });
     Future.delayed(const Duration(milliseconds: 1500), () {
@@ -163,7 +165,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
   void _tapTile(int id) {
     if (_locked) return;
     HapticFeedback.selectionClick();
-    SystemSound.play(SystemSoundType.click);
+    Sfx.play('tap');
     setState(() {
       _hintTileId = null;
       _message = null;
@@ -174,7 +176,8 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
   /// Say the word out loud (respects the sound setting).
   void _say() {
     if (!context.read<GameState>().soundOn) return;
-    Future.delayed(const Duration(milliseconds: 250), () => Speaker.speak(_word.korean));
+    // wait for the chime to finish before the word is read out
+    Future.delayed(const Duration(milliseconds: 700), () => Speaker.speak(_word.korean));
   }
 
   void _tapSlot(int slot) {
@@ -195,6 +198,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
         _bestCombo = max(_bestCombo, _combo);
         _learned.add(_word);
         HapticFeedback.mediumImpact();
+        Sfx.play(_combo >= 2 ? 'combo' : 'correct');
         _say();
         _pop('+${context.read<GameState>().coinsFor(_word)}', HQ.yellow);
         if (_combo >= 2) {
@@ -205,6 +209,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
         Future.delayed(const Duration(milliseconds: 1900), _next);
       case SubmitResult.wrong:
         HapticFeedback.heavyImpact();
+        Sfx.play('wrong');
         _combo = 0;
         _shake.forward(from: 0);
         if (_puzzle.isDead) {

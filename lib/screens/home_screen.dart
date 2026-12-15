@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../data/characters.dart';
+import '../services/sfx.dart';
 import '../state/game_state.dart';
 import '../theme.dart';
 import '../widgets/game_fx.dart';
@@ -21,7 +22,9 @@ class HomeScreen extends StatelessWidget {
     final words = g.todaysWords();
     final t = Theme.of(context).textTheme;
 
-    return Scaffold(
+    return Listener(
+      onPointerDown: (_) => Sfx.startBgm(), // web: music may start only after a tap
+      child: Scaffold(
       body: StageBackground(
         child: SafeArea(
           child: Padding(
@@ -48,7 +51,11 @@ class HomeScreen extends StatelessWidget {
                         icon: g.soundOn ? Icons.volume_up_rounded : Icons.volume_off_rounded,
                         color: Colors.white,
                         text: g.soundOn ? 'On' : 'Off',
-                        onTap: () => context.read<GameState>().toggleSound()),
+                        onTap: () async {
+                          final gs = context.read<GameState>();
+                          await gs.toggleSound();
+                          Sfx.setEnabled(gs.soundOn);
+                        }),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -124,7 +131,7 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 
   void _soon(BuildContext context, String what) =>

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../services/sfx.dart';
 import '../services/speaker.dart';
 import '../state/game_state.dart';
 import '../theme.dart';
@@ -30,6 +31,7 @@ class _ResultScreenState extends State<ResultScreen>
   @override
   void initState() {
     super.initState();
+    Sfx.play(widget.result.correct == 0 ? 'wrong' : 'win');
     // Save once when the screen opens.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<GameState>().recordSession(widget.result, DateTime.now());
