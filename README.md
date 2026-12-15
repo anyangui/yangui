@@ -1,0 +1,11 @@
+# Hangul Quest
+
+Flutter word-puzzle game for English speakers learning Korean: build words from jamo tiles, beat monsters, earn coins.
+
+```bash
+flutter pub get
+flutter run        # Android device or emulator
+flutter test       # jamo + puzzle + save logic tests
+```
+
+Ad, purchase and push-notification buttons are placeholders; real SDK keys come later.
