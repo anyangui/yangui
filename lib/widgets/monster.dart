@@ -102,6 +102,7 @@ class _MonsterPainter extends CustomPainter {
       text: TextSpan(
           text: jamo,
           style: TextStyle(
+              fontFamily: 'Pretendard',
               fontSize: w * 0.26, fontWeight: FontWeight.w800, color: Colors.white)),
       textDirection: TextDirection.ltr,
     )..layout();

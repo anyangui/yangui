@@ -23,8 +23,9 @@ class HQ {
       scaffoldBackgroundColor: cream,
     );
     return base.copyWith(
-      textTheme: GoogleFonts.baloo2TextTheme(base.textTheme)
-          .apply(bodyColor: ink, displayColor: ink),
+      // Baloo 2 for English; Pretendard fills in the Hangul glyphs.
+      textTheme: GoogleFonts.baloo2TextTheme(base.textTheme).apply(
+          bodyColor: ink, displayColor: ink, fontFamilyFallback: const ['Pretendard']),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: coral,
