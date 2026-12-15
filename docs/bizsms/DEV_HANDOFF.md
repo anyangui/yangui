@@ -1,0 +1,95 @@
+# BizSMS 개발 인계 문서 (프론트엔드 교체용)
+
+대상: 기존 ASP.NET Web Forms 사이트(bizmunja.co.kr)의 **화면(HTML/CSS/JS)만** 새 디자인으로 교체하는 개발자.
+백엔드(로그인·세션·결제·발송)는 건드리지 않는다. 기준 디자인은 Figma 파일 `BizSMS — Design System & Prototype`이다.
+
+## 1. 무엇을 어디서 보나
+| 알고 싶은 것 | 어디 |
+|---|---|
+| 전체 흐름·페이지 지도 | Figma `00. 시작하기` |
+| 색·간격·글자·그림자 | Figma `00. Foundations` + 이 저장소 `design-tokens.css` |
+| 부품(버튼·입력창·표 …)과 변형 | Figma `01. Components` (아래 3절 목록) |
+| 로그인 전 화면 / 로그인 후 화면 | Figma `02. Public` / `03. Dashboard` (데스크톱 1440) |
+| 태블릿 834·모바일 390 | Figma `04. Responsive` |
+| 클릭하면 어디로 가는지 | Figma `05. Prototype` + `screen-inventory.csv` |
+| 화면별 기능·상태 설명 | `SCREEN_SPEC.md`, `screen-inventory.csv`(화면 번호 #·S-n) |
+| 운영 확인이 필요한 항목 | `OPS_CHECKLIST.md` |
+| 원본 시안(건드리지 않음) | Figma `99_Archive` (Code 레이어) |
+
+화면 이름은 `screen-inventory.csv`의 번호와 같다. 번호가 `S-n`이면 원본에 없던 **제안안**이다(주황 표시, 승인 전).
+
+## 2. 디자인 토큰
+- `design-tokens.css`가 Figma 변수와 1:1이다(색 79 · 간격 18 · 모서리 5 · 그림자 3). 값이 다르면 **Figma가 맞다**.
+- 이름 규칙: Figma `color/brand/primary` → CSS `--color-brand-primary`.
+- 브랜드 파랑은 `#2563EB` 하나로 통일했다(`--color-brand-primary`). 호버는 `--color-brand-hover`(#1D4ED8).
+- 글자 스타일은 핵심 9개(Display·H1~H3·Body L·Body·Body Medium·Caption·Button)를 `.t-*` 클래스로 제공한다. 화면 전용 「Text / …」 스타일 60여 개는 위 9개로 **정리하는 중**이다. 당장은 화면에 나온 px/굵기를 그대로 따른다. 12.5px·13.5px 같은 어중간한 크기는 13px로 맞출 예정(미확정).
+- 아이콘 선 색은 Figma 변수 `BizSMS / Icon Tone`(Strong·Muted·Brand·Danger·Inverse …)로 바뀐다. 코드에서는 `currentColor`를 쓰면 된다.
+- 기존 `design-tokens.json`·`bizsms-unify.css`는 옛 토큰이다. 새 화면은 `design-tokens.css`를 기준으로 하고, 겹치는 값은 이쪽으로 옮긴다.
+
+## 3. 부품(컴포넌트) 목록 — Figma `01. Components`
+이름 = Figma 컴포넌트, 속성 = 변형(Variant) 또는 글자(T)·켜고끄기(B)·아이콘 교체(I). 아래 표대로 HTML 부품을 하나씩 만들면 화면이 조립된다.
+
+| 컴포넌트 | 변형 수 | 속성 |
+|---|---|---|
+| Button | 155 | Type(Primary·Navy·Outline·Danger·Secondary·Danger Outline·Soft·Link·Icon) × State(Default·Hover·Disabled·Pressed·Loading·Success·Error) × Size(XS30·S38·M40·L48·XL52); Label(T)·Show Icon(B)·Icon(I) |
+| Input | 20 | State(Default·Focus·Error·Disabled·Filled) × Size(S36·M40·L48·XL52); Placeholder(T) |
+| Select | 21 | State(Default·Focus·Disabled·Selected·Open·Outlined) × Size; Placeholder·Show Icon·Icon |
+| Textarea | 4 | State(Default·Focus·Error·Disabled); Placeholder·Helper |
+| Checkbox / Radio / Toggle | 4 / 4 / 4 | 선택(Off·On) × State(Default·Disabled); Label |
+| Tab | 8 | Style(Pill·Segment·Underline·Chip) × State(Active·Inactive); Label · Tab Row(묶음) |
+| Table Row | 21 | Type(Header·Body) × State(Default·Hover) × Cols(3~9); Cell 1~9(T) |
+| Badge | 5 | Tone(Info·Success·Warning·Danger·Neutral); Label |
+| Pagination / Page Button | 1 / 3 | Page Button: State(Default·Active·Disabled); Page |
+| Modal / Toast / Notice | 1 / 4 / 4 | Toast·Notice: Tone(Info·Success·Warning·Danger); Title·Body·Message |
+| Header | 4 | Type(Public·Dashboard·Tablet·Mobile) |
+| Sidebar / Sidebar Item / Sidebar User Card | 2 / 2 / 1 | Sidebar: Type(Public·Dashboard); Item: State(Default·Active)·Badge·Count |
+| Footer | 3 | Size(Desktop·Tablet·Mobile) |
+| Breadcrumb | 2 | Size(S·M); Parent·Current·Show Parent·Show Back |
+| Page Title | 8 | Size(Default·Desktop·Tablet·Mobile) × Align(Center·Left); Title·Subtitle·Show Subtitle |
+| Stat Card · Empty State · Stepper(Step Item) · Payment Method Card · Accordion Item | 2·1·3·3·2 | 각 컴포넌트의 설명 카드(Spec) 참고 |
+| Form Field · Form Card · Filter Bar · Summary Row · Data Table Block | 패턴 | 컴포넌트를 묶은 반복 패턴 |
+| Template / List·Form·Auth, App Shell | 패턴 | 화면 뼈대 |
+| Icon (24종) | 24 | 16×16, 선 색은 Icon Tone |
+
+각 컴포넌트 옆에 `Spec` 카드가 있어 치수·색·쓰임·쓰면 안 되는 경우가 적혀 있다. 개발 시 그 카드를 먼저 읽는다.
+
+## 4. 상태(State) 규칙 — 모든 부품 공통
+- 마우스를 올리면(Hover) 색만 바뀌고 크기·위치는 바뀌지 않는다. 링크형 버튼은 글자 밑줄 없이 색만 바뀐다.
+- 비활성(Disabled)은 회색 바탕+연한 글자, 눌러도 아무 일도 없다.
+- 오류(Error)는 빨간 계열 테두리(`--color-status-danger`), 입력 중(Focus)은 파랑 테두리+포커스 링(`--focus-ring`). 정확한 모양은 Input·Textarea 컴포넌트의 해당 변형을 따른다.
+- 서버 응답을 기다리는 동안 버튼은 Loading 변형을 쓴다(Button Type별 Loading·Success·Error 변형은 Figma 참고).
+- 화면 단위 상태: 정상 / 데이터 없음(Empty State) / 로딩 / 오류 / 권한 없음(로그인 필요 → 로그인 화면). 목록·표는 `Data Table Block`의 Filled·Empty를 따른다.
+- 로그인 필요 화면(🔒, `screen-inventory.csv`)은 비로그인 접근 시 로그인 화면으로 보낸다(리턴 URL 규칙은 미확인 — OPS_CHECKLIST).
+
+## 5. 반응형 기준
+- Desktop 1440(콘텐츠 최대 1200, 거터 32) · Tablet 834(≤1024px, 거터 24) · Mobile 390(≤768px, 거터 16).
+- 태블릿·모바일: 사이드바 → 상단바(로고·검색·햄버거)+드로어, 푸터 링크는 태블릿 3열·모바일 2열, 페이지 제목 44→32→26px.
+- 컴포넌트는 Figma에서 `Size`/`Type`으로 데스크톱·태블릿·모바일 모양을 나눠 둔 것만 따로 만든다(Header, Footer, Page Title, Breadcrumb). 나머지는 같은 부품을 폭만 줄여 쓴다.
+
+## 6. 화면 → 부품 대응 (읽는 법)
+Figma 화면 안의 부품은 대부분 **인스턴스**(컴포넌트 복사본)이다. 인스턴스를 클릭하면 어떤 컴포넌트인지 보인다. 대략적인 교체 현황(남은 것 포함)은 `FIGMA_PAGES.md` ㉘~㊸에 있다. 아직 인스턴스가 아닌 것(개발 시 직접 구현):
+- 업종 선택 카드(아이콘+글자), 진한 남색(#1E2B5C) 통신사 버튼, 회색·어두운 색 일부 버튼, 눈 아이콘 비밀번호 입력창, 기호·이모지가 든 입력창
+- 04 모바일형 빵부스러기(집 아이콘), 높이 30·34·40의 작은 탭, 남색 제목, 공개 페이지 제목 블록
+- 표의 본문 줄(배지·버튼이 섞여 있어 화면마다 직접 구성)
+
+## 7. 내보내기(Export)
+- 이미지: 아이콘은 Figma Icon 컴포넌트를 SVG로 내보낸다(선 색은 `currentColor`로). MMS 업종 사진·히어로 이미지는 이 저장소 `assets/`에 있다.
+- 토큰: `design-tokens.css`(이 저장소). Figma에서 바뀌면 같은 이름으로 갱신한다.
+- 치수 확인: Figma Dev Mode에서 인스턴스를 선택하면 변형 속성과 치수·색 변수 이름이 보인다.
+
+## 8. ASP.NET Web Forms 적용 메모 (확인된 것 / 확인 필요)
+확인된 방침(`WORKFLOW.md`): 백엔드는 그대로, 화면 단위로 병행 교체(Strangler).
+
+적용할 때 지킬 것(일반 원칙 — 실제 소스 확인 전까지 가정):
+1. **서버 컨트롤의 `id`/`name`을 바꾸지 않는다.** 폼 제출·ViewState·EventValidation은 컨트롤 이름에 묶여 있다. 새 HTML은 기존 `.aspx`의 입력 이름을 그대로 쓰거나, 서버 컨트롤(`asp:TextBox` 등)에 CSS 클래스(`CssClass`)만 붙이는 방식으로 입히는 것이 안전하다.
+2. 공통 틀(헤더·푸터·사이드바)은 Master Page / User Control로 한 번만 교체한다.
+3. `__VIEWSTATE`, `__EVENTVALIDATION`, 세션 쿠키 규칙은 화면 쪽에서 바꾸지 않는다.
+4. 새 CSS는 `design-tokens.css`를 먼저 불러온 뒤 화면 CSS를 불러온다. 기존 CSS와 클래스 이름이 겹치면 접두어(`bz-`)를 붙인다.
+5. 한 번에 바꾸지 말고 화면 하나씩 교체하고, 기존 페이지로 되돌릴 수 있게 둔다.
+
+확인이 필요한 것(사용자·운영 입력): ASP.NET 소스 또는 요청/응답 캡처, 로그인 제출·리턴 URL 규칙, ViewState·CSRF 방식, 발송·결과·파일·결제의 요청/응답 형식, 각 화면의 `.aspx` 경로. → `OPS_CHECKLIST.md`, `screen-inventory.csv`의 `legacy_aspx_url`·`backend_function`(TBD) 채우기. **확인되지 않은 경로·필드는 코드에 넣지 않는다.**
+
+## 9. 인계 전 남은 일 (디자인 쪽)
+- 화면 전용 글자 스타일 60여 개를 핵심 9개로 정리, 직접 입력 색 약 230칸을 변수로 연결.
+- 위 6절의 아직 인스턴스가 아닌 것(별도 종류 추가 후 교체).
+- 제안안(S-1~S-10) 승인 여부 확정, 05 Prototype 겹침 점검, Scrim 투명도(50% 가정) 원본 확인.
