@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -55,21 +57,9 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                Text('Hangul Quest', style: t.displayMedium?.copyWith(fontWeight: FontWeight.w800)),
-                Text('Build words. Beat monsters!', style: t.titleMedium),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (final c in characters)
-                      Monster(
-                          jamo: c.jamo,
-                          variant: c.id,
-                          color: c.color,
-                          size: MediaQuery.sizeOf(context).width / 5.4),
-                  ],
-                ),
+                const _Logo(),
+                const SizedBox(height: 10),
+                _Hero(host: ownerOf(words.first), bond: g.friendshipOf(ownerOf(words.first).id)),
                 const Spacer(),
                 HQCard(
                   child: Column(
@@ -99,7 +89,7 @@ class HomeScreen extends StatelessWidget {
                         context, MaterialPageRoute(builder: (_) => PuzzleScreen(words: words))),
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 20),
                 // Placeholders: real ad / purchase SDKs get connected later.
                 Row(
                   children: [
@@ -176,4 +166,79 @@ class _MiniButton extends StatelessWidget {
           ]),
         ),
       );
+}
+
+/// Outlined sticker-style game logo.
+class _Logo extends StatelessWidget {
+  const _Logo();
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        Text(
+          'Hangul Quest',
+          style: TextStyle(
+            fontSize: 46,
+            fontWeight: FontWeight.w900,
+            color: Colors.white,
+            height: 1.05,
+            shadows: [
+              for (final o in const [Offset(0, 4), Offset(3, 0), Offset(-3, 0), Offset(0, -3), Offset(2, 3), Offset(-2, 3)])
+                Shadow(color: HQ.ink, offset: o),
+              const Shadow(color: Color(0x55000000), offset: Offset(0, 9), blurRadius: 10),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text('Build words with your monster friends!',
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+      ]);
+}
+
+/// Today's host monster, big, with a greeting bubble; the other friends cheer from behind.
+class _Hero extends StatelessWidget {
+  final Character host;
+  final int bond;
+  const _Hero({required this.host, required this.bond});
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final big = (width * 0.5).clamp(140.0, 200.0);
+    final small = big * 0.34;
+    final others = characters.where((c) => c.id != host.id).toList();
+    Widget friend(Character c) => Monster(
+        jamo: c.jamo,
+        variant: c.id,
+        color: c.color,
+        size: small);
+    return Column(children: [
+      HQCard(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Text(host.intro.first,
+            textAlign: TextAlign.center,
+            style: Theme.of(context)
+                .textTheme
+                .bodyMedium
+                ?.copyWith(fontWeight: FontWeight.w700)),
+      ),
+      // little tail for the bubble
+      Transform.rotate(
+        angle: pi / 4,
+        child: Container(width: 12, height: 12, margin: const EdgeInsets.only(top: 0), color: Colors.white),
+      ),
+      SizedBox(
+        width: double.infinity,
+        height: big + 12,
+        child: Stack(alignment: Alignment.bottomCenter, children: [
+          Positioned(left: 0, bottom: 4, child: Row(children: [friend(others[0]), friend(others[1])])),
+          Positioned(right: 0, bottom: 4, child: Row(children: [friend(others[2]), friend(others[3])])),
+          Monster(
+              jamo: host.jamo,
+              variant: host.id,
+              color: bond >= 5 ? host.skin : host.color,
+              size: big),
+        ]),
+      ),
+    ]);
+  }
 }

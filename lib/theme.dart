@@ -93,7 +93,10 @@ class _GameButtonState extends State<GameButton> {
 
   static Color _hsl(Color c, double dl) {
     final h = HSLColor.fromColor(c);
-    return h.withLightness((h.lightness + dl).clamp(0.0, 1.0)).toColor();
+    return h
+        .withLightness((h.lightness + dl).clamp(0.0, 1.0))
+        .withSaturation(dl < 0 ? h.saturation * 0.7 : h.saturation)
+        .toColor();
   }
 
   @override
