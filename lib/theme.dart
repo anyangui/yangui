@@ -39,7 +39,8 @@ class HQ {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: ink,
-          side: const BorderSide(color: ink, width: 2.5),
+          backgroundColor: Colors.white.withValues(alpha: 0.75),
+          side: BorderSide(color: ink.withValues(alpha: 0.22), width: 2),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
           textStyle: GoogleFonts.baloo2(fontSize: 17, fontWeight: FontWeight.w700),
@@ -49,8 +50,10 @@ class HQ {
   }
 
   /// Soft paper-cut shadow.
-  static List<BoxShadow> shadow([Color c = ink]) =>
-      [BoxShadow(color: c.withValues(alpha: 0.18), offset: const Offset(0, 4), blurRadius: 0)];
+  static List<BoxShadow> shadow([Color c = ink]) => [
+        BoxShadow(color: c.withValues(alpha: 0.14), offset: const Offset(0, 8), blurRadius: 18),
+        BoxShadow(color: c.withValues(alpha: 0.08), offset: const Offset(0, 3), blurRadius: 0),
+      ];
 }
 
 /// Rounded, thick-outlined card used everywhere.
@@ -66,9 +69,74 @@ class HQCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(HQ.radius),
-          border: Border.all(color: HQ.ink, width: 2.5),
+          border: Border.all(color: HQ.ink.withValues(alpha: 0.12), width: 2),
           boxShadow: HQ.shadow(),
         ),
         child: child,
       );
+}
+
+
+/// Chunky 3D game button: gradient face, solid bottom edge, squishes when pressed.
+class GameButton extends StatefulWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final Color color;
+  const GameButton({super.key, required this.label, required this.onPressed, this.color = HQ.coral});
+
+  @override
+  State<GameButton> createState() => _GameButtonState();
+}
+
+class _GameButtonState extends State<GameButton> {
+  bool _down = false;
+
+  static Color _hsl(Color c, double dl) {
+    final h = HSLColor.fromColor(c);
+    return h.withLightness((h.lightness + dl).clamp(0.0, 1.0)).toColor();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.color;
+    final depth = _down ? 2.0 : 7.0;
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _down = true),
+      onTapCancel: () => setState(() => _down = false),
+      onTapUp: (_) => setState(() => _down = false),
+      onTap: widget.onPressed,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 70),
+        margin: EdgeInsets.only(top: 7 - depth),
+        padding: const EdgeInsets.symmetric(vertical: 15),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(HQ.radius),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [_hsl(c, 0.1), c],
+          ),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.55), width: 1.5),
+          boxShadow: [
+            BoxShadow(color: _hsl(c, -0.2), offset: Offset(0, depth)),
+            BoxShadow(
+                color: HQ.ink.withValues(alpha: 0.18),
+                offset: Offset(0, depth + 6),
+                blurRadius: 14),
+          ],
+        ),
+        child: Text(
+          widget.label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 22,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 0.5,
+            shadows: [Shadow(color: Color(0x33000000), offset: Offset(0, 2))],
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -46,11 +46,28 @@ class _JamoTileViewState extends State<JamoTileView> {
             width: widget.size,
             height: widget.size,
             alignment: Alignment.center,
+            margin: EdgeInsets.only(top: _down ? 4 : 0, bottom: _down ? 0 : 4),
             decoration: BoxDecoration(
-              color: widget.glow ? HQ.coral : widget.color,
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: widget.glow
+                    ? [const Color(0xFFFFB2AB), HQ.coral]
+                    : [const Color(0xFFFFE8A8), widget.color],
+              ),
               borderRadius: BorderRadius.circular(HQ.radius),
-              border: Border.all(color: HQ.ink, width: 2.5),
-              boxShadow: widget.used ? null : HQ.shadow(),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 1.5),
+              boxShadow: widget.used
+                  ? null
+                  : [
+                      BoxShadow(
+                          color: widget.glow ? const Color(0xFFD65F55) : const Color(0xFFE0A93B),
+                          offset: Offset(0, _down ? 1 : 5)),
+                      BoxShadow(
+                          color: HQ.ink.withValues(alpha: 0.15),
+                          offset: Offset(0, _down ? 3 : 9),
+                          blurRadius: 10),
+                    ],
             ),
             child: Text(widget.jamo,
                 style: TextStyle(

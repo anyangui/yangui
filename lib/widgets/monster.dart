@@ -48,20 +48,28 @@ class _MonsterState extends State<Monster> with SingleTickerProviderStateMixin {
         final bounce = sin(t * 2 * pi).abs(); // bouncy hop
         final blink = (t > 0.92 && t < 0.98);
         final tilt = sin(t * 2 * pi) * 0.22; // gentle turntable sway
+        // squash on landing, stretch at the top of the hop
+        final sy = 0.93 + 0.09 * bounce;
+        final sx = 1.07 - 0.07 * bounce;
         return Transform.translate(
-          offset: Offset(0, -bounce * widget.size * (widget.variant == 'b' ? 0.04 : 0.08)),
+          offset: Offset(0, -bounce * widget.size * (widget.variant == 'b' ? 0.04 : 0.09)),
           child: Transform(
             alignment: Alignment.center,
             transform: Matrix4.identity()
               ..setEntry(3, 2, 0.0012)
               ..rotateY(tilt)
               ..rotateX(-0.06),
-            child: SizedBox(
-              width: widget.size,
-              height: widget.size,
-              child: CustomPaint(
-                painter: _MonsterPainter(
-                    widget.jamo, widget.color, widget.mood, blink, widget.variant, t),
+            child: Transform.scale(
+              scaleX: sx,
+              scaleY: sy,
+              alignment: Alignment.bottomCenter,
+              child: SizedBox(
+                width: widget.size,
+                height: widget.size,
+                child: CustomPaint(
+                  painter: _MonsterPainter(
+                      widget.jamo, widget.color, widget.mood, blink, widget.variant, t),
+                ),
               ),
             ),
           ),
@@ -90,100 +98,119 @@ class _MonsterPainter extends CustomPainter {
   final double t;
   _MonsterPainter(this.jamo, this.color, this.mood, this.blink, this.variant, this.t);
 
+  static const _eyeDark = Color(0xFF3B2F4A);
+
   @override
   void paint(Canvas canvas, Size s) {
     final w = s.width;
     final v = variant;
     final ink = Paint()
-      ..color = HQ.ink
+      ..color = _eyeDark
       ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.035
+      ..strokeWidth = w * 0.03
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    // ---- shape per friend ----
+    // ---- silhouette per friend ----
     Rect rect;
     double radius;
-    double jamoSize = 0.3;
-    double eyeF = 0.35, cheekF = 0.5, mouthF = 0.5, jamoF = 0.7;
+    double jamoSize = 0.27;
+    double eyeF = 0.42, cheekF = 0.58, mouthF = 0.62, jamoF = 0.84;
     switch (v) {
-      case 'g': // squarish head
-        rect = Rect.fromLTWH(w * 0.1, w * 0.18, w * 0.8, w * 0.72);
-        radius = w * 0.22;
-      case 'm': // squarish chef
-        rect = Rect.fromLTWH(w * 0.1, w * 0.2, w * 0.8, w * 0.7);
-        radius = w * 0.2;
-      case 'ng': // perfectly round
-        rect = Rect.fromLTWH(w * 0.08, w * 0.1, w * 0.84, w * 0.8);
+      case 'g':
+        rect = Rect.fromLTWH(w * 0.1, w * 0.2, w * 0.8, w * 0.68);
+        radius = w * 0.26;
+      case 'm':
+        rect = Rect.fromLTWH(w * 0.1, w * 0.22, w * 0.8, w * 0.66);
+        radius = w * 0.24;
+      case 'ng':
+        rect = Rect.fromLTWH(w * 0.08, w * 0.13, w * 0.84, w * 0.75);
         radius = w * 0.42;
-        mouthF = 0.52;
-      case 's': // pointy tuft on top
-        rect = Rect.fromLTWH(w * 0.12, w * 0.17, w * 0.76, w * 0.73);
+      case 's':
+        rect = Rect.fromLTWH(w * 0.12, w * 0.2, w * 0.76, w * 0.68);
         radius = w * 0.3;
-      case 'b': // small and flat
-        rect = Rect.fromLTWH(w * 0.04, w * 0.42, w * 0.92, w * 0.48);
-        radius = w * 0.22;
-        eyeF = 0.3;
-        cheekF = 0.58;
-        mouthF = 0.6;
-        jamoF = 0.86;
-        jamoSize = 0.17;
+      case 'b':
+        rect = Rect.fromLTWH(w * 0.04, w * 0.46, w * 0.92, w * 0.42);
+        radius = w * 0.2;
+        eyeF = 0.38;
+        cheekF = 0.62;
+        mouthF = 0.68;
+        jamoF = 0.9;
+        jamoSize = 0.0; // too small: shown on the face-less belly patch instead
       default:
-        rect = Rect.fromLTWH(w * 0.1, w * 0.1, w * 0.8, w * 0.8);
-        radius = w * 0.38;
+        rect = Rect.fromLTWH(w * 0.1, w * 0.12, w * 0.8, w * 0.76);
+        radius = w * 0.4;
     }
     final body = RRect.fromRectAndRadius(rect, Radius.circular(radius));
     double fy(double f) => rect.top + rect.height * f;
+    final light = _shade(color, 0.22);
+    final deep = _shade(color, -0.16);
+    final edge = _shade(color, -0.26).withValues(alpha: 0.55);
 
-    final edge = _shade(color, -0.2);
-    Paint ball(Rect r) => Paint()
-      ..shader = RadialGradient(
-        center: const Alignment(-0.4, -0.5),
-        radius: 1.0,
-        colors: [_shade(color, 0.2), color, _shade(color, -0.12)],
-        stops: const [0.0, 0.55, 1.0],
-      ).createShader(r);
-    final rim = Paint()
-      ..color = edge
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.02
-      ..strokeJoin = StrokeJoin.round;
-
-    // blurred ground shadow
+    // ---- soft contact shadow ----
     canvas.drawOval(
       Rect.fromCenter(
-          center: Offset(w / 2, rect.bottom + w * 0.04),
-          width: rect.width * 0.78,
+          center: Offset(w / 2, rect.bottom + w * 0.045),
+          width: rect.width * 0.8,
           height: w * 0.1),
       Paint()
-        ..color = HQ.ink.withValues(alpha: 0.22)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * 0.03),
+        ..color = const Color(0xFF3B2F4A).withValues(alpha: 0.25)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * 0.035),
     );
 
-    // ---- behind the body: wings (ㅅmon) ----
+    Paint sphere(Rect r, {Color? base}) {
+      final c = base ?? color;
+      return Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-0.45, -0.6),
+          radius: 1.15,
+          colors: [_shade(c, 0.26), _shade(c, 0.05), c, _shade(c, -0.14)],
+          stops: const [0.0, 0.35, 0.7, 1.0],
+        ).createShader(r);
+    }
+
+    final softEdge = Paint()
+      ..color = edge
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.014
+      ..strokeJoin = StrokeJoin.round;
+
+    // ---- wings (ㅅmon), behind ----
     if (v == 's') {
       final flap = sin(t * 2 * pi * 2) * 0.25;
       for (final dx in [-1, 1]) {
         canvas.save();
-        canvas.translate(w / 2 + dx * w * 0.42, fy(0.35));
+        canvas.translate(w / 2 + dx * w * 0.43, fy(0.4));
         canvas.rotate(dx * (0.7 + flap));
-        final wing = Rect.fromCenter(center: Offset.zero, width: w * 0.2, height: w * 0.11);
-        canvas.drawOval(wing, Paint()..color = Colors.white.withValues(alpha: 0.9));
-        canvas.drawOval(wing, rim);
+        final wing = Rect.fromCenter(center: Offset.zero, width: w * 0.21, height: w * 0.12);
+        canvas.drawOval(wing, Paint()..color = Colors.white.withValues(alpha: 0.95));
+        canvas.drawOval(wing, softEdge);
         canvas.restore();
+      }
+    }
+
+    // ---- feet ----
+    if (v != 'b') {
+      for (final dx in [-1, 1]) {
+        final foot = Rect.fromCenter(
+            center: Offset(w / 2 + dx * rect.width * 0.24, rect.bottom - w * 0.005),
+            width: w * 0.2,
+            height: w * 0.1);
+        canvas.drawOval(foot, sphere(foot, base: _shade(color, -0.04)));
+        canvas.drawOval(foot, softEdge);
       }
     }
 
     // ---- arms ----
     for (final dx in [-1, 1]) {
+      final small = v == 'b';
       final arm = Rect.fromCenter(
-          center: Offset(w / 2 + dx * (rect.width * 0.52), fy(0.65)),
-          width: w * (v == 'b' ? 0.14 : 0.2),
-          height: w * (v == 'b' ? 0.12 : 0.17));
-      canvas.drawOval(arm, ball(arm));
-      canvas.drawOval(arm, rim);
+          center: Offset(w / 2 + dx * (rect.width * 0.53), fy(0.66)),
+          width: w * (small ? 0.14 : 0.19),
+          height: w * (small ? 0.12 : 0.17));
+      canvas.drawOval(arm, sphere(arm));
+      canvas.drawOval(arm, softEdge);
       if (v == 'ng') {
-        // pom-poms for the cheerleader
         final wave = sin(t * 2 * pi * 2 + (dx > 0 ? 0 : pi)) * w * 0.02;
         final c = arm.center.translate(dx * w * 0.02, -w * 0.12 + wave);
         for (var i = 0; i < 5; i++) {
@@ -195,174 +222,214 @@ class _MonsterPainter extends CustomPainter {
       }
     }
 
-    // ---- spikes on top (ㅅmon) ----
+    // ---- spikes (ㅅmon) ----
     if (v == 's') {
       final spikes = Path();
       for (final cx in [0.3, 0.5, 0.7]) {
-        final peak = cx == 0.5 ? 0.0 : 0.05;
+        final peak = cx == 0.5 ? 0.0 : 0.06;
         spikes
-          ..moveTo(w * (cx - 0.09), rect.top + w * 0.04)
-          ..lineTo(w * cx, w * peak + w * 0.02)
-          ..lineTo(w * (cx + 0.09), rect.top + w * 0.04)
+          ..moveTo(w * (cx - 0.09), rect.top + w * 0.05)
+          ..quadraticBezierTo(w * (cx - 0.02), w * peak + w * 0.05, w * cx, w * peak + w * 0.01)
+          ..quadraticBezierTo(w * (cx + 0.02), w * peak + w * 0.05, w * (cx + 0.09), rect.top + w * 0.05)
           ..close();
       }
-      canvas.drawPath(spikes, Paint()..color = _shade(color, -0.02));
-      canvas.drawPath(spikes, rim);
+      canvas.drawPath(spikes, Paint()..color = _shade(color, 0.04));
+      canvas.drawPath(spikes, softEdge);
     }
 
     // ---- body ----
-    canvas.drawRRect(body, ball(rect));
-    canvas.drawRRect(body, rim);
-    canvas.drawOval(
-      Rect.fromLTWH(rect.left + rect.width * 0.25, rect.bottom - rect.height * 0.14,
-          rect.width * 0.5, rect.height * 0.12),
-      Paint()
-        ..color = _shade(color, 0.3).withValues(alpha: 0.35)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * 0.02),
-    );
+    canvas.drawRRect(body, sphere(rect));
+    // ambient occlusion toward the bottom
     canvas.save();
-    canvas.translate(rect.left + rect.width * 0.22, rect.top + rect.height * 0.14);
-    canvas.rotate(-0.6);
+    canvas.clipRRect(body);
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.transparent, Colors.transparent, deep.withValues(alpha: 0.45)],
+          stops: const [0.0, 0.6, 1.0],
+        ).createShader(rect),
+    );
+    // warm bounce light from the ground
     canvas.drawOval(
-      Rect.fromLTWH(0, 0, rect.width * 0.25, rect.height * 0.11),
-      Paint()..color = Colors.white.withValues(alpha: 0.55),
+      Rect.fromLTWH(rect.left + rect.width * 0.2, rect.bottom - rect.height * 0.2,
+          rect.width * 0.6, rect.height * 0.2),
+      Paint()
+        ..color = light.withValues(alpha: 0.35)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * 0.03),
     );
     canvas.restore();
+    // rim light on the lower-right edge
+    canvas.drawRRect(
+      body.deflate(w * 0.008),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.022
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Colors.transparent, Colors.transparent, Colors.white.withValues(alpha: 0.6)],
+          stops: const [0.0, 0.55, 1.0],
+        ).createShader(rect),
+    );
+    canvas.drawRRect(body, softEdge);
+    // gloss
+    canvas.save();
+    canvas.translate(rect.left + rect.width * 0.2, rect.top + rect.height * 0.13);
+    canvas.rotate(-0.55);
+    canvas.drawOval(Rect.fromLTWH(0, 0, rect.width * 0.28, rect.height * 0.12),
+        Paint()..color = Colors.white.withValues(alpha: 0.6));
+    canvas.restore();
+    canvas.drawCircle(Offset(rect.left + rect.width * 0.14, rect.top + rect.height * 0.3),
+        w * 0.014, Paint()..color = Colors.white.withValues(alpha: 0.7));
 
-    // ---- accessories on the body ----
+    // ---- accessories ----
     if (v == 'g') {
-      // little flag
-      final pole = Path()
-        ..moveTo(w * 0.5, rect.top + w * 0.02)
-        ..lineTo(w * 0.5, w * 0.02);
-      canvas.drawPath(pole, ink);
+      canvas.drawLine(Offset(w * 0.5, rect.top + w * 0.03), Offset(w * 0.5, w * 0.03),
+          ink..strokeWidth = w * 0.028);
       final flag = Path()
-        ..moveTo(w * 0.5, w * 0.02)
-        ..lineTo(w * 0.74, w * 0.075)
-        ..lineTo(w * 0.5, w * 0.13)
+        ..moveTo(w * 0.5, w * 0.03)
+        ..quadraticBezierTo(w * 0.62, w * 0.0, w * 0.75, w * 0.07)
+        ..quadraticBezierTo(w * 0.62, w * 0.1, w * 0.5, w * 0.13)
         ..close();
       canvas.drawPath(flag, Paint()..color = HQ.coral);
-      canvas.drawPath(flag, ink..strokeWidth = w * 0.025);
-      ink.strokeWidth = w * 0.035;
+      canvas.drawPath(flag, softEdge);
+      ink.strokeWidth = w * 0.03;
     }
     if (v == 'm') {
-      // chef hat
       final puff = Paint()..color = Colors.white;
-      final puffEdge = Paint()
-        ..color = HQ.ink.withValues(alpha: 0.5)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.018;
-      for (final p in [const Offset(0.37, 0.11), const Offset(0.5, 0.06), const Offset(0.63, 0.11)]) {
-        canvas.drawCircle(Offset(w * p.dx, w * p.dy), w * 0.09, puff);
-        canvas.drawCircle(Offset(w * p.dx, w * p.dy), w * 0.09, puffEdge);
+      final puffEdge = softEdge..color = HQ.ink.withValues(alpha: 0.25);
+      for (final p in [const Offset(0.37, 0.13), const Offset(0.5, 0.08), const Offset(0.63, 0.13)]) {
+        canvas.drawCircle(Offset(w * p.dx, w * p.dy), w * 0.095, puff);
+        canvas.drawCircle(Offset(w * p.dx, w * p.dy), w * 0.095, puffEdge);
       }
       final band = RRect.fromRectAndRadius(
-          Rect.fromLTRB(w * 0.34, w * 0.12, w * 0.66, rect.top + w * 0.03), Radius.circular(w * 0.03));
+          Rect.fromLTRB(w * 0.34, w * 0.14, w * 0.66, rect.top + w * 0.04), Radius.circular(w * 0.03));
       canvas.drawRRect(band, puff);
       canvas.drawRRect(band, puffEdge);
-      // apron bib
+      softEdge.color = edge;
       final bib = RRect.fromRectAndRadius(
-          Rect.fromLTRB(w * 0.3, fy(0.55), w * 0.7, rect.bottom - w * 0.015), Radius.circular(w * 0.07));
+          Rect.fromLTRB(w * 0.3, fy(0.66), w * 0.7, rect.bottom - w * 0.012), Radius.circular(w * 0.07));
       canvas.drawRRect(bib, Paint()..color = HQ.cream);
-      canvas.drawRRect(bib, rim);
+      canvas.drawRRect(bib, softEdge);
     }
 
-    // ---- belly jamo (embossed) ----
-    final bellyColor = v == 'm' ? _shade(color, -0.2) : Colors.white;
-    TextPainter jp(Color c) => TextPainter(
-          text: TextSpan(
-              text: jamo,
-              style: TextStyle(
-                  fontFamily: 'Pretendard',
-                  fontSize: w * jamoSize,
-                  fontWeight: FontWeight.w800,
-                  color: c)),
-          textDirection: TextDirection.ltr,
-        )..layout();
-    final tp = jp(bellyColor);
-    final pos = Offset(w / 2 - tp.width / 2, fy(jamoF) - tp.height / 2);
-    if (v != 'm') jp(_shade(color, -0.3)).paint(canvas, pos.translate(0, w * 0.012));
-    tp.paint(canvas, pos);
+    // ---- belly patch + jamo ----
+    if (v == 'b') {
+      // tiny batchim-mon: the jamo sits like a badge on its tummy
+      final badge = Rect.fromCenter(
+          center: Offset(w / 2, fy(0.88)), width: w * 0.2, height: w * 0.12);
+      canvas.drawOval(badge, Paint()..color = Colors.white.withValues(alpha: 0.7));
+      _text(canvas, jamo, Offset(w / 2, fy(0.88)), w * 0.1, _shade(color, -0.35));
+    } else if (v == 'm') {
+      _text(canvas, jamo, Offset(w / 2, fy(0.84)), w * jamoSize, _shade(color, -0.12));
+    } else {
+      final patch = Rect.fromCenter(
+          center: Offset(w / 2, fy(jamoF)), width: w * 0.36, height: w * 0.2);
+      canvas.drawOval(patch, Paint()..color = _shade(color, -0.14).withValues(alpha: 0.5));
+      final at = Offset(w / 2, fy(jamoF));
+      _text(canvas, jamo, at.translate(0, w * 0.014), w * jamoSize, _shade(color, -0.32));
+      _text(canvas, jamo, at, w * jamoSize, Colors.white);
+    }
 
     // ---- face ----
     final eyeY = fy(eyeF);
-    final eyeDx = v == 'b' ? 0.16 : 0.17;
+    final eyeDx = v == 'b' ? 0.2 : 0.2;
     for (final dx in [-1, 1]) {
       final c = Offset(w / 2 + dx * w * eyeDx, eyeY);
       if (mood == Mood.sleepy || blink) {
-        canvas.drawArc(
-            Rect.fromCenter(center: c, width: w * 0.16, height: w * 0.1), 0, pi, false, ink);
+        canvas.drawArc(Rect.fromCenter(center: c, width: w * 0.17, height: w * 0.1), 0, pi, false, ink);
       } else {
-        final r = w * (mood == Mood.surprised ? 0.1 : 0.085);
-        // pupil look direction: ㅅmon glances sideways, batchim-mon looks down shyly
+        final r = w * (mood == Mood.surprised ? 0.125 : 0.11) * (v == 'b' ? 0.9 : 1);
         final look = v == 's'
-            ? Offset(r * 0.35, 0)
+            ? Offset(r * 0.3, 0)
             : v == 'b'
-                ? Offset(0, r * 0.3)
+                ? Offset(0, r * 0.25)
                 : Offset.zero;
-        canvas.drawCircle(c, r, Paint()..color = Colors.white);
-        canvas.drawCircle(c, r, ink..strokeWidth = w * 0.02);
-        ink.strokeWidth = w * 0.035;
         final pc = c + look;
-        canvas.drawCircle(pc, r * 0.82, Paint()..color = HQ.ink);
-        canvas.drawCircle(pc.translate(-r * 0.3, -r * 0.35), r * 0.3, Paint()..color = Colors.white);
-        canvas.drawCircle(pc.translate(r * 0.3, r * 0.3), r * 0.13,
-            Paint()..color = Colors.white.withValues(alpha: 0.8));
+        final irisRect = Rect.fromCircle(center: pc, radius: r);
+        canvas.drawCircle(
+            pc,
+            r,
+            Paint()
+              ..shader = const RadialGradient(
+                center: Alignment(0, 0.5),
+                radius: 1,
+                colors: [Color(0xFF6B5A86), _eyeDark],
+              ).createShader(irisRect));
+        canvas.drawCircle(pc.translate(-r * 0.3, -r * 0.36), r * 0.4, Paint()..color = Colors.white);
+        canvas.drawCircle(pc.translate(r * 0.38, r * 0.4), r * 0.17,
+            Paint()..color = Colors.white.withValues(alpha: 0.85));
         if (mood == Mood.angry) {
-          // outer end high, inner end low = angry
           final brow = Path()
-            ..moveTo(c.dx + dx * w * 0.1, c.dy - w * 0.16)
-            ..lineTo(c.dx - dx * w * 0.07, c.dy - w * 0.1);
+            ..moveTo(c.dx + dx * w * 0.11, c.dy - w * 0.17)
+            ..lineTo(c.dx - dx * w * 0.07, c.dy - w * 0.11);
           canvas.drawPath(brow, ink);
         } else if (v == 's' && mood == Mood.smile && dx > 0) {
-          // cheeky single raised brow
           final brow = Path()
-            ..moveTo(c.dx - w * 0.07, c.dy - w * 0.13)
-            ..lineTo(c.dx + w * 0.08, c.dy - w * 0.17);
+            ..moveTo(c.dx - w * 0.07, c.dy - w * 0.15)
+            ..lineTo(c.dx + w * 0.08, c.dy - w * 0.19);
           canvas.drawPath(brow, ink);
         }
       }
-      canvas.drawCircle(Offset(w / 2 + dx * rect.width * 0.34, fy(cheekF)), w * (v == 'b' ? 0.06 : 0.05),
-          Paint()..color = HQ.coral.withValues(alpha: v == 'b' ? 0.75 : 0.55));
+      // blushing cheeks (soft)
+      canvas.drawCircle(
+          Offset(w / 2 + dx * rect.width * 0.36, fy(cheekF)),
+          w * (v == 'b' ? 0.065 : 0.06),
+          Paint()
+            ..color = const Color(0xFFFF8FA3).withValues(alpha: 0.55)
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * 0.015));
     }
 
-    // mouth
     final m = Offset(w / 2, fy(mouthF));
     switch (mood) {
       case Mood.smile:
         if (v == 'ng') {
-          // big open cheer
-          final mouth = Rect.fromCenter(center: m.translate(0, w * 0.01), width: w * 0.22, height: w * 0.15);
+          final mouth = Rect.fromCenter(center: m, width: w * 0.2, height: w * 0.13);
           final p = Path()
             ..moveTo(mouth.left, mouth.top)
             ..quadraticBezierTo(mouth.center.dx, mouth.top + w * 0.02, mouth.right, mouth.top)
             ..arcToPoint(Offset(mouth.left, mouth.top),
                 radius: Radius.elliptical(mouth.width / 2, mouth.height), clockwise: true);
-          canvas.drawPath(p, Paint()..color = HQ.ink);
+          canvas.drawPath(p, Paint()..color = _eyeDark);
           canvas.drawOval(
-              Rect.fromCenter(center: mouth.bottomCenter.translate(0, -w * 0.03), width: w * 0.1, height: w * 0.05),
-              Paint()..color = HQ.coral);
+              Rect.fromCenter(center: mouth.bottomCenter.translate(0, -w * 0.028), width: w * 0.09, height: w * 0.045),
+              Paint()..color = const Color(0xFFFF8FA3));
         } else if (v == 's') {
-          // smirk
           final p = Path()
-            ..moveTo(m.dx - w * 0.07, m.dy)
-            ..quadraticBezierTo(m.dx + w * 0.02, m.dy + w * 0.06, m.dx + w * 0.08, m.dy - w * 0.02);
+            ..moveTo(m.dx - w * 0.06, m.dy)
+            ..quadraticBezierTo(m.dx + w * 0.02, m.dy + w * 0.05, m.dx + w * 0.07, m.dy - w * 0.02);
           canvas.drawPath(p, ink);
-        } else if (v == 'b') {
-          canvas.drawArc(Rect.fromCenter(center: m, width: w * 0.09, height: w * 0.05), 0, pi, false, ink);
         } else {
-          canvas.drawArc(Rect.fromCenter(center: m, width: w * 0.16, height: w * 0.1), 0, pi, false, ink);
+          // tiny "w" smile: cuter than a wide arc
+          final p = Path()
+            ..moveTo(m.dx - w * 0.05, m.dy)
+            ..quadraticBezierTo(m.dx - w * 0.025, m.dy + w * 0.04, m.dx, m.dy)
+            ..quadraticBezierTo(m.dx + w * 0.025, m.dy + w * 0.04, m.dx + w * 0.05, m.dy);
+          canvas.drawPath(p, ink);
         }
       case Mood.surprised:
-        canvas.drawOval(
-            Rect.fromCenter(center: m.translate(0, w * 0.02), width: w * 0.07, height: w * 0.09),
-            Paint()..color = HQ.ink);
+        canvas.drawOval(Rect.fromCenter(center: m.translate(0, w * 0.015), width: w * 0.06, height: w * 0.08),
+            Paint()..color = _eyeDark);
       case Mood.angry:
-        canvas.drawArc(
-            Rect.fromCenter(center: m.translate(0, w * 0.03), width: w * 0.14, height: w * 0.08), pi, pi, false, ink);
+        canvas.drawArc(Rect.fromCenter(center: m.translate(0, w * 0.03), width: w * 0.12, height: w * 0.07),
+            pi, pi, false, ink);
       case Mood.sleepy:
-        canvas.drawLine(m.translate(-w * 0.04, 0), m.translate(w * 0.04, 0), ink);
+        canvas.drawLine(m.translate(-w * 0.035, 0), m.translate(w * 0.035, 0), ink);
     }
+  }
+
+  void _text(Canvas canvas, String text, Offset center, double size, Color c) {
+    final tp = TextPainter(
+      text: TextSpan(
+          text: text,
+          style: TextStyle(
+              fontFamily: 'Pretendard', fontSize: size, fontWeight: FontWeight.w800, color: c)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
   }
 
   @override

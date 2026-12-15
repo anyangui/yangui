@@ -93,14 +93,11 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Pulse(
-                  child: SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
+                  child: GameButton(
+                    label: g.playedToday(now) ? 'PLAY AGAIN!' : 'START!',
                     onPressed: () => Navigator.push(
                         context, MaterialPageRoute(builder: (_) => PuzzleScreen(words: words))),
-                    child: Text(g.playedToday(now) ? 'PLAY AGAIN!' : 'START!'),
                   ),
-                ),
                 ),
                 const SizedBox(height: 10),
                 // Placeholders: real ad / purchase SDKs get connected later.
@@ -151,7 +148,8 @@ class _Chip extends StatelessWidget {
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(HQ.radius),
-          border: Border.all(color: HQ.ink, width: 2.5),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.8), width: 2),
+          boxShadow: HQ.shadow(),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 20, color: HQ.ink),

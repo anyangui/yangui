@@ -361,7 +361,8 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
                 decoration: BoxDecoration(
                   color: _won ? HQ.mint : Colors.white,
                   borderRadius: BorderRadius.circular(HQ.radius),
-                  border: Border.all(color: HQ.ink, width: 2.5),
+                  border: Border.all(color: HQ.ink.withValues(alpha: 0.2), width: 2),
+                  boxShadow: HQ.shadow(),
                 ),
                 child: AnimatedScale(
                   scale: i < p.selected.length ? 1 : 0.3,

@@ -104,13 +104,7 @@ class _ResultScreenState extends State<ResultScreen>
                 label: const Text('Remind me tomorrow'),
               ),
               const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Home'),
-                ),
-              ),
+              GameButton(label: 'HOME', onPressed: () => Navigator.pop(context)),
             ]),
           ),
         ),
