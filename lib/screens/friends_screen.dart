@@ -49,6 +49,7 @@ class _FriendCard extends StatelessWidget {
         Row(children: [
           Monster(
               jamo: c.jamo,
+              variant: c.id,
               color: bond >= 5 ? c.skin : c.color,
               size: 80,
               mood: bond == 0 ? Mood.sleepy : Mood.smile),

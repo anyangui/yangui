@@ -58,12 +58,16 @@ class HomeScreen extends StatelessWidget {
                 Text('Hangul Quest', style: t.displayMedium?.copyWith(fontWeight: FontWeight.w800)),
                 Text('Build words. Beat monsters!', style: t.titleMedium),
                 const SizedBox(height: 16),
-                const Row(
+                Row(
                   mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Monster(jamo: 'ㄱ', color: HQ.mint, size: 92),
-                    Monster(jamo: 'ㅏ', color: HQ.coral, size: 92, mood: Mood.surprised),
-                    Monster(jamo: 'ㅁ', color: HQ.lavender, size: 92),
+                    for (final c in characters)
+                      Monster(
+                          jamo: c.jamo,
+                          variant: c.id,
+                          color: c.color,
+                          size: MediaQuery.sizeOf(context).width / 5.4),
                   ],
                 ),
                 const Spacer(),

@@ -318,6 +318,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
                 scale: 1 + 0.12 * sin(_hit.value * pi), child: child),
             child: Monster(
               jamo: _friend.jamo,
+              variant: _friend.id,
               color: _bond >= 5 ? _friend.skin : _friend.color,
               size: 96,
               mood: _won
