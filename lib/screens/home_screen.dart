@@ -61,9 +61,9 @@ class HomeScreen extends StatelessWidget {
                 const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Monster(jamo: 'ㄱ', color: HQ.mint, size: 80),
-                    Monster(jamo: 'ㅏ', color: HQ.coral, size: 80, mood: Mood.surprised),
-                    Monster(jamo: 'ㅁ', color: HQ.lavender, size: 80),
+                    Monster(jamo: 'ㄱ', color: HQ.mint, size: 92),
+                    Monster(jamo: 'ㅏ', color: HQ.coral, size: 92, mood: Mood.surprised),
+                    Monster(jamo: 'ㅁ', color: HQ.lavender, size: 92),
                   ],
                 ),
                 const Spacer(),
@@ -102,30 +102,21 @@ class HomeScreen extends StatelessWidget {
                 // Placeholders: real ad / purchase SDKs get connected later.
                 Row(
                   children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _soon(context, 'Rewarded ads'),
-                        icon: const Icon(Icons.play_circle_rounded),
-                        label: const Text('Ad: 2x coins'),
-                      ),
-                    ),
+                    _MiniButton(
+                        icon: Icons.play_circle_rounded,
+                        label: 'Ad 2x',
+                        onTap: () => _soon(context, 'Rewarded ads')),
                     const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _soon(context, 'In-app purchases'),
-                        icon: const Icon(Icons.shopping_bag_rounded),
-                        label: const Text('Shop'),
-                      ),
-                    ),
+                    _MiniButton(
+                        icon: Icons.shopping_bag_rounded,
+                        label: 'Shop',
+                        onTap: () => _soon(context, 'In-app purchases')),
                     const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => Navigator.push(context,
-                            MaterialPageRoute(builder: (_) => const FriendsScreen())),
-                        icon: const Icon(Icons.favorite_rounded),
-                        label: const Text('Friends'),
-                      ),
-                    ),
+                    _MiniButton(
+                        icon: Icons.favorite_rounded,
+                        label: 'Friends',
+                        onTap: () => Navigator.push(context,
+                            MaterialPageRoute(builder: (_) => const FriendsScreen()))),
                   ],
                 ),
               ],
@@ -163,5 +154,24 @@ class _Chip extends StatelessWidget {
           const SizedBox(width: 4),
           Text(text, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
         ]),
+      );
+}
+
+class _MiniButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _MiniButton({required this.icon, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: OutlinedButton(
+          onPressed: onTap,
+          style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 10)),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 26),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+          ]),
+        ),
       );
 }

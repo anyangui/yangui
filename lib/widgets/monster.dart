@@ -72,7 +72,7 @@ Color _shade(Color c, double amount) {
   // keep pastel hues from turning neon when shaded darker
   return h
       .withLightness(l)
-      .withSaturation(amount < 0 ? h.saturation * 0.75 : h.saturation)
+      .withSaturation(amount < 0 ? h.saturation * 0.6 : h.saturation)
       .toColor();
 }
 
@@ -100,12 +100,12 @@ class _MonsterPainter extends CustomPainter {
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, w * 0.03),
     );
 
-    final edge = _shade(color, -0.28); // soft clay edge instead of a hard outline
+    final edge = _shade(color, -0.2); // soft clay edge instead of a hard outline
     Paint ball(Rect r) => Paint()
       ..shader = RadialGradient(
         center: const Alignment(-0.4, -0.5),
         radius: 1.0,
-        colors: [_shade(color, 0.22), color, _shade(color, -0.2)],
+        colors: [_shade(color, 0.2), color, _shade(color, -0.12)],
         stops: const [0.0, 0.55, 1.0],
       ).createShader(r);
     final rim = Paint()
@@ -149,7 +149,7 @@ class _MonsterPainter extends CustomPainter {
           text: jamo,
           style: TextStyle(
               fontFamily: 'Pretendard',
-              fontSize: w * 0.26, fontWeight: FontWeight.w800, color: Colors.white)),
+              fontSize: w * 0.3, fontWeight: FontWeight.w800, color: Colors.white)),
       textDirection: TextDirection.ltr,
     )..layout();
     final pos = Offset(w / 2 - tp.width / 2, w * 0.66 - tp.height / 2);
@@ -158,7 +158,7 @@ class _MonsterPainter extends CustomPainter {
           text: jamo,
           style: TextStyle(
               fontFamily: 'Pretendard',
-              fontSize: w * 0.26,
+              fontSize: w * 0.3,
               fontWeight: FontWeight.w800,
               color: _shade(color, -0.3))),
       textDirection: TextDirection.ltr,
