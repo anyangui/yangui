@@ -36,11 +36,17 @@ class _ResultScreenState extends State<ResultScreen> {
             padding: const EdgeInsets.all(20),
             child: Column(children: [
               const Spacer(),
-              Monster(
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 700),
+                curve: Curves.elasticOut,
+                builder: (_, v, child) => Transform.scale(scale: v, child: child),
+                child: Monster(
                   jamo: 'ㅎ',
                   color: r.correct == 0 ? HQ.lavender : HQ.mint,
                   mood: r.correct == 0 ? Mood.sleepy : Mood.smile,
                   size: 120),
+              ),
               Text(r.correct == r.total ? 'Perfect!' : r.correct == 0 ? 'Try again!' : 'Nice job!',
                   style: t.displaySmall?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 12),

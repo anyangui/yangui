@@ -28,6 +28,16 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
   late final AnimationController _hit =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
 
+  late final AnimationController _attack =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 450))
+        ..addStatusListener((st) {
+          if (st == AnimationStatus.completed && mounted) {
+            setState(() => _burst++);
+            _shake.forward(from: 0);
+            _hit.forward(from: 0);
+          }
+        });
+
   int _index = 0;
   late Puzzle _puzzle;
   int _timeLeft = timeLimit;
@@ -55,6 +65,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
     _timer?.cancel();
     _shake.dispose();
     _hit.dispose();
+    _attack.dispose();
     super.dispose();
   }
 
@@ -129,10 +140,8 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
         _combo++;
         _bestCombo = max(_bestCombo, _combo);
         _learned.add(_word);
-        _burst++;
-        _shake.forward(from: 0);
-        _hit.forward(from: 0);
-        Future.delayed(const Duration(milliseconds: 1500), _next);
+        _attack.forward(from: 0); // star flies, then hit + confetti + shake
+        Future.delayed(const Duration(milliseconds: 1900), _next);
       case SubmitResult.wrong:
         _combo = 0;
         _shake.forward(from: 0);
@@ -167,6 +176,24 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
         child: Stack(children: [
           SafeArea(child: shakeX),
           Positioned.fill(child: ConfettiBurst(burstKey: _burst)),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _attack,
+                builder: (_, __) => _attack.isAnimating
+                    ? Align(
+                        alignment: Alignment(
+                            sin(_attack.value * pi * 2) * 0.3,
+                            0.8 - 1.5 * Curves.easeIn.transform(_attack.value)),
+                        child: Transform.rotate(
+                          angle: _attack.value * pi * 4,
+                          child: const Icon(Icons.star_rounded, size: 56, color: HQ.yellow),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ),
+          ),
         ]),
       ),
     );
@@ -244,8 +271,13 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
                   borderRadius: BorderRadius.circular(HQ.radius),
                   border: Border.all(color: HQ.ink, width: 2.5),
                 ),
-                child: Text(i < p.selected.length ? p.jamoOf(p.selected[i]) : '',
-                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+                child: AnimatedScale(
+                  scale: i < p.selected.length ? 1 : 0.3,
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.elasticOut,
+                  child: Text(i < p.selected.length ? p.jamoOf(p.selected[i]) : '',
+                      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+                ),
               ),
             ),
         ]),
