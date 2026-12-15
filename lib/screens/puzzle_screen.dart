@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:provider/provider.dart';
 
@@ -11,6 +12,7 @@ import '../logic/puzzle.dart';
 import '../state/game_state.dart';
 import '../theme.dart';
 import '../widgets/confetti.dart';
+import '../widgets/game_fx.dart';
 import '../widgets/monster.dart';
 import '../widgets/tile.dart';
 import 'result_screen.dart';
@@ -55,6 +57,17 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
   String? _message;
   final List<Word> _learned = [];
   int _coins = 0;
+  String? _banner; // READY? / GO!
+  final List<Widget> _pops = [];
+  int _popId = 0;
+
+  void _pop(String text, Color color, {double size = 36}) {
+    final w = FloatingText(text, key: ValueKey(_popId++), color: color, size: size);
+    setState(() => _pops.add(w));
+    Future.delayed(const Duration(milliseconds: 1000), () {
+      if (mounted) setState(() => _pops.remove(w));
+    });
+  }
   String _speech = '';
   final _rnd = Random();
 
@@ -68,6 +81,25 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
   void initState() {
     super.initState();
     _startPuzzle();
+    _intro();
+  }
+
+  /// READY? -> GO! before the first puzzle; the timer waits for it.
+  void _intro() {
+    _locked = true;
+    _banner = 'READY?';
+    Future.delayed(const Duration(milliseconds: 900), () {
+      if (!mounted) return;
+      HapticFeedback.mediumImpact();
+      setState(() => _banner = 'GO!');
+    });
+    Future.delayed(const Duration(milliseconds: 1500), () {
+      if (!mounted) return;
+      setState(() {
+        _banner = null;
+        _locked = false;
+      });
+    });
   }
 
   @override
@@ -129,6 +161,8 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
 
   void _tapTile(int id) {
     if (_locked) return;
+    HapticFeedback.selectionClick();
+    SystemSound.play(SystemSoundType.click);
     setState(() {
       _hintTileId = null;
       _message = null;
@@ -153,9 +187,16 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
         _speech = _combo >= 2 ? _friend.combo : _pick(_friend.correct);
         _bestCombo = max(_bestCombo, _combo);
         _learned.add(_word);
+        HapticFeedback.mediumImpact();
+        _pop('+${context.read<GameState>().coinsFor(_word)}', HQ.yellow);
+        if (_combo >= 2) {
+          Future.delayed(const Duration(milliseconds: 350),
+              () => mounted ? _pop('COMBO x$_combo!', HQ.coral, size: 30) : null);
+        }
         _attack.forward(from: 0); // star flies, then hit + confetti + shake
         Future.delayed(const Duration(milliseconds: 1900), _next);
       case SubmitResult.wrong:
+        HapticFeedback.heavyImpact();
         _combo = 0;
         _shake.forward(from: 0);
         if (_puzzle.isDead) {
@@ -184,10 +225,30 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
       child: _body(t),
     );
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(gradient: HQ.bgGradient),
+      body: StageBackground(
         child: Stack(children: [
           SafeArea(child: shakeX),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Align(alignment: const Alignment(0, -0.35), child: Stack(
+                alignment: Alignment.center, children: _pops)),
+            ),
+          ),
+          if (_banner != null)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Container(
+                  color: Colors.white.withValues(alpha: 0.35),
+                  alignment: Alignment.center,
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text(_friend.chapter.split(':').first.toUpperCase(),
+                        style: const TextStyle(
+                            fontSize: 22, fontWeight: FontWeight.w900, color: HQ.ink)),
+                    Banner3D(_banner!),
+                  ]),
+                ),
+              ),
+            ),
           Positioned.fill(child: ConfettiBurst(burstKey: _burst)),
           Positioned.fill(
             child: IgnorePointer(
@@ -243,7 +304,10 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
               Icon(i < p.lives ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                   color: HQ.coral, size: 22),
           ]),
-          Text(_combo > 1 ? 'Combo x$_combo 🔥' : '', style: t.titleMedium),
+          Row(children: [
+            const Icon(Icons.monetization_on_rounded, color: HQ.yellow, size: 22),
+            Text(' $_coins', style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          ]),
         ]),
         const SizedBox(height: 8),
         // Friend monster + speech bubble
@@ -322,12 +386,11 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
         ),
         const Spacer(),
         Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [
-          for (final tile in p.tiles)
-            JamoTileView(
-              jamo: tile.jamo,
-              used: p.isSelected(tile.id),
-              glow: _hintTileId == tile.id && p.isSelected(tile.id) == false,
-              onTap: () => _tapTile(tile.id),
+          for (var i = 0; i < p.tiles.length; i++)
+            _popIn(
+              key: ValueKey('$_index-${p.tiles[i].id}'),
+              delayIndex: i,
+              child: _tileFor(p, p.tiles[i]),
             ),
         ]),
         const Spacer(),
@@ -343,4 +406,21 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
       ]),
     );
   }
+
+  Widget _popIn({required Key key, required int delayIndex, required Widget child}) =>
+      TweenAnimationBuilder<double>(
+        key: key,
+        tween: Tween(begin: 0, end: 1),
+        duration: Duration(milliseconds: 350 + delayIndex * 70),
+        curve: Curves.easeOutBack,
+        builder: (_, v, c) => Transform.scale(scale: v.clamp(0.0, 1.3), child: c),
+        child: child,
+      );
+
+  Widget _tileFor(Puzzle p, JamoTile tile) => JamoTileView(
+        jamo: tile.jamo,
+        used: p.isSelected(tile.id),
+        glow: _hintTileId == tile.id && !p.isSelected(tile.id),
+        onTap: () => _tapTile(tile.id),
+      );
 }

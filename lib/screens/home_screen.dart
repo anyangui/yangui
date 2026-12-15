@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../data/characters.dart';
 import '../state/game_state.dart';
 import '../theme.dart';
+import '../widgets/game_fx.dart';
 import '../widgets/monster.dart';
 import 'friends_screen.dart';
 import 'puzzle_screen.dart';
@@ -19,22 +20,27 @@ class HomeScreen extends StatelessWidget {
     final t = Theme.of(context).textTheme;
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(gradient: HQ.bgGradient),
+      body: StageBackground(
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(20),
-            child: Column(
+            child: LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: box.maxHeight),
+                  child: IntrinsicHeight(
+                    child: Column(
               children: [
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.spaceBetween,
                   children: [
                     _Chip(icon: Icons.star_rounded, color: HQ.lavender, text: 'Lv ${g.level}'),
-                    const SizedBox(width: 8),
                     _Chip(
                         icon: Icons.local_fire_department_rounded,
                         color: HQ.coral,
                         text: '${g.streakFor(now)} day${g.streakFor(now) == 1 ? '' : 's'}'),
-                    const Spacer(),
                     _Chip(icon: Icons.monetization_on_rounded, color: HQ.yellow, text: '${g.coins}'),
                   ],
                 ),
@@ -55,9 +61,9 @@ class HomeScreen extends StatelessWidget {
                 const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Monster(jamo: 'ㄱ', color: HQ.mint, size: 96),
-                    Monster(jamo: 'ㅏ', color: HQ.coral, size: 96, mood: Mood.surprised),
-                    Monster(jamo: 'ㅁ', color: HQ.lavender, size: 96),
+                    Monster(jamo: 'ㄱ', color: HQ.mint, size: 80),
+                    Monster(jamo: 'ㅏ', color: HQ.coral, size: 80, mood: Mood.surprised),
+                    Monster(jamo: 'ㅁ', color: HQ.lavender, size: 80),
                   ],
                 ),
                 const Spacer(),
@@ -82,13 +88,15 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                SizedBox(
+                Pulse(
+                  child: SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () => Navigator.push(
                         context, MaterialPageRoute(builder: (_) => PuzzleScreen(words: words))),
-                    child: Text(g.playedToday(now) ? 'Play again' : 'Start'),
+                    child: Text(g.playedToday(now) ? 'PLAY AGAIN!' : 'START!'),
                   ),
+                ),
                 ),
                 const SizedBox(height: 10),
                 // Placeholders: real ad / purchase SDKs get connected later.
@@ -121,6 +129,10 @@ class HomeScreen extends StatelessWidget {
                   ],
                 ),
               ],
+            ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
