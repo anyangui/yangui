@@ -19,7 +19,7 @@
 화면 이름은 `screen-inventory.csv`의 번호와 같다. 번호가 `S-n`이면 원본에 없던 **제안안**이다(주황 표시, 승인 전).
 
 ## 2. 디자인 토큰
-- `design-tokens.css`가 Figma 변수와 1:1이다(색 107 · 간격 18 · 모서리 5 · 그림자 3). 값이 다르면 **Figma가 맞다**.
+- `design-tokens.css`가 Figma 변수와 1:1이다(색 113 · 간격 18 · 모서리 5 · 그림자 3). 값이 다르면 **Figma가 맞다**.
 - 이름 규칙: Figma `color/brand/primary` → CSS `--color-brand-primary`.
 - 브랜드 파랑은 `#2563EB` 하나로 통일했다(`--color-brand-primary`). 호버는 `--color-brand-hover`(#1D4ED8).
 - 글자 스타일은 핵심 9개(Display·H1~H3·Body L·Body·Body Medium·Caption·Button)를 `.t-*` 클래스로 제공한다. Figma에는 화면 전용 「Text / 크기 굵기 / 행간 …」 스타일이 100여 개 더 있다(화면의 글자를 스타일에 연결한 것). 개발에서는 화면에 나온 px·굵기·행간을 그대로 따르면 된다. 글자 크기는 모두 정수(8~64px)다 — 12.5·13.5 같은 소수 크기는 13·14로 맞췄다(㊻).
