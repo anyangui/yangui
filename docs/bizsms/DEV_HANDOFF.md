@@ -4,19 +4,22 @@
 백엔드(로그인·세션·결제·발송)는 건드리지 않는다. 기준 디자인은 Figma 파일 `BizSMS — Design System & Prototype`이다.
 
 ## 1. 무엇을 어디서 보나
+Figma 파일은 2026-12 에 아래 구조로 단순화했다. 이전 작업 페이지는 `───── 이전 작업 (OLD) ─────` 구분선 아래에 그대로 보관되어 있다(삭제 없음).
+
 | 알고 싶은 것 | 어디 |
 |---|---|
-| 전체 흐름·페이지 지도 | Figma `00. 시작하기` |
-| 색·간격·글자·그림자 | Figma `00. Foundations` + 이 저장소 `design-tokens.css` |
-| 부품(버튼·입력창·표 …)과 변형 | Figma `01. Components` (아래 3절 목록) |
-| 로그인 전 화면 / 로그인 후 화면 | Figma `02. Public` / `03. Dashboard` (데스크톱 1440) |
-| 태블릿 834·모바일 390 | Figma `04. Responsive` |
-| 클릭하면 어디로 가는지 | Figma `05. Prototype` + `screen-inventory.csv` |
-| 화면별 기능·상태 설명 | `SCREEN_SPEC.md`, `screen-inventory.csv`(화면 번호 #·S-n) |
+| 파일 안내 | Figma `시작하기` |
+| 색·간격·글자·모서리, 부품(기본 모양) | Figma `디자인 시스템` + 이 저장소 `design-tokens.css` |
+| 화면(데스크톱 1440 · 태블릿 834 · 모바일 390) | Figma `화면 (데스크톱·태블릿·모바일)` — 화면 한 줄에 세 크기가 나란히 |
+| 어디로 이동하는지 | Figma `화면 흐름`(실제 화면 썸네일 + 화살표) + `screen-inventory.csv` |
+| 프론트엔드 인계 | Figma `개발 인계 — 프론트엔드`(이 문서의 요약) |
+| 백엔드 인계(화면별 서버 기능) | Figma `개발 인계 — 백엔드` + `BACKEND_SPEC.md` |
+| 부품의 모든 변형·제안안(S-n)·원본 | Figma 구분선 아래 `01. Components` · `02. Public` · `03. Dashboard` · `04. Responsive` · `05. Prototype` · `99_Archive` |
 | 운영 확인이 필요한 항목 | `OPS_CHECKLIST.md` |
-| 원본 시안(건드리지 않음) | Figma `99_Archive` (Code 레이어) |
 
-화면 이름은 `screen-inventory.csv`의 번호와 같다. 번호가 `S-n`이면 원본에 없던 **제안안**이다(주황 표시, 승인 전).
+화면 이름의 #번호는 `screen-inventory.csv` 의 화면 번호와 같다. 제안안(`S-n`)은 원본에 없던 상태 화면이며 승인 전이라 새 `화면`·`화면 흐름` 페이지에는 넣지 않았다.
+
+**역할 구분:** 프론트엔드 = 이 문서(화면·부품·반응형). 백엔드 = `BACKEND_SPEC.md`(서버 기능·로그인 필요 여부·서버에서 확인할 항목). 서버 컨트롤의 `id`·`name`은 양쪽 모두 바꾸지 않는다.
 
 ## 2. 디자인 토큰
 - `design-tokens.css`가 Figma 변수와 1:1이다(색 113 · 간격 18 · 모서리 5 · 그림자 3). 값이 다르면 **Figma가 맞다**.
