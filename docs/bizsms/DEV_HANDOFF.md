@@ -37,7 +37,7 @@
 | Textarea | 4 | State(Default·Focus·Error·Disabled); Placeholder·Helper |
 | Checkbox / Radio / Toggle | 4 / 4 / 4 | 선택(Off·On) × State(Default·Disabled); Label |
 | Tab | 8 | Style(Pill·Segment·Underline·Chip) × State(Active·Inactive); Label · Tab Row(묶음) |
-| Table Row | 21 | Type(Header·Body) × State(Default·Hover) × Cols(3~9); Cell 1~9(T) + Slot 1~9(인스턴스 교체: 배지·버튼) |
+| Table Row | 21 | Type(Header·Body) × State(Default·Hover) × Cols(3~9); Cell 1~9(T) + Slot 1~9(인스턴스 교체: Badge·Button) |
 | Badge | 5 | Tone(Info·Success·Warning·Danger·Neutral); Label |
 | Pagination / Page Button | 1 / 3 | Page Button: State(Default·Active·Disabled); Page |
 | Modal / Toast / Notice | 1 / 4 / 4 | Toast·Notice: Tone(Info·Success·Warning·Danger); Title·Body·Message |
@@ -70,7 +70,7 @@
 Figma 화면 안의 부품은 대부분 **인스턴스**(컴포넌트 복사본)이다. 인스턴스를 클릭하면 어떤 컴포넌트인지 보인다. 대략적인 교체 현황(남은 것 포함)은 `FIGMA_PAGES.md` ㉘~㊸에 있다. 아직 인스턴스가 아닌 것(개발 시 직접 구현):
 - 업종 선택 카드(아이콘+글자), 진한 남색(#1E2B5C) 통신사 버튼, 회색·어두운 색 일부 버튼, 눈 아이콘 비밀번호 입력창, 기호·이모지가 든 입력창
 - 04 모바일형 빵부스러기(집 아이콘), 높이 30·34·40의 작은 탭, 남색 제목, 공개 페이지 제목 블록
-- 표 본문 줄 7줄(칸 안에 색이 섞인 글자 `충전 +60,000원 | 사용`, 채움색 배지 `나의등급`+굵은 글자, 쪽 번호 줄). 나머지 157줄은 `Table Row`로 교체됨(㊾·㊿)
+- 표 본문 줄은 모두 `Table Row`로 교체됨(㊾·㊿·52번). 쪽 번호 줄만 `Pagination` 부품 그대로
 
 ## 7. 내보내기(Export)
 - 이미지: 아이콘 24종(`Icon / …`)과 로고는 Figma에 SVG 내보내기 설정이 되어 있다(Dev Mode에서 선택 → Export). 선 색은 코드에서 `currentColor`로 바꿔 쓴다. MMS 업종 사진·히어로 이미지는 이 저장소 `assets/`에 있다.
