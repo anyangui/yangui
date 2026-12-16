@@ -15,7 +15,8 @@ Figma 파일은 2026-12 에 아래 구조로 단순화했다. 이전 작업 페�
 | 어디로 이동하는지 | Figma `화면 흐름`(실제 화면 썸네일 + 화살표) + `screen-inventory.csv` |
 | 프론트엔드 인계 | Figma `개발 인계 — 프론트엔드`(이 문서의 요약) |
 | 백엔드 인계(화면별 서버 기능) | Figma `개발 인계 — 백엔드` + `BACKEND_SPEC.md` |
-| 부품의 모든 변형·제안안(S-n)·원본 | Figma 구분선 아래 `01. Components` · `02. Public` · `03. Dashboard` · `04. Responsive` · `05. Prototype` · `99_Archive` |
+| 부품의 모든 변형(원본 부품) | Figma `디자인 시스템` 페이지 ⑥ 「부품 원본」 (이동·삭제 금지 — 화면이 여기에 연결됨) |
+| 이전 화면·프로토타입·보관본 | Figma 구분선 `───── 백업 ─────` 아래 `02. Public` · `03. Dashboard` · `04. Responsive` · `05. Prototype` · `99_Archive` |
 | 운영 확인이 필요한 항목 | `OPS_CHECKLIST.md` |
 
 화면 이름의 #번호는 `screen-inventory.csv` 의 화면 번호와 같다. 제안안(`S-n`)은 원본에 없던 상태 화면이며 승인 전이라 `화면`·`화면 흐름`에는 넣지 않고 `제안안 화면 (승인 전)` 페이지에 따로 두었다.
@@ -30,7 +31,7 @@ Figma 파일은 2026-12 에 아래 구조로 단순화했다. 이전 작업 페�
 - 아이콘 선 색은 Figma 변수 `BizSMS / Icon Tone`(Strong·Muted·Brand·Danger·Inverse …)로 바뀐다. 코드에서는 `currentColor`를 쓰면 된다.
 - 기존 `design-tokens.json`·`bizsms-unify.css`는 옛 토큰이다. 새 화면은 `design-tokens.css`를 기준으로 하고, 겹치는 값은 이쪽으로 옮긴다.
 
-## 3. 부품(컴포넌트) 목록 — Figma `01. Components`
+## 3. 부품(컴포넌트) 목록 — Figma `디자인 시스템` ⑥ 부품 원본
 이름 = Figma 컴포넌트, 속성 = 변형(Variant) 또는 글자(T)·켜고끄기(B)·아이콘 교체(I). 아래 표대로 HTML 부품을 하나씩 만들면 화면이 조립된다.
 
 | 컴포넌트 | 변형 수 | 속성 |
