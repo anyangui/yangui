@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-enum Mood { smile, surprised, angry, sleepy }
+enum Mood { smile, surprised, angry, sleepy, joy }
 
 /// A round-ish jamo monster: big eyes, rosy cheeks, stubby arms, jamo on the
 /// belly. [variant] (a Character id: g, m, ng, s, b) gives each friend its
@@ -339,7 +339,12 @@ class _MonsterPainter extends CustomPainter {
     final eyeDx = v == 'b' ? 0.2 : 0.2;
     for (final dx in [-1, 1]) {
       final c = Offset(w / 2 + dx * w * eyeDx, eyeY);
-      if (mood == Mood.sleepy || blink) {
+      if (mood == Mood.joy) {
+        // happy closed eyes: ^ ^
+        canvas.drawArc(
+            Rect.fromCenter(center: c.translate(0, w * 0.02), width: w * 0.17, height: w * 0.12),
+            pi, pi, false, ink);
+      } else if (mood == Mood.sleepy || blink) {
         canvas.drawArc(Rect.fromCenter(center: c, width: w * 0.17, height: w * 0.1), 0, pi, false, ink);
       } else {
         final r = w * (mood == Mood.surprised ? 0.125 : 0.11) * (v == 'b' ? 0.9 : 1);
@@ -410,6 +415,18 @@ class _MonsterPainter extends CustomPainter {
             ..quadraticBezierTo(m.dx + w * 0.025, m.dy + w * 0.04, m.dx + w * 0.05, m.dy);
           canvas.drawPath(p, ink);
         }
+      case Mood.joy:
+        final mouth = Rect.fromCenter(center: m, width: w * 0.2, height: w * 0.13);
+        final jp = Path()
+          ..moveTo(mouth.left, mouth.top)
+          ..quadraticBezierTo(mouth.center.dx, mouth.top + w * 0.02, mouth.right, mouth.top)
+          ..arcToPoint(Offset(mouth.left, mouth.top),
+              radius: Radius.elliptical(mouth.width / 2, mouth.height), clockwise: true);
+        canvas.drawPath(jp, Paint()..color = _eyeDark);
+        canvas.drawOval(
+            Rect.fromCenter(
+                center: mouth.bottomCenter.translate(0, -w * 0.028), width: w * 0.09, height: w * 0.045),
+            Paint()..color = const Color(0xFFFF8FA3));
       case Mood.surprised:
         canvas.drawOval(Rect.fromCenter(center: m.translate(0, w * 0.015), width: w * 0.06, height: w * 0.08),
             Paint()..color = _eyeDark);

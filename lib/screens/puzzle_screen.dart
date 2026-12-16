@@ -36,7 +36,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
       AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
 
   late final AnimationController _attack =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 450))
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 750))
         ..addStatusListener((st) {
           if (st == AnimationStatus.completed && mounted) {
             setState(() => _burst++);
@@ -205,7 +205,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
           Future.delayed(const Duration(milliseconds: 350),
               () => mounted ? _pop('COMBO x$_combo!', HQ.coral, size: 30) : null);
         }
-        _attack.forward(from: 0); // star flies, then hit + confetti + shake
+        _attack.forward(from: 0); // hearts fly to the friend, then it hops for joy + confetti
         Future.delayed(const Duration(milliseconds: 1900), _next);
       case SubmitResult.wrong:
         HapticFeedback.heavyImpact();
@@ -263,21 +263,33 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
               ),
             ),
           Positioned.fill(child: ConfettiBurst(burstKey: _burst)),
+          // hearts fly from the answer slots up to the friend
           Positioned.fill(
             child: IgnorePointer(
               child: AnimatedBuilder(
                 animation: _attack,
-                builder: (_, __) => _attack.isAnimating
-                    ? Align(
-                        alignment: Alignment(
-                            sin(_attack.value * pi * 2) * 0.3,
-                            0.8 - 1.5 * Curves.easeIn.transform(_attack.value)),
-                        child: Transform.rotate(
-                          angle: _attack.value * pi * 4,
-                          child: const Icon(Icons.star_rounded, size: 56, color: HQ.yellow),
-                        ),
-                      )
-                    : const SizedBox.shrink(),
+                builder: (_, __) => !_attack.isAnimating
+                    ? const SizedBox.shrink()
+                    : Stack(children: [
+                        for (var i = 0; i < 3; i++)
+                          Builder(builder: (_) {
+                            final v = ((_attack.value - i * 0.12) / 0.6).clamp(0.0, 1.0);
+                            if (v == 0) return const SizedBox.shrink();
+                            return Align(
+                              alignment: Alignment(
+                                  (i - 1) * 0.35 * (1 - v) + sin(v * pi * 2 + i) * 0.08,
+                                  0.15 - 0.75 * Curves.easeOut.transform(v)),
+                              child: Opacity(
+                                opacity: (1 - v * v).clamp(0.0, 1.0),
+                                child: Transform.scale(
+                                  scale: 0.6 + 0.7 * sin(v * pi),
+                                  child: const Icon(Icons.favorite_rounded,
+                                      size: 40, color: HQ.coral),
+                                ),
+                              ),
+                            );
+                          }),
+                      ]),
               ),
             ),
           ),
@@ -323,36 +335,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
           ]),
         ]),
         const SizedBox(height: 8),
-        // Friend monster + speech bubble
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          AnimatedBuilder(
-            animation: _hit,
-            builder: (_, child) => Transform.scale(
-                scale: 1 + 0.12 * sin(_hit.value * pi), child: child),
-            child: Monster(
-              jamo: _friend.jamo,
-              variant: _friend.id,
-              color: _bond >= 5 ? _friend.skin : _friend.color,
-              size: 96,
-              mood: _won
-                  ? Mood.surprised
-                  : (_bond >= 3 && p.lives <= 2)
-                      ? Mood.angry
-                      : (_bond >= 3 && _timeLeft <= 5)
-                          ? Mood.sleepy
-                          : Mood.smile,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: HQCard(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Text(_speech,
-                  style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
-            ),
-          ),
-        ]),
-        const SizedBox(height: 8),
+        // Word card first, then the big stage with the friend
         HQCard(
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Text(_word.emoji, style: const TextStyle(fontSize: 44)),
@@ -360,6 +343,46 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
             Text(_word.english,
                 style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
           ]),
+        ),
+        Expanded(
+          child: LayoutBuilder(builder: (context, box) {
+            final size = (box.maxHeight - 62).clamp(70.0, 190.0);
+            return Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+              HQCard(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                child: Text(_speech,
+                    textAlign: TextAlign.center,
+                    style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+              ),
+              Transform.rotate(
+                angle: pi / 4,
+                child: Container(width: 10, height: 10, color: Colors.white),
+              ),
+              AnimatedBuilder(
+                animation: _hit,
+                builder: (_, child) {
+                  final hop = sin(_hit.value * pi);
+                  return Transform.translate(
+                    offset: Offset(0, -size * 0.35 * hop),
+                    child: Transform.scale(scale: 1 + 0.08 * hop, child: child),
+                  );
+                },
+                child: Monster(
+                  jamo: _friend.jamo,
+                  variant: _friend.id,
+                  color: _bond >= 5 ? _friend.skin : _friend.color,
+                  size: size,
+                  mood: _won
+                      ? Mood.joy
+                      : (_bond >= 3 && p.lives <= 2)
+                          ? Mood.angry
+                          : (_bond >= 3 && _timeLeft <= 5)
+                              ? Mood.sleepy
+                              : Mood.smile,
+                ),
+              ),
+            ]);
+          }),
         ),
         const SizedBox(height: 14),
         // Answer slots
@@ -399,7 +422,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
             ),
           ),
         ),
-        const Spacer(),
+        const SizedBox(height: 4),
         Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [
           for (var i = 0; i < p.tiles.length; i++)
             _popIn(
@@ -408,7 +431,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> with TickerProviderStateMix
               child: _tileFor(p, p.tiles[i]),
             ),
         ]),
-        const Spacer(),
+        const SizedBox(height: 14),
         OutlinedButton.icon(
           onPressed: p.hintAvailable && !_locked ? _useHint : null,
           icon: const Icon(Icons.lightbulb_rounded),
