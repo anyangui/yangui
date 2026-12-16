@@ -76,7 +76,7 @@ Figma 화면 안의 부품은 대부분 **인스턴스**(컴포넌트 복사본)
 - 이미지: 아이콘 24종(`Icon / …`)과 로고는 Figma에 SVG 내보내기 설정이 되어 있다(Dev Mode에서 선택 → Export). 선 색은 코드에서 `currentColor`로 바꿔 쓴다. MMS 업종 사진·히어로 이미지는 이 저장소 `assets/`에 있다.
 - 토큰: `design-tokens.css`(이 저장소). Figma에서 바뀌면 같은 이름으로 갱신한다.
 - 치수 확인: Figma Dev Mode에서 인스턴스를 선택하면 변형 속성과 치수·색 변수 이름이 보인다.
-- 주석: 데스크톱 화면 프레임 54개(제안안 상태 화면 포함)와 부품 7종(Button·Tab·Table Row·Breadcrumb·Page Title·Header·Footer)에 Dev Mode 주석(Development 분류)이 달려 있다. 화면 번호·로그인 필요 여부·기존 `.aspx`(미확인은 TBD)·백엔드 기능·원본 파일이 들어 있고, 원본은 `screen-inventory.csv`다. 제안안은 `[제안안 — 승인 전]`으로 표시했다.
+- 주석: 화면 프레임 67개(원본 40 + 제안안 27)와 부품 7종(Button·Tab·Table Row·Breadcrumb·Page Title·Header·Footer)에 Dev Mode 주석(Development 분류)이 달려 있다. 화면 번호·로그인 필요 여부·기존 `.aspx`(미확인은 TBD)·백엔드 기능·원본 파일이 들어 있고, 원본은 `screen-inventory.csv`다. 제안안은 `[제안안 — 승인 전]`으로 표시했다.
 - "개발 준비 완료(Ready for dev)" 표시는 Figma API로 설정할 수 없어 디자이너가 Dev Mode에서 직접 누른다(권장: 부품 구역 → 승인된 화면 순).
 
 ## 8. ASP.NET Web Forms 적용 메모 (확인된 것 / 확인 필요)
