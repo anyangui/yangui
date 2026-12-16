@@ -10,7 +10,6 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final state = await GameState.load();
   Sfx.enabled = state.soundOn;
-  Sfx.startBgm(); // browsers wait for the first tap (see HomeScreen)
   runApp(ChangeNotifierProvider.value(value: state, child: const HangulQuestApp()));
 }
 
@@ -26,6 +25,8 @@ class _HangulQuestAppState extends State<HangulQuestApp> with WidgetsBindingObse
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Start the music after the first frame, once plugins are registered.
+    WidgetsBinding.instance.addPostFrameCallback((_) => Sfx.startBgm());
   }
 
   @override
