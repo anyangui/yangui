@@ -1,4 +1,4 @@
-/* BizSMS 디자인 토큰 — Figma 「BizSMS / Semantic」·「1105 / Spacing」 변수와 1:1 (자동 추출) */
+/* BizSMS 디자인 토큰 — Figma 「BizSMS / Semantic」·「1105 / Spacing」 변수와 1:1 (자동 추출, 색 변수 총 107개) */
 /* 이름 규칙: Figma `color/brand/primary` → CSS `--color-brand-primary`. 값이 바뀌면 Figma가 기준이다. */
 :root {
   /* 색 */
@@ -66,6 +66,44 @@
   --color-border-cool: #E1EAF7;
   --color-border-cool-light: #EDF0F6;
   --color-surface-cool: #E7EBF1;
+  /* 반복해서 쓰이던 직접 입력 색 → 변수화(㊺). 이름은 화면에서의 쓰임 기준 */
+  --color-border-thumb: #D9DEE5;
+  --color-border-blue-light: #DBE4F3;
+  --color-status-success-border-light: #BBF7D0;
+  --color-status-warning-border: #F6DFA0;
+  --color-status-orange: #D9660D;
+  --color-text-hint: #99A1AD;
+  --color-brand-border-light: #CCE0FF;
+  --color-status-success-border-soft: #C9EDD9;
+  --color-status-success-ink: #12A150;
+  --color-chart-blue: #618CFF;
+  --color-chart-green: #34D399;
+  --color-chart-pink: #F472B6;
+  --color-chart-orange: #FB923C;
+  --color-chart-purple: #A78BFA;
+  /* 이름 없는 색: 한두 화면에서만 쓰여 의미를 정하지 못한 것(color/extra/…). 쓰임이 정해지면 위 이름으로 옮긴다. */
+  --color-extra-5B8DF5: #5B8DF5;
+  --color-extra-1E40AF: #1E40AF;
+  --color-extra-172554: #172554;
+  --color-extra-7F90C8: #7F90C8;
+  --color-extra-BFD3F8: #BFD3F8;
+  --color-extra-B91C1C: #B91C1C;
+  --color-extra-F5A3A3: #F5A3A3;
+  --color-extra-991A1A: #991A1A;
+  --color-extra-0A0E1A: #0A0E1A;
+  --color-extra-CFD7EA: #CFD7EA;
+  --color-extra-151821: #151821;
+  --color-extra-0F1B3D: #0F1B3D;
+  --color-extra-FDE68A: #FDE68A;
+  --color-extra-8FB0FF: #8FB0FF;
+  --color-extra-4B6FD8: #4B6FD8;
+  --color-extra-5B8DEF: #5B8DEF;
+  --color-extra-FBBF24: #FBBF24;
+  --color-extra-080B16: #080B16;
+  --color-extra-F4F7FF: #F4F7FF;
+  --color-extra-2F6BED: #2F6BED;
+  --color-extra-FACC15: #FACC15;
+  --color-extra-4361FF: #4361FF;
   /* 간격 (1105 / Spacing) */
   --space-2: 2px;
   --space-4: 4px;
