@@ -22,7 +22,7 @@
 - `design-tokens.css`가 Figma 변수와 1:1이다(색 107 · 간격 18 · 모서리 5 · 그림자 3). 값이 다르면 **Figma가 맞다**.
 - 이름 규칙: Figma `color/brand/primary` → CSS `--color-brand-primary`.
 - 브랜드 파랑은 `#2563EB` 하나로 통일했다(`--color-brand-primary`). 호버는 `--color-brand-hover`(#1D4ED8).
-- 글자 스타일은 핵심 9개(Display·H1~H3·Body L·Body·Body Medium·Caption·Button)를 `.t-*` 클래스로 제공한다. Figma에는 화면 전용 「Text / 크기 굵기 / 행간 …」 스타일이 120여 개 더 있다(화면의 글자를 모양 그대로 스타일에 연결한 것). 개발에서는 화면에 나온 px·굵기·행간을 그대로 따르면 된다. 12.5px·13.5px 같은 어중간한 크기는 13px·14px로 맞출 후보이지만 **미확정**이다(맞추면 줄 높이가 달라져 화면 확인이 필요).
+- 글자 스타일은 핵심 9개(Display·H1~H3·Body L·Body·Body Medium·Caption·Button)를 `.t-*` 클래스로 제공한다. Figma에는 화면 전용 「Text / 크기 굵기 / 행간 …」 스타일이 100여 개 더 있다(화면의 글자를 스타일에 연결한 것). 개발에서는 화면에 나온 px·굵기·행간을 그대로 따르면 된다. 글자 크기는 모두 정수(8~64px)다 — 12.5·13.5 같은 소수 크기는 13·14로 맞췄다(㊻).
 - 아이콘 선 색은 Figma 변수 `BizSMS / Icon Tone`(Strong·Muted·Brand·Danger·Inverse …)로 바뀐다. 코드에서는 `currentColor`를 쓰면 된다.
 - 기존 `design-tokens.json`·`bizsms-unify.css`는 옛 토큰이다. 새 화면은 `design-tokens.css`를 기준으로 하고, 겹치는 값은 이쪽으로 옮긴다.
 
@@ -90,6 +90,6 @@ Figma 화면 안의 부품은 대부분 **인스턴스**(컴포넌트 복사본)
 확인이 필요한 것(사용자·운영 입력): ASP.NET 소스 또는 요청/응답 캡처, 로그인 제출·리턴 URL 규칙, ViewState·CSRF 방식, 발송·결과·파일·결제의 요청/응답 형식, 각 화면의 `.aspx` 경로. → `OPS_CHECKLIST.md`, `screen-inventory.csv`의 `legacy_aspx_url`·`backend_function`(TBD) 채우기. **확인되지 않은 경로·필드는 코드에 넣지 않는다.**
 
 ## 9. 인계 전 남은 일 (디자인 쪽)
-- 글자 스타일은 연결 완료(남은 약 170개는 1~7곳만 쓰는 조합, 약 300개는 한 글자 안에 굵기·색이 섞인 글자). 어중간한 크기(12.5·13.5 등)를 정수로 맞출지 결정. 이름 없는 색(`color/extra/…` 22개) 쓰임 정하기.
+- 글자 스타일은 연결 완료(남은 약 170개는 1~7곳만 쓰는 조합, 약 300개는 한 글자 안에 굵기·색이 섞인 글자). 이름 없는 색(`color/extra/…` 22개) 쓰임 정하기.
 - 위 6절의 아직 인스턴스가 아닌 것(별도 종류 추가 후 교체).
 - 제안안(S-1~S-10) 승인 여부 확정, 05 Prototype 겹침 점검, Scrim 투명도(50% 가정) 원본 확인.
