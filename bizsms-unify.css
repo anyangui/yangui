@@ -30,7 +30,7 @@ body{color:var(--ui-ink)}
 main input:is([type="text"],[type="password"],[type="email"],[type="tel"],[type="number"],[type="search"],[type="date"],:not([type])):not(.lv3-root *):not(.sv3 *),
 main select:not(.lv3-root *):not(.sv3 *),main textarea:not(.lv3-root *):not(.sv3 *){background-color:var(--ui-fill)!important;border-color:transparent!important;border-radius:12px!important;color:var(--ui-ink);transition:box-shadow .15s,background-color .15s}
 main input:is([type="text"],[type="password"],[type="email"],[type="tel"],[type="number"],[type="search"],[type="date"],:not([type])):not(.lv3-root *):not(.sv3 *):focus,
-main select:not(.lv3-root *):not(.sv3 *):focus,main textarea:not(.lv3-root *):not(.sv3 *):focus{background-color:#fff!important;border-color:#2563EB!important;box-shadow:0 0 0 3px rgba(51,102,255,.14)!important;outline:none}
+main select:not(.lv3-root *):not(.sv3 *):focus,main textarea:not(.lv3-root *):not(.sv3 *):focus{background-color:#fff!important;border-color:#2563EB!important;box-shadow:0 0 0 3px rgba(37,99,235,.14)!important;outline:none}
 main input::placeholder,main textarea::placeholder{color:#B0B8C1}
 aside input:is([type="text"],[type="password"]){background-color:var(--ui-fill)!important;border-color:transparent!important;border-radius:12px!important}
 

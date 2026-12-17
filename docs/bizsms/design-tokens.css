@@ -141,7 +141,7 @@
   /* 그림자·포커스 (Figma 효과 스타일) */
   --shadow-card: 0 1px 2px rgba(0,0,0,.04);
   --shadow-hover: 0 12px 28px -18px rgba(0,0,0,.18);
-  --focus-ring: 0 0 0 3px rgba(51,102,255,.14);
+  --focus-ring: 0 0 0 3px rgba(37,99,235,.14); /* brand #2563EB 14% (was #3366FF) */
   /* 글꼴 */
   --font-sans: 'Noto Sans KR', sans-serif;
   --font-numeric: 'Inter', sans-serif;
