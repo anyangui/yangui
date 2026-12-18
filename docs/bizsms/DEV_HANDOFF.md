@@ -1,0 +1,111 @@
+# BizSMS 개발 인계 문서 (프론트엔드 교체용)
+
+대상: 기존 ASP.NET Web Forms 사이트(bizmunja.co.kr)의 **화면(HTML/CSS/JS)만** 새 디자인으로 교체하는 개발자.
+백엔드(로그인·세션·결제·발송)는 건드리지 않는다. 기준 디자인은 Figma 파일 `BizSMS — Design System & Prototype`이다.
+
+## 1. 무엇을 어디서 보나
+Figma 파일은 2026-12 에 아래 구조로 단순화했다. 이전 작업 페이지는 `───── 보관 (수정 금지) ─────` 구분선 아래에 그대로 보관되어 있다(삭제 없음).
+
+**수정 규칙**: 고칠 때는 구분선 위 앞쪽 페이지(`시작하기` ~ `개발 인계 — 백엔드`)만 고친다. 구분선 아래 보관 페이지는 이전 기록이라 고치지 않는다(`99_Archive`의 Code 레이어 포함). 앞쪽과 보관본이 다르면 앞쪽이 맞다. 보관 페이지를 지울 때는 버전 백업을 먼저 남기고 따로 확인을 받는다.
+
+| 알고 싶은 것 | 어디 |
+|---|---|
+| 파일 안내 | Figma `시작하기` |
+| 색·간격·글자·모서리·그림자, 부품(기본 모양), MMS 배너 이미지 | Figma `디자인 시스템`(① 색 ② 글자 ③ 간격·모서리·그림자·화면 폭 ④ 아이콘 ⑤ 부품, 맨 아래 MMS 배너 7장) + 이 저장소 `design-tokens.css` |
+| 화면(데스크톱 1440 · 태블릿 834 · 모바일 390) | Figma `화면 (데스크톱·태블릿·모바일)` — 화면 한 줄에 세 크기가 나란히 |
+| 제안안 상태 화면 S-1~S-27(승인 전) | Figma `제안안 화면 (승인 전)` — 한 줄에 세 크기 |
+| 어디로 이동하는지 | Figma `화면 흐름`(① 사이트맵 ② 사용자 워크플로우 ③ 실제 화면 썸네일 + 화살표) + `screen-inventory.csv` |
+| 직접 눌러 보는 시연 | Figma `프로토타입`(시나리오 17개 — ▶ Present에서 L1~L7 · S1~S3 · P1~P3 · R1 · W1 · BTN 선택) |
+| 프론트엔드 인계 | Figma `개발 인계 — 프론트엔드`(이 문서의 요약) |
+| 백엔드 인계(화면별 서버 기능) | Figma `개발 인계 — 백엔드` + `BACKEND_SPEC.md` |
+| 부품의 모든 변형(원본 부품) | Figma `디자인 시스템` 페이지 ⑥ 「부품 원본」 (이동·삭제 금지 — 화면이 여기에 연결됨) |
+| 이전 화면·보관본 | Figma 구분선 `───── 보관 (수정 금지) ─────` 아래 `03. Dashboard` · `03-B. 조립 화면` · `04. Responsive` · `99_Archive` (나머지 보관 페이지 7개는 내용을 앞쪽으로 옮긴 뒤 지움 — `FIGMA_PAGES.md` 73번) |
+| 운영 확인이 필요한 항목 | `OPS_CHECKLIST.md` |
+
+`화면` 페이지의 코드(A-1~H-8)와 원본 번호(#n, `screen-inventory.csv`)의 대응은 Figma `화면 흐름` ① 사이트맵과 `시작하기` 「표기 규칙 · 범례」에 있다. 제안안(`S-n`)은 원본에 없던 상태 화면이며 승인 전이라 `화면`·`화면 흐름`에는 넣지 않고 `제안안 화면 (승인 전)` 페이지에 따로 두었다.
+
+**역할 구분:** 프론트엔드 = 이 문서(화면·부품·반응형). 백엔드 = `BACKEND_SPEC.md`(서버 기능·로그인 필요 여부·서버에서 확인할 항목). 서버 컨트롤의 `id`·`name`은 양쪽 모두 바꾸지 않는다.
+
+## 2. 디자인 토큰
+- `design-tokens.css`가 Figma 변수와 1:1이다(색 113 · 간격 18 · 모서리 5 · 그림자 3). 값이 다르면 **Figma가 맞다**.
+- 이름 규칙: Figma `color/brand/primary` → CSS `--color-brand-primary`.
+- 브랜드 파랑은 `#2563EB` 하나로 통일했다(`--color-brand-primary`). 호버는 `--color-brand-hover`(#1D4ED8).
+- 글자 스타일은 핵심 9개(Display·H1~H3·Body L·Body·Body Medium·Caption·Button)를 `.t-*` 클래스로 제공한다. Figma에는 화면 전용 「Text / 크기 굵기 / 행간 …」 스타일이 100여 개 더 있다(화면의 글자를 스타일에 연결한 것). 개발에서는 화면에 나온 px·굵기·행간을 그대로 따르면 된다. 글자 크기는 모두 정수(8~64px)다 — 12.5·13.5 같은 소수 크기는 13·14로 맞췄다(㊻).
+- 글꼴은 Noto Sans KR. 금액·건수 같은 숫자를 같은 폭으로 맞출 때만 Inter를 보조로 쓴다(기존 사이트의 `num` 클래스). 줄 간격은 px 값이다(예: Body 14 = 22px). 기존 CSS의 Tailwind 크기(`text-[14px]` 등)는 이 스타일 값으로 바꿔 맞춘다.
+- 아이콘 선 색은 Figma 변수 `BizSMS / Icon Tone`(Strong·Muted·Brand·Danger·Inverse …)로 바뀐다. 코드에서는 `currentColor`를 쓰면 된다.
+- 기존 `design-tokens.json`·`bizsms-unify.css`는 옛 토큰이다. 새 화면은 `design-tokens.css`를 기준으로 하고, 겹치는 값은 이쪽으로 옮긴다.
+
+## 3. 부품(컴포넌트) 목록 — Figma `디자인 시스템` ⑥ 부품 원본
+이름 = Figma 컴포넌트, 속성 = 변형(Variant) 또는 글자(T)·켜고끄기(B)·아이콘 교체(I). 아래 표대로 HTML 부품을 하나씩 만들면 화면이 조립된다.
+
+| 컴포넌트 | 변형 수 | 속성 |
+|---|---|---|
+| Button | 155 | Type(Primary·Navy·Outline·Danger·Secondary·Danger Outline·Soft·Link·Icon) × State(Default·Hover·Disabled·Pressed·Loading·Success·Error) × Size(XS30·S38·M40·L48·XL52); Label(T)·Show Icon(B)·Icon(I) |
+| Input | 20 | State(Default·Focus·Error·Disabled·Filled) × Size(S36·M40·L48·XL52); Placeholder(T) |
+| Select | 21 | State(Default·Focus·Disabled·Selected·Open·Outlined) × Size; Placeholder·Show Icon·Icon |
+| Textarea | 4 | State(Default·Focus·Error·Disabled); Placeholder·Helper |
+| Checkbox / Radio / Toggle | 4 / 4 / 4 | 선택(Off·On) × State(Default·Disabled); Label |
+| Tab | 8 | Style(Pill·Segment·Underline·Chip) × State(Active·Inactive); Label · Tab Row(묶음) |
+| Table Row | 21 | Type(Header·Body) × State(Default·Hover) × Cols(3~9); Cell 1~9(T) + Slot 1~9(인스턴스 교체: Badge·Button) |
+| Badge | 5 | Tone(Info·Success·Warning·Danger·Neutral); Label |
+| Pagination / Page Button | 1 / 3 | Page Button: State(Default·Active·Disabled); Page |
+| Modal / Toast / Notice | 1 / 4 / 4 | Toast·Notice: Tone(Info·Success·Warning·Danger); Title·Body·Message |
+| Header | 4 | Type(Public·Dashboard·Tablet·Mobile) |
+| Sidebar / Sidebar Item / Sidebar User Card | 2 / 2 / 1 | Sidebar: Type(Public·Dashboard); Item: State(Default·Active)·Badge·Count |
+| Footer | 3 | Size(Desktop·Tablet·Mobile) |
+| Breadcrumb | 2 | Size(S·M); Parent·Current·Show Parent·Show Back |
+| Page Title | 8 | Size(Default·Desktop·Tablet·Mobile) × Align(Center·Left); Title·Subtitle·Show Subtitle |
+| Stat Card · Empty State · Stepper(Step Item) · Payment Method Card · Accordion Item | 2·1·3·3·2 | 각 컴포넌트의 설명 카드(Spec) 참고 |
+| Form Field · Form Card · Filter Bar · Summary Row · Data Table Block | 패턴 | 컴포넌트를 묶은 반복 패턴 |
+| Template / List·Form·Auth, App Shell | 패턴 | 화면 뼈대 |
+| Icon (24종) | 24 | 16×16, 선 색은 Icon Tone |
+
+각 컴포넌트 옆에 `Spec` 카드가 있어 치수·색·쓰임·쓰면 안 되는 경우가 적혀 있다. 개발 시 그 카드를 먼저 읽는다.
+
+## 4. 상태(State) 규칙 — 모든 부품 공통
+- 마우스를 올리면(Hover) 색만 바뀌고 크기·위치는 바뀌지 않는다. 링크형 버튼은 글자 밑줄 없이 색만 바뀐다.
+- 비활성(Disabled)은 회색 바탕+연한 글자, 눌러도 아무 일도 없다.
+- 오류(Error)는 빨간 계열 테두리(`--color-status-danger`), 입력 중(Focus)은 파랑 테두리+포커스 링(`--focus-ring`). 정확한 모양은 Input·Textarea 컴포넌트의 해당 변형을 따른다.
+- 서버 응답을 기다리는 동안 버튼은 Loading 변형을 쓴다(Button Type별 Loading·Success·Error 변형은 Figma 참고).
+- 화면 단위 상태: 정상 / 데이터 없음(Empty State) / 로딩 / 오류 / 권한 없음(로그인 필요 → 로그인 화면). 목록·표는 `Data Table Block`의 Filled·Empty를 따른다.
+- 로그인 필요 화면(🔒, `screen-inventory.csv`)은 비로그인 접근 시 로그인 화면으로 보낸다(리턴 URL 규칙은 미확인 — OPS_CHECKLIST).
+
+## 5. 반응형 기준
+- Desktop 1440(콘텐츠 최대 1200, 거터 32) · Tablet 834(≤1024px, 거터 24) · Mobile 390(≤768px, 거터 16).
+- 태블릿·모바일: 사이드바 → 상단바(로고·검색·햄버거)+드로어, 푸터 링크는 태블릿 3열·모바일 2열, 페이지 제목 44→32→26px.
+- 글자 크기: 본문·안내·배지처럼 읽는 글자는 12px 이상. 휴대폰 미리보기·제품 목업처럼 화면을 줄여 그린 그림 안의 글자, 별점·단계 번호 같은 아이콘성 글자는 예외(9~10px 그대로).
+- 부품 글자도 12px 이상: 버튼 XS 라벨 12 Medium, 사이드바 회원 카드 12 Regular/Medium, 푸터 고객센터·저작권 12 Regular(행간 140%). (2026-12 11px → 12px)
+- 모바일(≤768px)에서 누르는 버튼·입력창·선택창은 높이 48px(`Size=L`) 이상으로 쓴다(손가락 터치 기준 44px 이상). 단, 표 줄 안의 작은 버튼(XS 30px, 현금영수증·입금대기·입금확인증 표의 「상세」 등)은 표 부품 안에 있어 그대로 둠.
+- 컴포넌트는 Figma에서 `Size`/`Type`으로 데스크톱·태블릿·모바일 모양을 나눠 둔 것만 따로 만든다(Header, Footer, Page Title, Breadcrumb). 나머지는 같은 부품을 폭만 줄여 쓴다.
+
+## 6. 화면 → 부품 대응 (읽는 법)
+Figma 화면 안의 부품은 대부분 **인스턴스**(컴포넌트 복사본)이다. 인스턴스를 클릭하면 어떤 컴포넌트인지 보인다. 대략적인 교체 현황(남은 것 포함)은 `FIGMA_PAGES.md` ㉘~㊸에 있다. 아직 인스턴스가 아닌 것(개발 시 직접 구현):
+- 업종 선택 카드(아이콘+글자), 진한 남색(#1E2B5C) 통신사 버튼, 회색·어두운 색 일부 버튼, 눈 아이콘 비밀번호 입력창, 기호·이모지가 든 입력창
+- 04 모바일형 빵부스러기(집 아이콘), 높이 30·34·40의 작은 탭, 남색 제목, 공개 페이지 제목 블록
+- 표 본문 줄은 모두 `Table Row`로 교체됨(㊾·㊿·52번). 쪽 번호 줄만 `Pagination` 부품 그대로
+
+## 7. 내보내기(Export)
+- 이미지: 아이콘 24종(`Icon / …`)과 로고는 Figma에 SVG 내보내기 설정이 되어 있다(Dev Mode에서 선택 → Export). 선 색은 코드에서 `currentColor`로 바꿔 쓴다. MMS 업종 사진·히어로 이미지는 이 저장소 `assets/`에 있다.
+- 토큰: `design-tokens.css`(이 저장소). Figma에서 바뀌면 같은 이름으로 갱신한다.
+- 치수 확인: Figma Dev Mode에서 인스턴스를 선택하면 변형 속성과 치수·색 변수 이름이 보인다.
+- 주석: 화면 프레임 67개(원본 40 + 제안안 27)와 부품 7종(Button·Tab·Table Row·Breadcrumb·Page Title·Header·Footer)에 Dev Mode 주석(Development 분류)이 달려 있다. 화면 번호·로그인 필요 여부·기존 `.aspx`(미확인은 TBD)·백엔드 기능·원본 파일이 들어 있고, 원본은 `screen-inventory.csv`다. 제안안은 `[제안안 — 승인 전]`으로 표시했다.
+- "개발 준비 완료(Ready for dev)" 표시는 Figma API로 설정할 수 없어 디자이너가 Dev Mode에서 직접 누른다(권장: 부품 구역 → 승인된 화면 순).
+
+## 8. ASP.NET Web Forms 적용 메모 (확인된 것 / 확인 필요)
+확인된 방침(`WORKFLOW.md`): 백엔드는 그대로, 화면 단위로 병행 교체(Strangler).
+
+적용할 때 지킬 것(일반 원칙 — 실제 소스 확인 전까지 가정):
+1. **서버 컨트롤의 `id`/`name`을 바꾸지 않는다.** 폼 제출·ViewState·EventValidation은 컨트롤 이름에 묶여 있다. 새 HTML은 기존 `.aspx`의 입력 이름을 그대로 쓰거나, 서버 컨트롤(`asp:TextBox` 등)에 CSS 클래스(`CssClass`)만 붙이는 방식으로 입히는 것이 안전하다.
+2. 공통 틀(헤더·푸터·사이드바)은 Master Page / User Control로 한 번만 교체한다.
+3. `__VIEWSTATE`, `__EVENTVALIDATION`, 세션 쿠키 규칙은 화면 쪽에서 바꾸지 않는다.
+4. 새 CSS는 `design-tokens.css`를 먼저 불러온 뒤 화면 CSS를 불러온다. 기존 CSS와 클래스 이름이 겹치면 접두어(`bz-`)를 붙인다.
+5. 한 번에 바꾸지 말고 화면 하나씩 교체하고, 기존 페이지로 되돌릴 수 있게 둔다.
+
+확인이 필요한 것(사용자·운영 입력): ASP.NET 소스 또는 요청/응답 캡처, 로그인 제출·리턴 URL 규칙, ViewState·CSRF 방식, 발송·결과·파일·결제의 요청/응답 형식, 각 화면의 `.aspx` 경로. → `OPS_CHECKLIST.md`, `screen-inventory.csv`의 `legacy_aspx_url`·`backend_function`(TBD) 채우기. **확인되지 않은 경로·필드는 코드에 넣지 않는다.**
+
+## 9. 인계 전 남은 일 (디자인 쪽)
+- 글자 스타일은 제품 화면(02~05)에서 거의 모두 연결됨(남은 것은 문서·안내용 글자와 자간이 있는 큰 제목 약 130구간, FIGMA_PAGES.md 51번). 이름 없는 색(`color/extra/…` 26개) 쓰임 정하기. 직접 입력 색은 모두 변수에 연결됨(㊽).
+- 위 6절의 아직 인스턴스가 아닌 것(별도 종류 추가 후 교체).
+- 아직 부품이 없는 것(필요하면 Figma `디자인 시스템`에 먼저 추가): 입력창·선택창의 로딩 상태(버튼에는 있음), 펼쳐진 드롭다운 목록, 오류 메시지 문구, 부품의 모바일 변형, 날짜 선택 달력, 파일 업로드.
+- 부품이 아니라 화면에만 원본 모양으로 있는 요소: 주소록 그룹 트리·체크박스 열(E-1), 문자 발송 휴대폰 미리보기·주소록 목록·템플릿 카드(D-2), 약관 전문 스크롤 상자(B-9). 화면대로 구현하고, 여러 화면에서 쓰이면 부품으로 묶는다(옛 `03-B` 조립 시범에서 나온 목록).
+- 제안안(S-1~S-27) 승인 여부 확정, `프로토타입` 페이지 겹침 점검(시나리오 배치는 `FIGMA_PAGES.md` 68번에서 정리, 화면 안쪽 겹침은 미점검), Scrim 투명도(50% 가정) 원본 확인.

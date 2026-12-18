@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Figma__use_figma",
+      "mcp__Figma__get_screenshot",
+      "mcp__Figma__get_metadata",
+      "mcp__Figma__save_file_version",
+      "mcp__Figma__create_session",
+      "Bash(git status:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push -q origin claude/dazzling-carson-jm7xvr:*)",
+      "Bash(gh api -X PATCH repos/anyangui/yangui/pulls/3:*)"
+    ]
+  }
+}
