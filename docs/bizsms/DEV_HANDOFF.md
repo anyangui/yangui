@@ -58,7 +58,7 @@ Figma 파일은 2026-12 에 아래 구조로 단순화했다. 이전 작업 페�
 | Stat Card · Empty State · Stepper(Step Item) · Payment Method Card · Accordion Item | 2·1·3·3·2 | 각 컴포넌트의 설명 카드(Spec) 참고 |
 | Form Field · Form Card · Filter Bar · Summary Row · Data Table Block | 패턴 | 컴포넌트를 묶은 반복 패턴 |
 | Template / List·Form·Auth, App Shell | 패턴 | 화면 뼈대 |
-| Icon (24종) | 24 | 16×16, 선 색은 Icon Tone |
+| Icon (106종) | 106 | 사이트 아이콘 104(`Icon / 000 #0`~, 10~28px, 코드 이름은 `icon/chat` 등) + 버튼 아이콘 2(`Icon / send`·`Icon / calendar`, 16×16). 원본은 디자인 시스템 `Block 4 · 아이콘` 한곳 |
 
 각 컴포넌트 옆에 `Spec` 카드가 있어 치수·색·쓰임·쓰면 안 되는 경우가 적혀 있다. 개발 시 그 카드를 먼저 읽는다.
 
@@ -85,7 +85,7 @@ Figma 화면 안의 부품은 대부분 **인스턴스**(컴포넌트 복사본)
 - 표 본문 줄은 모두 `Table Row`로 교체됨(㊾·㊿·52번). 쪽 번호 줄만 `Pagination` 부품 그대로
 
 ## 7. 내보내기(Export)
-- 이미지: 아이콘 24종(`Icon / …`)과 로고는 Figma에 SVG 내보내기 설정이 되어 있다(Dev Mode에서 선택 → Export). 선 색은 코드에서 `currentColor`로 바꿔 쓴다. MMS 업종 사진·히어로 이미지는 이 저장소 `assets/`에 있다.
+- 이미지: 아이콘 106종(`Icon / …`, 디자인 시스템 `Block 4 · 아이콘`)과 로고는 Figma에 SVG 내보내기 설정이 되어 있다(Dev Mode에서 선택 → Export). 선 색은 코드에서 `currentColor`로 바꿔 쓴다. MMS 업종 사진·히어로 이미지는 이 저장소 `assets/`에 있다.
 - 토큰: `design-tokens.css`(이 저장소). Figma에서 바뀌면 같은 이름으로 갱신한다.
 - 치수 확인: Figma Dev Mode에서 인스턴스를 선택하면 변형 속성과 치수·색 변수 이름이 보인다.
 - 주석: 화면 프레임 67개(원본 40 + 제안안 27)와 부품 7종(Button·Tab·Table Row·Breadcrumb·Page Title·Header·Footer)에 Dev Mode 주석(Development 분류)이 달려 있다. 화면 번호·로그인 필요 여부·기존 `.aspx`(미확인은 TBD)·백엔드 기능·원본 파일이 들어 있고, 원본은 `screen-inventory.csv`다. 제안안은 `[제안안 — 승인 전]`으로 표시했다.
