@@ -3458,6 +3458,487 @@
       "$extensions": {
         "figma": "BizSMS / Text / 12 Bold / 행간 16"
       }
+    },
+    "Text / 59 Bold / 행간 68 / 자간 -4.5%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "59px",
+        "lineHeight": "68px",
+        "letterSpacing": "-4.5%"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 59 Bold / 행간 68 / 자간 -4.5%"
+      }
+    },
+    "Text / 19 Medium / 행간 33 / 자간 -1%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 500,
+        "fontSize": "19px",
+        "lineHeight": "33px",
+        "letterSpacing": "-1%"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 19 Medium / 행간 33 / 자간 -1%"
+      }
+    },
+    "Text / 12 Bold / 행간 18 / 자간 24%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "12px",
+        "lineHeight": "18px",
+        "letterSpacing": "24%"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 12 Bold / 행간 18 / 자간 24%"
+      }
+    },
+    "Text / 34 Bold / 행간 39 / 자간 -4.5%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "34px",
+        "lineHeight": "39px",
+        "letterSpacing": "-4.5%"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 34 Bold / 행간 39 / 자간 -4.5%"
+      }
+    },
+    "Text / 16 Medium / 행간 160% / 자간 -1%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 500,
+        "fontSize": "16px",
+        "lineHeight": "160%",
+        "letterSpacing": "-1%"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 16 Medium / 행간 160% / 자간 -1%"
+      }
+    },
+    "Text / 16 Regular / 행간 160% / 자간 -1%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 400,
+        "fontSize": "16px",
+        "lineHeight": "160%",
+        "letterSpacing": "-1%"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 16 Regular / 행간 160% / 자간 -1%"
+      }
+    },
+    "Text / 34 Bold / 행간 130% / 자간 -4%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "34px",
+        "lineHeight": "130%",
+        "letterSpacing": "-4%"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 34 Bold / 행간 130% / 자간 -4%"
+      }
+    },
+    "Text / 35 Bold / 행간 40 / 자간 -4.5%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "35px",
+        "lineHeight": "40px",
+        "letterSpacing": "-4.5%"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 35 Bold / 행간 40 / 자간 -4.5%"
+      }
+    },
+    "Text / 26 Bold / 행간 116% / 자간 -3%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "26px",
+        "lineHeight": "116%",
+        "letterSpacing": "-3%"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 26 Bold / 행간 116% / 자간 -3%"
+      }
+    },
+    "Text / 14 Regular / 행간 160% / 자간 -1%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 400,
+        "fontSize": "14px",
+        "lineHeight": "160%",
+        "letterSpacing": "-1%"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 14 Regular / 행간 160% / 자간 -1%"
+      }
+    },
+    "Text / 28 Bold / 행간 33 / 자간 -3%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "28px",
+        "lineHeight": "33px",
+        "letterSpacing": "-3%"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 28 Bold / 행간 33 / 자간 -3%"
+      }
+    },
+    "Text / 15 Regular / 행간 160% / 자간 -1%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 400,
+        "fontSize": "15px",
+        "lineHeight": "160%",
+        "letterSpacing": "-1%"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 15 Regular / 행간 160% / 자간 -1%"
+      }
+    },
+    "Text / 26 Bold / 행간 130% / 자간 -4%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "26px",
+        "lineHeight": "130%",
+        "letterSpacing": "-4%"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 26 Bold / 행간 130% / 자간 -4%"
+      }
+    },
+    "Text / 34 Bold / 행간 114% / 자간 -4%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "34px",
+        "lineHeight": "114%",
+        "letterSpacing": "-4%"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 34 Bold / 행간 114% / 자간 -4%"
+      }
+    },
+    "Text / 28 Bold / 행간 114% / 자간 -4%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "28px",
+        "lineHeight": "114%",
+        "letterSpacing": "-4%"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 28 Bold / 행간 114% / 자간 -4%"
+      }
+    },
+    "Text / 28 Bold / 행간 116% / 자간 -3%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "28px",
+        "lineHeight": "116%",
+        "letterSpacing": "-3%"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 28 Bold / 행간 116% / 자간 -3%"
+      }
+    },
+    "Text / 18 Regular": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 400,
+        "fontSize": "18px",
+        "lineHeight": "normal",
+        "letterSpacing": "0"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 18 Regular"
+      }
+    },
+    "Text / 51 Bold / 자간 -2.5px": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "51px",
+        "lineHeight": "normal",
+        "letterSpacing": "-2.5px"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 51 Bold / 자간 -2.5px"
+      }
+    },
+    "Text / 36 Bold / 행간 116% / 자간 -3%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "36px",
+        "lineHeight": "116%",
+        "letterSpacing": "-3%"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 36 Bold / 행간 116% / 자간 -3%"
+      }
+    },
+    "Text / 34 Bold / 자간 -2.5px": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "34px",
+        "lineHeight": "normal",
+        "letterSpacing": "-2.5px"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 34 Bold / 자간 -2.5px"
+      }
+    },
+    "Text / 40 Bold / 자간 -2.5px": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "40px",
+        "lineHeight": "normal",
+        "letterSpacing": "-2.5px"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 40 Bold / 자간 -2.5px"
+      }
+    },
+    "Text / 44 Bold / 행간 120%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "44px",
+        "lineHeight": "120%",
+        "letterSpacing": "0"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 44 Bold / 행간 120%"
+      }
+    },
+    "Text / 36 Bold / 행간 120%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "36px",
+        "lineHeight": "120%",
+        "letterSpacing": "0"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 36 Bold / 행간 120%"
+      }
+    },
+    "Text / 34 Bold / 행간 44": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "34px",
+        "lineHeight": "44px",
+        "letterSpacing": "0"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 34 Bold / 행간 44"
+      }
+    },
+    "Text / 30 Bold / 행간 40": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "30px",
+        "lineHeight": "40px",
+        "letterSpacing": "0"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 30 Bold / 행간 40"
+      }
+    },
+    "Text / 24 Regular": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 400,
+        "fontSize": "24px",
+        "lineHeight": "normal",
+        "letterSpacing": "0"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 24 Regular"
+      }
+    },
+    "Text / 48 Bold": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "48px",
+        "lineHeight": "normal",
+        "letterSpacing": "0"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 48 Bold"
+      }
+    },
+    "Text / 10 Bold / 행간 140%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "10px",
+        "lineHeight": "140%",
+        "letterSpacing": "0"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 10 Bold / 행간 140%"
+      }
+    },
+    "Text / 20 Medium": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 500,
+        "fontSize": "20px",
+        "lineHeight": "normal",
+        "letterSpacing": "0"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 20 Medium"
+      }
+    },
+    "Text / 36 Bold": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "36px",
+        "lineHeight": "normal",
+        "letterSpacing": "0"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 36 Bold"
+      }
+    },
+    "Text / 64 Bold": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "64px",
+        "lineHeight": "normal",
+        "letterSpacing": "0"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 64 Bold"
+      }
+    },
+    "Text / 40 Bold": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "40px",
+        "lineHeight": "normal",
+        "letterSpacing": "0"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 40 Bold"
+      }
+    },
+    "Text / 16 Regular / 행간 25": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 400,
+        "fontSize": "16px",
+        "lineHeight": "25px",
+        "letterSpacing": "0"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 16 Regular / 행간 25"
+      }
+    },
+    "Text / 38 Bold": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "38px",
+        "lineHeight": "normal",
+        "letterSpacing": "0"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 38 Bold"
+      }
+    },
+    "Text / 31 Regular": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 400,
+        "fontSize": "31px",
+        "lineHeight": "normal",
+        "letterSpacing": "0"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 31 Regular"
+      }
+    },
+    "Text / 34 Bold / 행간 140%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "34px",
+        "lineHeight": "140%",
+        "letterSpacing": "0"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 34 Bold / 행간 140%"
+      }
+    },
+    "Text / 16 Medium / 행간 140%": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 500,
+        "fontSize": "16px",
+        "lineHeight": "140%",
+        "letterSpacing": "0"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 16 Medium / 행간 140%"
+      }
     }
   },
   "shadow": {
