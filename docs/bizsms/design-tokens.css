@@ -81,34 +81,34 @@
   --color-chart-pink: #F472B6;
   --color-chart-orange: #FB923C;
   --color-chart-purple: #A78BFA;
-  /* 이름 없는 색: 한두 화면에서만 쓰여 의미를 정하지 못한 것(color/extra/…). 쓰임이 정해지면 위 이름으로 옮긴다. */
-  --color-extra-5B8DF5: #5B8DF5;
-  --color-extra-1E40AF: #1E40AF;
-  --color-extra-172554: #172554;
-  --color-extra-7F90C8: #7F90C8;
-  --color-extra-BFD3F8: #BFD3F8;
-  --color-extra-B91C1C: #B91C1C;
-  --color-extra-F5A3A3: #F5A3A3;
-  --color-extra-991A1A: #991A1A;
-  --color-extra-0A0E1A: #0A0E1A;
-  --color-extra-CFD7EA: #CFD7EA;
-  --color-extra-151821: #151821;
-  --color-extra-0F1B3D: #0F1B3D;
-  --color-extra-FDE68A: #FDE68A;
-  --color-extra-8FB0FF: #8FB0FF;
-  --color-extra-4B6FD8: #4B6FD8;
-  --color-extra-5B8DEF: #5B8DEF;
-  --color-extra-FBBF24: #FBBF24;
-  --color-extra-080B16: #080B16;
-  --color-extra-F4F7FF: #F4F7FF;
-  --color-extra-2F6BED: #2F6BED;
-  --color-extra-FACC15: #FACC15;
-  --color-extra-4361FF: #4361FF;
-  --color-extra-3366FF: #3366FF;
-  --color-extra-3B82F6: #3B82F6;
-  --color-extra-E11D48: #E11D48;
-  --color-extra-738094: #738094;
-  --color-extra-EDF8F1: #EDF8F1;
+  /* 쓰임별 색 (2026-12-22, 옛 color/extra/… 27개에 이름을 붙임). 한두 화면·부품 상태에서만 쓰는 색이라 위 기본 색과 나눠 둔다. */
+  --color-accent-count-blue: #5B8DF5; /* 자주 찾는 질문 개수·LMS 아이콘 — C-3·D-1 */
+  --color-brand-pressed: #1E40AF; /* Primary 버튼 누름 */
+  --color-brand-navy-pressed: #172554; /* Navy 버튼 누름 */
+  --color-brand-navy-loading: #7F90C8; /* Navy 버튼 로딩 */
+  --color-brand-border-loading: #BFD3F8; /* Outline 버튼 로딩 테두리 */
+  --color-status-danger-pressed: #B91C1C; /* Danger 버튼 누름 */
+  --color-status-danger-loading: #F5A3A3; /* Danger 버튼 로딩 */
+  --color-status-danger-toast-text: #991A1A; /* 오류 알림(Toast) 글자 — S-6 */
+  --color-landing-hero-control-bg: #0A0E1A; /* 랜딩 첫 화면 소리 켜기 버튼 바탕 */
+  --color-landing-faq-open-border: #CFD7EA; /* 랜딩 FAQ 펼친 칸 테두리 */
+  --color-landing-cta-bg: #151821; /* 랜딩 CTA 띠 바탕 */
+  --color-surface-help-bar: #0F1B3D; /* 이용가이드 도움 띠 — A-2 */
+  --color-status-notice-border: #FDE68A; /* 노란 공지 띠 테두리 — C-4 */
+  --color-accent-ribbon: #8FB0FF; /* 계산서 안내 리본 — F-3 */
+  --color-accent-balance-line: #4B6FD8; /* 사용요금 잔액 카드 선 — G-7 */
+  --color-accent-lms-icon: #5B8DEF; /* LMS 메일 아이콘 — D-1 */
+  --color-accent-dot-amber: #FBBF24; /* 대시보드 이름 옆 점 — D-1 */
+  --color-landing-hero-scroll-text: #080B16; /* 랜딩 첫 화면 스크롤 안내 글자 */
+  --color-surface-balance-card: #F4F7FF; /* 대시보드 잔액 카드 바탕 — D-1 */
+  --color-accent-mms-icon: #2F6BED; /* MMS 아이콘 칩 — D-1 */
+  --color-accent-dot-yellow: #FACC15; /* 대시보드 노란 점 — D-1 */
+  --color-landing-cta-glow: #4361FF; /* 랜딩 CTA 띠 파랑 번짐 */
+  --color-icon-blue: #3366FF; /* 사이트 아이콘 파랑 선 */
+  --color-icon-blue-soft: #3B82F6; /* 사이트 아이콘 연파랑 선(#78) */
+  --color-icon-red: #E11D48; /* 사이트 아이콘 빨강(금지 #126) */
+  --color-text-note-gray: #738094; /* 보관 04 태블릿 안내 글자 */
+  --color-status-success-mist: #EDF8F1; /* 보관 04 모바일 배경 */
   --color-border-section-outline: #000000;
   /* 간격 (1105 / Spacing) */
   --space-2: 2px;

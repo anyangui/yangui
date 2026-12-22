@@ -109,7 +109,7 @@ Figma 화면 안의 부품은 대부분 **인스턴스**(컴포넌트 복사본)
 확인이 필요한 것(사용자·운영 입력): ASP.NET 소스 또는 요청/응답 캡처, 로그인 제출·리턴 URL 규칙, ViewState·CSRF 방식, 발송·결과·파일·결제의 요청/응답 형식, 각 화면의 `.aspx` 경로. → `OPS_CHECKLIST.md`, `screen-inventory.csv`의 `legacy_aspx_url`·`backend_function`(TBD) 채우기. **확인되지 않은 경로·필드는 코드에 넣지 않는다.**
 
 ## 9. 인계 전 남은 일 (디자인 쪽)
-- 글자 스타일은 제품 화면(02~05)에서 거의 모두 연결됨(남은 것은 문서·안내용 글자와 자간이 있는 큰 제목 약 130구간, FIGMA_PAGES.md 51번). 이름 없는 색(`color/extra/…` 26개) 쓰임 정하기. 직접 입력 색은 모두 변수에 연결됨(㊽).
+- 글자 스타일은 제품 화면(02~05)에서 거의 모두 연결됨(남은 것은 문서·안내용 글자와 자간이 있는 큰 제목 약 130구간, FIGMA_PAGES.md 51번). 이름 없던 색 27개(`color/extra/…`)는 2026-12-22 쓰임별 이름으로 바꿈(`color/brand/pressed`·`color/icon/blue`·`color/landing/…`·`color/accent/…` 등, 표는 `design-tokens.css`, FIGMA_PAGES.md 97번). 직접 입력 색은 모두 변수에 연결됨(㊽).
 - 위 6절의 아직 인스턴스가 아닌 것(별도 종류 추가 후 교체).
 - 2026-12-22 부품 추가: Field Message, Dropdown List·Option, Date Picker·Date Cell, File Upload·File Item, Input·Select Loading(FIGMA_PAGES.md 95번). 화면 연결(96번): S-21 예약 발송(날짜 Select+Icon/calendar, 시간 Select+Icon/clock, 안내 Field Message, 열린 Date Picker 예시)·S-24 서류 첨부(완료·오류 줄 File Item, 미첨부 줄 File Upload) — 제안안 페이지 3크기. 기간 조회 화면(E-5~E-8)의 닫힌 날짜 칸은 그대로이며, 누르면 Date Picker(Range)가 열리는 것으로 개발한다. 아직 없는 것: 부품의 모바일 변형(폭만 줄여 씀).
 - 부품이 아니라 화면에만 원본 모양으로 있는 요소: 주소록 그룹 트리·체크박스 열(E-1), 문자 발송 휴대폰 미리보기·주소록 목록·템플릿 카드(D-2), 약관 전문 스크롤 상자(B-9). 화면대로 구현하고, 여러 화면에서 쓰이면 부품으로 묶는다(옛 `03-B` 조립 시범에서 나온 목록).
