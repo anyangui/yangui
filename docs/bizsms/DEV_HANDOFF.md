@@ -53,14 +53,16 @@ Figma 파일은 2026-12 에 아래 구조로 단순화했다. 이전 작업 페�
 | Table Row | 21 | Type(Header·Body) × State(Default·Hover) × Cols(3~9); Cell 1~9(T) + Slot 1~9(인스턴스 교체: Badge·Button) |
 | Badge | 5 | Tone(Info·Success·Warning·Danger·Neutral); Label |
 | Pagination / Page Button | 1 / 3 | Page Button: State(Default·Active·Disabled); Page |
-| Modal / Toast / Notice | 1 / 4 / 4 | Toast·Notice: Tone(Info·Success·Warning·Danger); Title·Body·Message |
+| Modal / Toast / Notice | 2 / 4 / 4 | Modal: Size(Desktop·Mobile — 모바일은 아래에서 올라오는 시트, 손잡이·버튼 세로 L 48px); Title·Body · Toast·Notice: Tone(Info·Success·Warning·Danger); Title·Body·Message |
 | Header | 4 | Type(Public·Dashboard·Tablet·Mobile) |
 | Sidebar / Sidebar Item / Sidebar User Card | 2 / 2 / 1 | Sidebar: Type(Public·Dashboard); Item: State(Default·Active)·Badge·Count |
+| Mobile Drawer | 2 | Login(Member·Guest) — 태블릿·모바일(≤1024px) 햄버거 메뉴, 오른쪽 320px, 뒤는 Scrim. Member: 회원 카드·충전하기·로그아웃 / Guest: 로그인·회원가입 |
 | Footer | 3 | Size(Desktop·Tablet·Mobile) |
-| Breadcrumb | 2 | Size(S·M); Parent·Current·Show Parent·Show Back |
+| Breadcrumb | 3 | Size(S·M·Mobile — 모바일은 집 아이콘·화살표 아이콘, 폭 채움); Parent·Current·Show Parent·Show Back |
 | Page Title | 8 | Size(Default·Desktop·Tablet·Mobile) × Align(Center·Left); Title·Subtitle·Show Subtitle |
 | Stat Card · Empty State · Stepper(Step Item) · Payment Method Card · Accordion Item | 2·1·3·3·2 | 각 컴포넌트의 설명 카드(Spec) 참고 |
-| Form Field · Form Card · Filter Bar · Summary Row · Data Table Block | 패턴 | 컴포넌트를 묶은 반복 패턴 |
+| Form Field · Form Card · Filter Bar · Summary Row · Data Table Block | 패턴 | 컴포넌트를 묶은 반복 패턴. Filter Bar는 Size(Desktop·Mobile — 모바일은 세로로 쌓고 기간 버튼 3칸·조회 버튼 폭 채움, 모두 L 48px) |
+| Table Card | 3 | Rows(3·4·5); Title·Meta·Show Badge — 모바일(≤768px)에서 표 대신 쓰는 카드. 표 한 줄 = 카드 1장, 머리글 이름이 왼쪽 Label, 칸 값이 오른쪽 Value |
 | Template / List·Form·Auth, App Shell | 패턴 | 화면 뼈대 |
 | Icon (106종) | 106 | 사이트 아이콘 104(`Icon / 000 #0`~, 10~28px, 코드 이름은 `icon/chat` 등) + 버튼 아이콘 2(`Icon / send`·`Icon / calendar`, 16×16). 원본은 디자인 시스템 `Block 4 · 아이콘` 한곳 |
 
@@ -81,7 +83,8 @@ Figma 파일은 2026-12 에 아래 구조로 단순화했다. 이전 작업 페�
 - 글자 크기: 본문·안내·배지처럼 읽는 글자는 12px 이상. 휴대폰 미리보기·제품 목업처럼 화면을 줄여 그린 그림 안의 글자, 별점·단계 번호 같은 아이콘성 글자는 예외(9~10px 그대로).
 - 부품 글자도 12px 이상: 버튼 XS 라벨 12 Medium, 사이드바 회원 카드 12 Regular/Medium, 푸터 고객센터·저작권 12 Regular(행간 140%). (2026-12 11px → 12px)
 - 모바일(≤768px)에서 누르는 버튼·입력창·선택창은 높이 48px(`Size=L`) 이상으로 쓴다(손가락 터치 기준 44px 이상). 단, 표 줄 안의 작은 버튼(XS 30px, 현금영수증·입금대기·입금확인증 표의 「상세」 등)은 표 부품 안에 있어 그대로 둠.
-- 컴포넌트는 Figma에서 `Size`/`Type`으로 데스크톱·태블릿·모바일 모양을 나눠 둔 것만 따로 만든다(Header, Footer, Page Title, Breadcrumb). 나머지는 같은 부품을 폭만 줄여 쓴다.
+- 컴포넌트는 Figma에서 `Size`/`Type`으로 데스크톱·태블릿·모바일 모양을 나눠 둔 것만 따로 만든다(Header, Footer, Page Title, Breadcrumb, Modal, Filter Bar). 모바일 전용 부품: Table Card(표 대신), Mobile Drawer(사이드바 대신). 나머지(Button·Input·Select·Tab·Toast·Pagination 등)는 같은 부품을 폭만 줄여 쓴다.
+- 모바일 표: 6칸 이상 표(E-5~E-8, F-2·F-4~F-6, G-7, H-5 등)는 390 화면에서 칸이 잘린다. 모바일에서는 `Table Card` 목록으로 바꾼다(첫 칸이나 제목 칸 → Title, 날짜 → Meta, 상태 → Badge, 나머지 칸 → Label/Value 줄). 3칸 이하 표(G-6 회원 등급, H-3 공지)는 표 그대로 둔다.
 
 ## 6. 화면 → 부품 대응 (읽는 법)
 Figma 화면 안의 부품은 대부분 **인스턴스**(컴포넌트 복사본)이다. 인스턴스를 클릭하면 어떤 컴포넌트인지 보인다. 대략적인 교체 현황(남은 것 포함)은 `FIGMA_PAGES.md` ㉘~㊸에 있다. 아직 인스턴스가 아닌 것(개발 시 직접 구현):
@@ -112,5 +115,6 @@ Figma 화면 안의 부품은 대부분 **인스턴스**(컴포넌트 복사본)
 - 글자 스타일은 앞 페이지 전체(화면·제안안·프로토타입·디자인 시스템·시작하기·FE/BE 인계)에서 모두 연결됨(2026-12-22, 남은 0구간, 「화면 흐름」 축소 썸네일 제외, FIGMA_PAGES.md 99번). 자간이 있는 랜딩 제목 등은 `BizSMS / Text / 크기 굵기 / 행간 / 자간` 이름으로 스타일을 새로 만듦(글자 스타일 176개). 이름 없던 색 27개(`color/extra/…`)는 2026-12-22 쓰임별 이름으로 바꿈(`color/brand/pressed`·`color/icon/blue`·`color/landing/…`·`color/accent/…` 등, 표는 `design-tokens.css`, FIGMA_PAGES.md 97번). 직접 입력 색은 모두 변수에 연결됨(㊽).
 - 위 6절의 아직 인스턴스가 아닌 것(별도 종류 추가 후 교체).
 - 2026-12-22 부품 추가: Field Message, Dropdown List·Option, Date Picker·Date Cell, File Upload·File Item, Input·Select Loading(FIGMA_PAGES.md 95번). 화면 연결(96번): S-21 예약 발송(날짜 Select+Icon/calendar, 시간 Select+Icon/clock, 안내 Field Message, 열린 Date Picker 예시)·S-24 서류 첨부(완료·오류 줄 File Item, 미첨부 줄 File Upload) — 제안안 페이지 3크기. 기간 조회 화면(E-5~E-8)의 닫힌 날짜 칸은 그대로이며, 누르면 Date Picker(Range)가 열리는 것으로 개발한다. 아직 없는 것: 부품의 모바일 변형(폭만 줄여 씀).
+- 2026-12-22 모바일 변형 추가(FIGMA_PAGES.md 100번): Modal·Filter Bar·Breadcrumb 모바일 변형, Table Card, Mobile Drawer. **화면에는 아직 연결 안 함** — 모바일 화면의 잘린 표(약 12화면), 드로어 열림 화면(#41), 원본 모양 빵부스러기(11곳), 모바일 화면의 M(40px) 버튼·입력창(약 57곳, 48px 규칙 미달)이 다음 연결 대상.
 - 부품이 아니라 화면에만 원본 모양으로 있는 요소: 주소록 그룹 트리·체크박스 열(E-1), 문자 발송 휴대폰 미리보기·주소록 목록·템플릿 카드(D-2), 약관 전문 스크롤 상자(B-9). 화면대로 구현하고, 여러 화면에서 쓰이면 부품으로 묶는다(옛 `03-B` 조립 시범에서 나온 목록).
 - 남은 제안안 13개는 운영·백엔드 확인 후 승인(2026-12-21 결정). 어떤 확인이 끝나면 어떤 화면을 승인하는지는 `OPS_CHECKLIST.md` 「남은 제안안 13개의 승인 조건」 표(OPS-04·11·13·14·15·16·17). Scrim 투명도(50% 가정) 원본 확인.
