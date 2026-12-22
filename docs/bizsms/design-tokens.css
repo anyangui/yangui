@@ -1,4 +1,4 @@
-/* BizSMS 디자인 토큰 — Figma 「BizSMS / Semantic」·「1105 / Spacing」 변수와 1:1 (자동 추출, 색 변수 총 107개) */
+/* BizSMS 디자인 토큰 — Figma 「BizSMS / Semantic」·「1105 / Spacing」 변수와 1:1 (2026-12-22 다시 대조: 색 106 · 간격 18 · 모서리 5 · 레이아웃 2 · 그림자 3, design-tokens.json과 같은 값) */
 /* 이름 규칙: Figma `color/brand/primary` → CSS `--color-brand-primary`. 값이 바뀌면 Figma가 기준이다. */
 :root {
   /* 색 */

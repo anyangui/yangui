@@ -27,13 +27,13 @@ Figma 파일은 2026-12 에 아래 구조로 단순화했다. 이전 작업 페�
 **역할 구분:** 프론트엔드 = 이 문서(화면·부품·반응형). 백엔드 = `BACKEND_SPEC.md`(서버 기능·로그인 필요 여부·서버에서 확인할 항목). 서버 컨트롤의 `id`·`name`은 양쪽 모두 바꾸지 않는다.
 
 ## 2. 디자인 토큰
-- `design-tokens.css`가 Figma 변수와 1:1이다(색 113 · 간격 18 · 모서리 5 · 그림자 3). 값이 다르면 **Figma가 맞다**.
+- `design-tokens.css`와 `design-tokens.json`이 Figma 변수·스타일과 1:1이다(색 106 · 간격 18 · 모서리 5 · 레이아웃 2 · 그림자 3, JSON에는 글자 스타일 139개·아이콘 색 모드 8개·화면 폭 기준도 들어 있음, 2026-12-22 대조). 값이 다르면 **Figma가 맞다**.
 - 이름 규칙: Figma `color/brand/primary` → CSS `--color-brand-primary`.
 - 브랜드 파랑은 `#2563EB` 하나로 통일했다(`--color-brand-primary`). 호버는 `--color-brand-hover`(#1D4ED8).
 - 글자 스타일은 핵심 9개(Display·H1~H3·Body L·Body·Body Medium·Caption·Button)를 `.t-*` 클래스로 제공한다. Figma에는 화면 전용 「Text / 크기 굵기 / 행간 …」 스타일이 100여 개 더 있다(화면의 글자를 스타일에 연결한 것). 개발에서는 화면에 나온 px·굵기·행간을 그대로 따르면 된다. 글자 크기는 모두 정수(8~64px)다 — 12.5·13.5 같은 소수 크기는 13·14로 맞췄다(㊻).
 - 글꼴은 Noto Sans KR. 금액·건수 같은 숫자를 같은 폭으로 맞출 때만 Inter를 보조로 쓴다(기존 사이트의 `num` 클래스). 줄 간격은 px 값이다(예: Body 14 = 22px). 기존 CSS의 Tailwind 크기(`text-[14px]` 등)는 이 스타일 값으로 바꿔 맞춘다.
 - 아이콘 선 색은 Figma 변수 `BizSMS / Icon Tone`(Strong·Muted·Brand·Danger·Inverse …)로 바뀐다. 코드에서는 `currentColor`를 쓰면 된다.
-- 기존 `design-tokens.json`·`bizsms-unify.css`는 옛 토큰이다. 새 화면은 `design-tokens.css`를 기준으로 하고, 겹치는 값은 이쪽으로 옮긴다.
+- `design-tokens.json`은 2026-12-22 Figma 기준으로 새로 만들었다(W3C Design Tokens 형식, 토큰마다 Figma 이름·CSS 이름 표시). `bizsms-unify.css`는 옛 토큰이다. 새 화면은 `design-tokens.css`를 기준으로 하고, 겹치는 값은 이쪽으로 옮긴다.
 
 ## 3. 부품(컴포넌트) 목록 — Figma `디자인 시스템` ⑥ 부품 원본
 이름 = Figma 컴포넌트, 속성 = 변형(Variant) 또는 글자(T)·켜고끄기(B)·아이콘 교체(I). 아래 표대로 HTML 부품을 하나씩 만들면 화면이 조립된다.
