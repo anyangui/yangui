@@ -41,9 +41,13 @@ Figma 파일은 2026-12 에 아래 구조로 단순화했다. 이전 작업 페�
 | 컴포넌트 | 변형 수 | 속성 |
 |---|---|---|
 | Button | 155 | Type(Primary·Navy·Outline·Danger·Secondary·Danger Outline·Soft·Link·Icon) × State(Default·Hover·Disabled·Pressed·Loading·Success·Error) × Size(XS30·S38·M40·L48·XL52); Label(T)·Show Icon(B)·Icon(I) |
-| Input | 20 | State(Default·Focus·Error·Disabled·Filled) × Size(S36·M40·L48·XL52); Placeholder(T) |
-| Select | 21 | State(Default·Focus·Disabled·Selected·Open·Outlined) × Size; Placeholder·Show Icon·Icon |
+| Input | 24 | State(Default·Focus·Error·Disabled·Filled·Loading) × Size(S36·M40·L48·XL52); Placeholder(T) |
+| Select | 25 | State(Default·Focus·Disabled·Selected·Open·Outlined·Loading) × Size; Placeholder·Show Icon·Icon |
 | Textarea | 4 | State(Default·Focus·Error·Disabled); Placeholder·Helper |
+| Field Message | 3 | Tone(Helper·Error·Success); Message(T)·Show Icon(B) — 입력칸 아래 한 줄 안내·오류·확인 문구 |
+| Dropdown List / Dropdown Option | 3 / 4 | List: State(Default·Empty·Loading) · Option: State(Default·Hover·Selected·Disabled); Label(T) — 선택창을 누르면 펼쳐지는 목록 |
+| Date Picker / Date Cell | 3 / 7 | Picker: Mode(Date·Date Time·Range) · Cell: State(Default·Hover·Today·Selected·In Range·Disabled·Outside); Day(T) — 예약 발송·기간 조회 달력 |
+| File Upload / File Item | 4 / 3 | Upload: State(Default·Dragover·Error·Disabled); Helper(T) · Item: State(Uploading·Done·Error); File Name(T) — 서류·주소록 파일 올리기 |
 | Checkbox / Radio / Toggle | 4 / 4 / 4 | 선택(Off·On) × State(Default·Disabled); Label |
 | Tab | 8 | Style(Pill·Segment·Underline·Chip) × State(Active·Inactive); Label · Tab Row(묶음) |
 | Table Row | 21 | Type(Header·Body) × State(Default·Hover) × Cols(3~9); Cell 1~9(T) + Slot 1~9(인스턴스 교체: Badge·Button) |
@@ -66,7 +70,8 @@ Figma 파일은 2026-12 에 아래 구조로 단순화했다. 이전 작업 페�
 - 마우스를 올리면(Hover) 색만 바뀌고 크기·위치는 바뀌지 않는다. 링크형 버튼은 글자 밑줄 없이 색만 바뀐다.
 - 비활성(Disabled)은 회색 바탕+연한 글자, 눌러도 아무 일도 없다.
 - 오류(Error)는 빨간 계열 테두리(`--color-status-danger`), 입력 중(Focus)은 파랑 테두리+포커스 링(`--focus-ring`). 정확한 모양은 Input·Textarea 컴포넌트의 해당 변형을 따른다.
-- 서버 응답을 기다리는 동안 버튼은 Loading 변형을 쓴다(Button Type별 Loading·Success·Error 변형은 Figma 참고).
+- 서버 응답을 기다리는 동안 버튼은 Loading 변형을 쓴다(Button Type별 Loading·Success·Error 변형은 Figma 참고). 입력창·선택창도 Loading 상태(오른쪽에 도는 표시)가 있다 — 주소 검색·중복 확인·목록 불러오기 중.
+- 입력칸 아래 안내·오류 문구는 `Field Message`(Helper·Error·Success)로 통일한다. 오류는 색만 바꾸지 말고 이유와 고칠 방법을 글로 적는다.
 - 화면 단위 상태: 정상 / 데이터 없음(Empty State) / 로딩 / 오류 / 권한 없음(로그인 필요 → 로그인 화면). 목록·표는 `Data Table Block`의 Filled·Empty를 따른다.
 - 로그인 필요 화면(🔒, `screen-inventory.csv`)은 비로그인 접근 시 로그인 화면으로 보낸다(리턴 URL 규칙은 미확인 — OPS_CHECKLIST).
 
@@ -106,6 +111,6 @@ Figma 화면 안의 부품은 대부분 **인스턴스**(컴포넌트 복사본)
 ## 9. 인계 전 남은 일 (디자인 쪽)
 - 글자 스타일은 제품 화면(02~05)에서 거의 모두 연결됨(남은 것은 문서·안내용 글자와 자간이 있는 큰 제목 약 130구간, FIGMA_PAGES.md 51번). 이름 없는 색(`color/extra/…` 26개) 쓰임 정하기. 직접 입력 색은 모두 변수에 연결됨(㊽).
 - 위 6절의 아직 인스턴스가 아닌 것(별도 종류 추가 후 교체).
-- 아직 부품이 없는 것(필요하면 Figma `디자인 시스템`에 먼저 추가): 입력창·선택창의 로딩 상태(버튼에는 있음), 펼쳐진 드롭다운 목록, 오류 메시지 문구, 부품의 모바일 변형, 날짜 선택 달력, 파일 업로드.
+- 2026-12-22 부품 추가: Field Message, Dropdown List·Option, Date Picker·Date Cell, File Upload·File Item, Input·Select Loading(FIGMA_PAGES.md 95번). 아직 화면에 연결하지 않음 — S-21 예약 발송·S-24 서류 올리기·기간 조회 화면은 그린 모양 그대로이므로, 개발할 때는 이 부품 기준으로 만든다. 아직 없는 것: 부품의 모바일 변형(폭만 줄여 씀).
 - 부품이 아니라 화면에만 원본 모양으로 있는 요소: 주소록 그룹 트리·체크박스 열(E-1), 문자 발송 휴대폰 미리보기·주소록 목록·템플릿 카드(D-2), 약관 전문 스크롤 상자(B-9). 화면대로 구현하고, 여러 화면에서 쓰이면 부품으로 묶는다(옛 `03-B` 조립 시범에서 나온 목록).
 - 남은 제안안 13개는 운영·백엔드 확인 후 승인(2026-12-21 결정). 어떤 확인이 끝나면 어떤 화면을 승인하는지는 `OPS_CHECKLIST.md` 「남은 제안안 13개의 승인 조건」 표(OPS-04·11·13·14·15·16·17). Scrim 투명도(50% 가정) 원본 확인.
