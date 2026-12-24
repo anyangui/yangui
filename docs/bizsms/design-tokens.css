@@ -1,0 +1,164 @@
+/* BizSMS 디자인 토큰 — Figma 「BizSMS / Semantic」·「1105 / Spacing」 변수와 1:1 (2026-12-22 다시 대조: 색 106 · 간격 18 · 모서리 5 · 레이아웃 2 · 그림자 3, design-tokens.json과 같은 값) */
+/* 이름 규칙: Figma `color/brand/primary` → CSS `--color-brand-primary`. 값이 바뀌면 Figma가 기준이다. */
+:root {
+  /* 색 */
+  --color-brand-primary: #2563EB;
+  --color-brand-hover: #1D4ED8;
+  --color-brand-navy: #1E3A8A;
+  --color-surface-base: #FFFFFF;
+  --color-surface-subtle: #F9FAFB;
+  --color-surface-fill: #F2F4F6;
+  --color-text-primary: #191F28;
+  --color-text-secondary: #6B7684;
+  --color-border-default: #E5E8EB;
+  --color-status-success: #00A86B;
+  --color-status-warning: #F59E0B;
+  --color-status-danger: #E5484D;
+  --color-brand-soft: #EFF6FF;
+  --color-text-muted: #94A3B8;
+  --color-text-placeholder: #B0B8C1;
+  --color-text-inverse: #FFFFFF;
+  --color-surface-dark: #0B1320;
+  --color-surface-dark-line: #1E293B;
+  --color-status-success-soft: #ECFDF5;
+  --color-status-success-text: #047857;
+  --color-status-warning-soft: #FFFBEB;
+  --color-status-warning-text: #B45309;
+  --color-status-danger-soft: #FEF2F2;
+  --color-text-body: #4E5968;
+  --color-text-strong: #333D4B;
+  --color-text-tertiary: #8B95A1;
+  --color-text-ink: #111827;
+  --color-text-slate: #64748B;
+  --color-border-strong: #CBD5E1;
+  --color-border-medium: #D1D6DB;
+  --color-border-subtle: #E2E8F0;
+  --color-brand-tint: #DBEAFE;
+  --color-brand-soft-border: #BFDBFE;
+  --color-text-slate-dark: #475569;
+  --color-text-slate-darker: #334155;
+  --color-text-navy-ink: #1A1F33;
+  --color-text-charcoal: #2A3242;
+  --color-text-graphite: #5B6474;
+  --color-text-disabled: #A0A9B8;
+  --color-text-faint: #C3CAD3;
+  --color-text-cool: #98A2B3;
+  --color-brand-deep: #1E2B5C;
+  --color-brand-border-soft: #BCD0FF;
+  --color-brand-wash: #E8EEFF;
+  --color-brand-mid: #93B4F5;
+  --color-brand-sky: #93C5FD;
+  --color-brand-on-dark: #C7D7FF;
+  --color-status-danger-bright: #EF4444;
+  --color-status-danger-strong: #DC2626;
+  --color-status-danger-border: #FECACA;
+  --color-status-danger-wash: #FFECEC;
+  --color-status-success-bright: #22C55E;
+  --color-status-success-strong: #16A34A;
+  --color-status-success-deep: #15803D;
+  --color-status-success-emerald: #10B981;
+  --color-status-success-emerald-strong: #059669;
+  --color-status-success-border: #A7F3D0;
+  --color-status-success-wash: #E8F8F0;
+  --color-status-orange-text: #C2410C;
+  --color-status-amber-strong: #D97706;
+  --color-status-warning-wash: #FFF7E6;
+  --color-border-cool: #E1EAF7;
+  --color-border-cool-light: #EDF0F6;
+  --color-surface-cool: #E7EBF1;
+  /* 반복해서 쓰이던 직접 입력 색 → 변수화(㊺). 이름은 화면에서의 쓰임 기준 */
+  --color-border-thumb: #D9DEE5;
+  --color-border-blue-light: #DBE4F3;
+  --color-status-success-border-light: #BBF7D0;
+  --color-status-warning-border: #F6DFA0;
+  --color-status-orange: #D9660D;
+  --color-text-hint: #99A1AD;
+  --color-brand-border-light: #CCE0FF;
+  --color-status-success-border-soft: #C9EDD9;
+  --color-status-success-ink: #12A150;
+  --color-chart-blue: #618CFF;
+  --color-chart-green: #34D399;
+  --color-chart-pink: #F472B6;
+  --color-chart-orange: #FB923C;
+  --color-chart-purple: #A78BFA;
+  /* 쓰임별 색 (2026-12-22, 옛 color/extra/… 27개에 이름을 붙임). 한두 화면·부품 상태에서만 쓰는 색이라 위 기본 색과 나눠 둔다. */
+  --color-accent-count-blue: #5B8DF5; /* 자주 찾는 질문 개수·LMS 아이콘 — C-3·D-1 */
+  --color-brand-pressed: #1E40AF; /* Primary 버튼 누름 */
+  --color-brand-navy-pressed: #172554; /* Navy 버튼 누름 */
+  --color-brand-navy-loading: #7F90C8; /* Navy 버튼 로딩 */
+  --color-brand-border-loading: #BFD3F8; /* Outline 버튼 로딩 테두리 */
+  --color-status-danger-pressed: #B91C1C; /* Danger 버튼 누름 */
+  --color-status-danger-loading: #F5A3A3; /* Danger 버튼 로딩 */
+  --color-status-danger-toast-text: #991A1A; /* 오류 알림(Toast) 글자 — S-6 */
+  --color-landing-hero-control-bg: #0A0E1A; /* 랜딩 첫 화면 소리 켜기 버튼 바탕 */
+  --color-landing-faq-open-border: #CFD7EA; /* 랜딩 FAQ 펼친 칸 테두리 */
+  --color-landing-cta-bg: #151821; /* 랜딩 CTA 띠 바탕 */
+  --color-surface-help-bar: #0F1B3D; /* 이용가이드 도움 띠 — A-2 */
+  --color-status-notice-border: #FDE68A; /* 노란 공지 띠 테두리 — C-4 */
+  --color-accent-ribbon: #8FB0FF; /* 계산서 안내 리본 — F-3 */
+  --color-accent-balance-line: #4B6FD8; /* 사용요금 잔액 카드 선 — G-7 */
+  --color-accent-lms-icon: #5B8DEF; /* LMS 메일 아이콘 — D-1 */
+  --color-accent-dot-amber: #FBBF24; /* 대시보드 이름 옆 점 — D-1 */
+  --color-landing-hero-scroll-text: #080B16; /* 랜딩 첫 화면 스크롤 안내 글자 */
+  --color-surface-balance-card: #F4F7FF; /* 대시보드 잔액 카드 바탕 — D-1 */
+  --color-accent-mms-icon: #2F6BED; /* MMS 아이콘 칩 — D-1 */
+  --color-accent-dot-yellow: #FACC15; /* 대시보드 노란 점 — D-1 */
+  --color-landing-cta-glow: #4361FF; /* 랜딩 CTA 띠 파랑 번짐 */
+  --color-icon-blue: #3366FF; /* 사이트 아이콘 파랑 선 */
+  --color-icon-blue-soft: #3B82F6; /* 사이트 아이콘 연파랑 선(#78) */
+  --color-icon-red: #E11D48; /* 사이트 아이콘 빨강(금지 #126) */
+  --color-text-note-gray: #738094; /* 보관 04 태블릿 안내 글자 */
+  --color-status-success-mist: #EDF8F1; /* 보관 04 모바일 배경 */
+  --color-border-section-outline: #000000;
+  /* 간격 (1105 / Spacing) */
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-18: 18px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-28: 28px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --space-80: 80px;
+  --space-96: 96px;
+  /* 모서리 */
+  --radius-8: 8px;
+  --radius-12: 12px;
+  --radius-14: 14px;
+  --radius-16: 16px;
+  --radius-20: 20px;
+  /* 레이아웃 */
+  --layout-content: 1200px;
+  --layout-gutter: 32px;
+  /* 그림자·포커스 (Figma 효과 스타일) */
+  --shadow-card: 0 1px 2px rgba(0,0,0,.04);
+  --shadow-hover: 0 12px 28px -18px rgba(0,0,0,.18);
+  --focus-ring: 0 0 0 3px rgba(37,99,235,.14); /* brand #2563EB 14% (was #3366FF) */
+  /* 글꼴 */
+  --font-sans: 'Noto Sans KR', sans-serif;
+  --font-numeric: 'Inter', sans-serif;
+}
+
+/* 글자 스타일 — 핵심 9개. 화면 전용 「Text / …」 스타일 60여 개는 위 9개로 정리하는 중이다(개발 인계 문서 5절 참고). */
+.t-display { font-size: 32px; line-height: 44px; font-weight: 700; }
+.t-h1 { font-size: 28px; line-height: 38px; font-weight: 700; }
+.t-h2 { font-size: 22px; line-height: 32px; font-weight: 700; }
+.t-h3 { font-size: 18px; line-height: 26px; font-weight: 700; }
+.t-body-l { font-size: 16px; line-height: 26px; font-weight: 400; }
+.t-body { font-size: 14px; line-height: 22px; font-weight: 400; }
+.t-body-medium { font-size: 14px; line-height: 22px; font-weight: 500; }
+.t-caption { font-size: 12px; line-height: 18px; font-weight: 400; }
+.t-button { font-size: 15px; line-height: 22px; font-weight: 700; }
+
+/* 반응형 기준 */
+/* Tablet 834 (≤1024px) · Mobile 390 (≤768px, 거터 16px) */
+@media (max-width: 1024px) { :root { --layout-gutter: 24px; } }
+@media (max-width: 768px) { :root { --layout-gutter: 16px; } }
