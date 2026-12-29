@@ -361,3 +361,8 @@
    - 코드에 없는 모양 2개는 새 이름: pause(일시정지), wifi.
    - 각 아이콘에 설명 「코드 이름 · 크기 · 색」을 넣음. 칸 이름·칸 아래 글자도 새 이름으로 맞춤(예전 칸 이름의 chat·card·send·gear·image·video·ban·bookOpen은 코드 이름 chatBubble·creditcard·paperplane·settings·instagram·youtube·banOctagon·book으로 통일).
    - 예전 파랑 #3366FF로 남아 있던 아이콘 선 44곳을 브랜드 색 변수(#2563EB)로 연결. 앞쪽 페이지 #3366FF 0곳 확인.
+
+126) 디자인 시스템 부품 설명 채움 — 설명이 비어 있던 14개(Table Card, Mobile Drawer, Modal, Breadcrumb, Footer, Form Field, Form Card, Filter Bar, Summary Row, Data Table Block, App Shell, Template / List Page·Form Page·Auth).
+   - 각 설명: 무엇에 쓰는지, 설정(속성) 뜻, 어디서 쓰는지, 개발할 때 무엇으로 만드는지(예: App Shell = ASP.NET 마스터 페이지).
+   - 실제 레이어를 보고 맞춤: Filter Bar 빠른 선택은 오늘·7일·1개월, Template / Auth에는 왼쪽 Sidebar가 있음.
+   - 이제 디자인 시스템 페이지에 설명 없는 부품 0개, 번호 이름 아이콘 0개.
