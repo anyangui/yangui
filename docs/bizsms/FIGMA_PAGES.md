@@ -366,3 +366,7 @@
    - 각 설명: 무엇에 쓰는지, 설정(속성) 뜻, 어디서 쓰는지, 개발할 때 무엇으로 만드는지(예: App Shell = ASP.NET 마스터 페이지).
    - 실제 레이어를 보고 맞춤: Filter Bar 빠른 선택은 오늘·7일·1개월, Template / Auth에는 왼쪽 Sidebar가 있음.
    - 이제 디자인 시스템 페이지에 설명 없는 부품 0개, 번호 이름 아이콘 0개.
+
+127) 프론트엔드 1단계(색·글자 값 → CSS)에 맞춰 Figma 변수 1개 정리.
+   - `color/icon/blue`(예전 #3366FF, 쓰는 곳 0곳)를 브랜드 색 `color/brand/primary`(#2563EB)를 따르도록 연결. 이름은 그대로.
+   - CSS는 `src/styles/tokens.css`(자동 생성)·`base.css` — 자세한 것은 FRONTEND_STRUCTURE.md 「1단계 완료」.

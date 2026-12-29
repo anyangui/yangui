@@ -1218,8 +1218,8 @@
     "icon": {
       "blue": {
         "$type": "color",
-        "$value": "#3366FF",
-        "$description": "사이트 아이콘 파랑 선",
+        "$value": "{color.brand.primary}",
+        "$description": "사이트 아이콘 파랑 선 — 브랜드 색을 따름(예전 #3366FF, 2026-12-29 통일)",
         "$extensions": {
           "figma": "color/icon/blue",
           "figmaCollections": [

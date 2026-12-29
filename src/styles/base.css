@@ -1,0 +1,58 @@
+/* BizSMS 기본 스타일 — tokens.css 다음에 불러온다.
+ *   <link rel="stylesheet" href="styles/tokens.css">
+ *   <link rel="stylesheet" href="styles/base.css">
+ * 화면 전체에 공통인 것만 둔다(글꼴·글자색·바탕·포커스·본문 폭). 부품 모양은 다음 단계(공통 부품)에서 만든다.
+ * 색·간격 숫자를 직접 쓰지 말고 tokens.css의 변수를 쓴다. */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-primary);
+  background: var(--color-surface-subtle);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, p { margin: 0; }
+
+img, svg, video { display: block; max-width: 100%; }
+
+/* 숫자 강조(잔액·건수·KPI) */
+.num { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; }
+
+a { color: var(--color-brand-primary); text-decoration: none; }
+a:hover { color: var(--color-brand-hover); }
+
+/* 키보드로 이동할 때만 보이는 포커스 링 (Figma 「BizSMS / Focus / Ring」) */
+:focus { outline: none; }
+:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+::selection { background: var(--color-brand-tint); }
+
+/* 본문 폭 — 1200px, 좌우 거터는 화면 폭에 따라 32 · 24 · 16 */
+.container {
+  width: 100%;
+  max-width: calc(var(--layout-content) + var(--layout-gutter) * 2);
+  margin: 0 auto;
+  padding: 0 var(--layout-gutter);
+}
+
+/* 흰 카드 바탕 (Figma 카드: 흰색 · 선 border/default · 모서리 20 · 그림자 Card) */
+.surface-card {
+  background: var(--color-surface-base);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-20);
+  box-shadow: var(--shadow-card);
+}
+
+/* 화면에 안 보이지만 화면 낭독기는 읽는 글자 */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}

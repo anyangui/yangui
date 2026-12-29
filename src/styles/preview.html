@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BizSMS 토큰 미리보기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="base.css">
+<style>
+  .pv-section { margin: var(--space-32) 0; }
+  .pv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-12); }
+  .pv-chip { padding: var(--space-12); }
+  .pv-sw { height: 44px; border-radius: var(--radius-8); border: 1px solid var(--color-border-default); margin-bottom: var(--space-8); }
+  .pv-name { color: var(--color-text-secondary); word-break: break-all; }
+  .pv-row { display: flex; flex-wrap: wrap; gap: var(--space-8) var(--space-16); align-items: baseline; padding: var(--space-8) 0; border-bottom: 1px solid var(--color-border-default); }
+  .pv-row code { min-width: 220px; color: var(--color-text-secondary); font-size: 12px; }
+  .pv-space { background: var(--color-brand-tint); height: 12px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<main class="container">
+  <section class="pv-section">
+    <h1 class="t-h1">BizSMS 토큰 미리보기</h1>
+    <p class="t-body" style="color:var(--color-text-secondary);margin-top:var(--space-8)">tokens.css · base.css가 제대로 불러와졌는지 확인하는 페이지입니다. 값은 Figma 디자인 시스템과 같습니다.</p>
+  </section>
+
+  <section class="pv-section">
+    <h2 class="t-h2">핵심 색</h2>
+    <div class="pv-grid" id="colors"></div>
+  </section>
+
+  <section class="pv-section surface-card" style="padding:var(--space-24)">
+    <h2 class="t-h2">글자 스타일 (기본)</h2>
+    <div class="pv-row"><code>.t-display</code><span class="t-display">문자 발송을 더 쉽게</span></div>
+    <div class="pv-row"><code>.t-h1</code><span class="t-h1">요금 충전</span></div>
+    <div class="pv-row"><code>.t-h2</code><span class="t-h2">전송 결과</span></div>
+    <div class="pv-row"><code>.t-h3</code><span class="t-h3">주소록 등록</span></div>
+    <div class="pv-row"><code>.t-body-l</code><span class="t-body-l">받는 사람을 입력해 주세요.</span></div>
+    <div class="pv-row"><code>.t-body</code><span class="t-body">건당 요금은 고객별 맞춤으로 안내됩니다.</span></div>
+    <div class="pv-row"><code>.t-body-medium</code><span class="t-body-medium">예약 발송</span></div>
+    <div class="pv-row"><code>.t-caption</code><span class="t-caption">2026-12-29 14:00 기준</span></div>
+    <div class="pv-row"><code>.t-button</code><span class="t-button">발송하기</span></div>
+    <div class="pv-row"><code>.t-kpi .num</code><span class="t-kpi num">12,480</span></div>
+  </section>
+
+  <section class="pv-section">
+    <h2 class="t-h2">간격</h2>
+    <div id="spaces"></div>
+  </section>
+
+  <section class="pv-section">
+    <h2 class="t-h2">포커스 링 (Tab 키로 이동해 보세요)</h2>
+    <p style="margin-top:var(--space-12)"><a href="#">링크</a> · <button type="button">버튼</button></p>
+  </section>
+</main>
+<script>
+  const css = getComputedStyle(document.documentElement);
+  const colors = ['brand-primary','brand-hover','brand-navy','brand-soft','text-primary','text-secondary','text-muted','border-default','surface-fill','surface-subtle','status-success','status-warning','status-danger','surface-dark'];
+  document.getElementById('colors').innerHTML = colors.map(c =>
+    `<div class="surface-card pv-chip"><div class="pv-sw" style="background:var(--color-${c})"></div>` +
+    `<div class="t-caption pv-name">--color-${c}<br>${css.getPropertyValue('--color-' + c).trim()}</div></div>`).join('');
+  document.getElementById('spaces').innerHTML = [4,8,12,16,24,32,48,64].map(s =>
+    `<div class="pv-row"><code>--space-${s}</code><div class="pv-space" style="width:var(--space-${s})"></div></div>`).join('');
+</script>
+</body>
+</html>
