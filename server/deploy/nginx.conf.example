@@ -1,0 +1,26 @@
+# /etc/nginx/sites-available/mixdeck  (HTTPS 인증서는 certbot 등으로 발급)
+server {
+  listen 80;
+  server_name mixdeck.example;
+  return 301 https://$host$request_uri;
+}
+server {
+  listen 443 ssl http2;
+  server_name mixdeck.example;
+  ssl_certificate     /etc/letsencrypt/live/mixdeck.example/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/mixdeck.example/privkey.pem;
+
+  # 곡 업로드(최대 200MB 설정과 맞추세요). 업로드는 서버가 스트리밍으로 받으므로 버퍼링을 끕니다.
+  client_max_body_size 210m;
+  proxy_request_buffering off;
+
+  add_header Strict-Transport-Security "max-age=31536000" always;
+
+  location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;   # 서버의 TRUST_PROXY=1과 짝: 클라이언트가 보낸 값을 그대로 믿지 않도록 덮어씁니다
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 300s;
+  }
+}

@@ -33,6 +33,7 @@
     <button class="tab" data-tab="inquiries" type="button">문의 <span class="badge warn" id="newBadge" hidden></span></button>
     <button class="tab" data-tab="users" type="button">사용자</button>
     <button class="tab" data-tab="jobs" type="button">분리 작업</button>
+    <button class="tab" data-tab="usage" type="button">비용</button>
     <button class="tab" data-tab="reports" type="button">곡 신고 <span class="badge warn" id="repBadge" hidden></span></button>
   </div>
   <div id="panel"></div>
@@ -85,6 +86,27 @@
       panel.innerHTML = '<div class="card table-wrap"><table class="table"><thead><tr><th>이메일</th><th>닉네임</th><th>권한</th><th>가입</th><th>마지막 로그인</th></tr></thead><tbody>' + u.map(function (x) {
         return '<tr><td>' + MD.esc(x.email) + '</td><td>' + MD.esc(x.name) + '</td><td>' + x.role + '</td><td class="mono">' + MD.fmtDate(x.createdAt) + '</td><td class="mono">' + MD.fmtDate(x.lastLoginAt) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
+    } else if (tab === 'usage') {
+      var d = await MD.api('GET', '/api/admin/usage'), u = d.usage, t = u.totals, e = u.estimate, krw = function (n) { return Math.round(n).toLocaleString('ko-KR') + '원'; };
+      var maxB = Math.max.apply(null, d.series.map(function (x) { return x.streamBytes + x.downloadBytes; }).concat([1]));
+      var bud = u.budget;
+      panel.innerHTML =
+        (u.pricesSet ? '' : '<div class="notice warn" style="margin-bottom:14px"><b>단가가 설정되지 않았어요.</b> 서버 환경변수(FIXED_MONTHLY_KRW, COST_PER_GB_TRANSFER_KRW, COST_PER_GB_STORAGE_MONTH_KRW, COST_PER_SEP_MINUTE_KRW)에 호스팅 청구서의 단가를 넣으면 추정 비용이 계산돼요.</div>') +
+        '<div class="card"><div class="row space"><div><h2 style="margin:0">' + u.month + ' 추정 서버 비용</h2><p class="card-sub" style="margin:4px 0 0">내가 입력한 단가로 계산한 <b>추정치</b>예요. 실제 청구서와 다를 수 있어요.</p></div><b style="font-size:26px">' + krw(e.total) + '</b></div>' +
+        (bud.monthlyKrw ? '<div class="progress"><i style="width:' + Math.min(100, bud.usedPct) + '%;' + (bud.exceeded ? 'background:var(--danger)' : '') + '"></i></div><p class="faint" style="margin:8px 0 0;font-size:13px">월 예산 ' + krw(bud.monthlyKrw) + ' 중 ' + bud.usedPct + '% 사용' + (bud.exceeded ? ' — <b style="color:var(--danger)">예산에 도달해서 스템 분리를 잠시 멈췄어요</b> (믹싱·마스터링·차트는 계속 동작)' : '') + '</p>' : '<p class="faint" style="margin:10px 0 0;font-size:13px">월 예산(MONTHLY_BUDGET_KRW)을 정하면 넘을 때 스템 분리를 자동으로 멈춰요.</p>') +
+        '<div class="table-wrap" style="margin-top:12px"><table class="table"><tbody><tr><td>고정비</td><td class="mono">' + krw(e.fixed) + '</td></tr><tr><td>전송량 (' + MD.fmtBytes(t.streamBytes + t.downloadBytes) + ')</td><td class="mono">' + krw(e.transfer) + '</td></tr><tr><td>저장 (' + MD.fmtBytes(u.now.filesBytes + u.now.tracksBytes) + ')</td><td class="mono">' + krw(e.storage) + '</td></tr><tr><td>스템 분리 (' + t.separationMinutes + '분)</td><td class="mono">' + krw(e.separation) + '</td></tr></tbody></table></div></div>' +
+        '<div class="stat-grid">' +
+        '<div class="stat"><span class="muted">신규 가입 (이번 달)</span><b>' + t.newUsers + '</b><span class="faint">전체 ' + u.now.users + '</span></div>' +
+        '<div class="stat"><span class="muted">차트 스트리밍</span><b>' + MD.fmtBytes(t.streamBytes) + '</b><span class="faint">요청 약 ' + t.streamRequests + '회</span></div>' +
+        '<div class="stat"><span class="muted">스템·파일 다운로드</span><b>' + MD.fmtBytes(t.downloadBytes) + '</b></div>' +
+        '<div class="stat"><span class="muted">받은 업로드</span><b>' + MD.fmtBytes(t.uploadBytes) + '</b></div>' +
+        '<div class="stat"><span class="muted">스템 분리 완료 / 실패</span><b>' + t.separationsDone + ' / ' + t.separationsFailed + '</b><span class="faint">' + t.separationMinutes + '분 처리</span></div>' +
+        '<div class="stat"><span class="muted">차트 곡</span><b>' + u.now.tracks + '</b><span class="faint">' + MD.fmtBytes(u.now.tracksBytes) + '</span></div>' +
+        '<div class="stat"><span class="muted">임시 보관 파일(24h)</span><b>' + u.now.files + '</b><span class="faint">' + MD.fmtBytes(u.now.filesBytes) + '</span></div>' +
+        '<div class="stat"><span class="muted">발송한 메일</span><b>' + t.mailsSent + '</b></div></div>' +
+        '<div class="card" style="margin-top:14px"><h2>최근 30일 전송량</h2><div style="display:flex;align-items:flex-end;gap:3px;height:110px;margin-top:12px" role="img" aria-label="일별 전송량 막대 그래프">' +
+        d.series.map(function (x) { var v = x.streamBytes + x.downloadBytes; return '<div title="' + x.day + ' · ' + MD.fmtBytes(v) + '" style="flex:1;min-width:3px;background:' + (v ? 'var(--accent)' : 'var(--bg-raised)') + ';height:' + Math.max(3, Math.round(v / maxB * 100)) + '%;border-radius:2px 2px 0 0"></div>'; }).join('') +
+        '</div><p class="faint" style="margin:8px 0 0;font-size:12.5px">막대 위에 마우스를 올리면(모바일은 길게 누르면) 날짜와 전송량이 보여요.</p></div>';
     } else if (tab === 'reports') {
       var rp = (await MD.api('GET', '/api/admin/reports')).reports;
       panel.innerHTML = rp.length ? '<div class="card table-wrap"><table class="table"><thead><tr><th>시각</th><th>곡</th><th>사유</th><th>내용</th><th>곡 상태</th><th>조치</th></tr></thead><tbody>' + rp.map(function (r) {

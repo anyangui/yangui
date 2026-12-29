@@ -43,5 +43,12 @@ module.exports = {
   maxTrackUploadsPerDay: num(env.MAX_TRACK_UPLOADS_PER_DAY, 5),
   maxTracksPerUser: num(env.MAX_TRACKS_PER_USER, 50),
   reportsToHide: num(env.REPORTS_TO_HIDE, 3),
+  // cost dashboard: unit prices you enter from your hosting bill (KRW). Estimates only — not billing data.
+  tzOffsetHours: Number.isFinite(Number(env.TZ_OFFSET_HOURS)) && env.TZ_OFFSET_HOURS !== undefined && env.TZ_OFFSET_HOURS !== '' ? Number(env.TZ_OFFSET_HOURS) : 9,
+  fixedMonthlyKrw: Number(env.FIXED_MONTHLY_KRW) || 0,
+  costPerGbTransferKrw: Number(env.COST_PER_GB_TRANSFER_KRW) || 0,
+  costPerGbStorageMonthKrw: Number(env.COST_PER_GB_STORAGE_MONTH_KRW) || 0,
+  costPerSepMinuteKrw: Number(env.COST_PER_SEP_MINUTE_KRW) || 0,
+  monthlyBudgetKrw: Number(env.MONTHLY_BUDGET_KRW) || 0, // 0 = no budget guard
   requireVerifiedEmail: env.REQUIRE_VERIFIED_EMAIL === '1',
 };

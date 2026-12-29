@@ -97,7 +97,7 @@ function smtpSend(msg, o) {
   });
 }
 
-function createMailer() {
+function createMailer({ onSent } = {}) {
   const outbox = [];
   const transport = config.mailTransport;
   if (config.production && (transport === 'log' || transport === 'memory')) {
@@ -115,14 +115,13 @@ function createMailer() {
     async send({ to, subject, text }) {
       if (!configured) throw new Error('mail not configured');
       const msg = { from, to: clean(to), subject, text };
-      if (transport === 'memory') { outbox.push(msg); return; }
-      if (transport === 'log') { console.log('[mail:log] to=' + msg.to + ' subject=' + subject + '\n' + text); return; }
-      if (transport === 'webhook') {
+      if (transport === 'memory') outbox.push(msg);
+      else if (transport === 'log') console.log('[mail:log] to=' + msg.to + ' subject=' + subject + '\n' + text);
+      else if (transport === 'webhook') {
         const r = await fetch(config.mailWebhookUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(msg), signal: AbortSignal.timeout(10000) });
         if (!r.ok) throw new Error('mail webhook ' + r.status);
-        return;
-      }
-      await smtpSend(msg);
+      } else await smtpSend(msg);
+      if (onSent) onSent();
     },
   };
 }

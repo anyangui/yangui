@@ -16,7 +16,7 @@ const PERIODS = { week: 7 * 86400000, month: 30 * 86400000, all: 0 };
 const PLAY_DEDUPE_MS = 6 * 3600 * 1000;
 const LIKE_WEIGHT = 3;
 
-function createTracks({ db, storage, helpers, add, mailer }) {
+function createTracks({ db, storage, helpers, add, usage }) {
   const { receiveUpload, probeDuration, needUser, needAdmin, sanitizeName } = helpers;
   const dir = path.join(config.dataDir, 'tracks');
   fs.mkdirSync(dir, { recursive: true });
@@ -189,7 +189,12 @@ function createTracks({ db, storage, helpers, add, mailer }) {
     headers['Content-Length'] = end - start + 1;
     ctx.res.writeHead(status, headers);
     if (ctx.req.method === 'HEAD') { ctx.res.end(); return { handled: true }; }
-    fs.createReadStream(row.path, { start, end }).pipe(ctx.res);
+    let sent = 0;
+    const rs = fs.createReadStream(row.path, { start, end });
+    rs.on('data', (c) => { sent += c.length; });
+    // count what was actually written to the client, including aborted/partial Range requests
+    ctx.res.on('close', () => { usage.add('stream_bytes', sent); if (start === 0 || status === 200) usage.add('stream_requests', 1); });
+    rs.pipe(ctx.res);
     return { handled: true };
   });
 

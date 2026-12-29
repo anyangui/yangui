@@ -9,7 +9,7 @@ const { HttpError, sendJson, readJson, rateLimit, newId } = require('./http-util
 const AUDIO_EXT = new Set(['wav', 'mp3', 'flac', 'm4a', 'aac', 'ogg', 'oga', 'aif', 'aiff']);
 const INQUIRY_CATEGORIES = new Set(['general', 'bug', 'account', 'privacy', 'business', 'copyright']);
 
-function createRoutes({ db, auth, storage, jobs, mailer }) {
+function createRoutes({ db, auth, storage, jobs, mailer, usage }) {
   const qInq = {
     insert: db.prepare('INSERT INTO inquiries (user_id, email, name, category, message, created_at, ip) VALUES (?,?,?,?,?,?,?)'),
     list: db.prepare('SELECT * FROM inquiries ORDER BY created_at DESC LIMIT 200'),
@@ -54,7 +54,7 @@ function createRoutes({ db, auth, storage, jobs, mailer }) {
       req.on('aborted', () => fail(new HttpError(400, 'aborted', '업로드가 중단됐어요.')));
       req.on('error', fail);
       out.on('error', fail);
-      out.on('finish', () => { if (!failed) resolve(size); });
+      out.on('finish', () => { if (!failed) { usage.add('upload_bytes', size); resolve(size); } });
       req.pipe(out);
     });
   }
@@ -78,6 +78,7 @@ function createRoutes({ db, auth, storage, jobs, mailer }) {
     rs.pipe(res);
     res.on('close', () => {
       if (res.writableFinished) {
+        usage.add('download_bytes', stat.size);
         storage.markDownloaded(row.id);
         if (deleteAfter) { const cur = storage.get(row.id); if (cur) storage.removeRow(cur, 'deleted_after_download'); }
       }
@@ -101,7 +102,7 @@ function createRoutes({ db, auth, storage, jobs, mailer }) {
     } };
   });
 
-  const tracks = createTracks({ db, storage, mailer, add, helpers: { receiveUpload, probeDuration, needUser, needAdmin, sanitizeName } });
+  const tracks = createTracks({ db, storage, mailer, usage, add, helpers: { receiveUpload, probeDuration, needUser, needAdmin, sanitizeName } });
 
   // ---- accounts ----
   add('POST', '/api/auth/signup', async (ctx) => { rateLimit('signup:' + ctx.ip, config.signupsPerHourPerIp, 3600 * 1000); return { status: 201, body: { user: await auth.signup(ctx.req, ctx.res, ctx.body, ctx.ip) } }; }, { json: true });
@@ -164,6 +165,7 @@ function createRoutes({ db, auth, storage, jobs, mailer }) {
   add('POST', '/api/jobs', async (ctx) => {
     const u = needUser(ctx);
     if (config.requireVerifiedEmail && !u.email_verified_at) throw new HttpError(403, 'email_unverified', '이메일 인증을 먼저 완료해주세요. (계정 페이지에서 인증 메일을 다시 받을 수 있어요)');
+    if (usage.budgetExceeded()) throw new HttpError(503, 'budget_exceeded', '이번 달 서버 사용 한도에 도달해서 스템 분리를 잠시 쉬고 있어요. 다음 달 초에 다시 열려요. 믹싱·마스터링은 그대로 쓸 수 있어요.');
     const eng = await jobs.checkEngine();
     if (!eng.ok) throw new HttpError(503, 'engine_unavailable', '스템 분리 엔진이 아직 준비되지 않았어요. (' + eng.note + ')');
     const name = sanitizeName(decodeURIComponent(String(ctx.req.headers['x-filename'] || 'song')));
@@ -229,6 +231,11 @@ function createRoutes({ db, auth, storage, jobs, mailer }) {
     needAdmin(ctx);
     const t = storage.totals();
     return { body: { users: qUsers.count.get().n, files: t.n, storageBytes: t.bytes, jobs: jobs.adminCounts(), newInquiries: qInq.countNew.get().n, tracks: tracks.stats(), newReports: tracks.newReports() } };
+  });
+  add('GET', '/api/admin/usage', async (ctx) => {
+    needAdmin(ctx);
+    const ym = /^\d{4}-\d{2}$/.test(new URL(ctx.req.url, 'http://x').searchParams.get('month') || '') ? new URL(ctx.req.url, 'http://x').searchParams.get('month') : usage.monthKey();
+    return { body: { usage: usage.month(ym), series: usage.series(30) } };
   });
   add('GET', '/api/admin/users', async (ctx) => { needAdmin(ctx); return { body: { users: qUsers.list.all().map((u) => ({ id: u.id, email: u.email, name: u.name, role: u.role, createdAt: u.created_at, lastLoginAt: u.last_login_at })) } }; });
   add('GET', '/api/admin/jobs', async (ctx) => { needAdmin(ctx); return { body: { jobs: jobs.adminList().map((j) => ({ id: j.id, email: j.email, status: j.status, progress: j.progress, error: j.error, engine: j.engine, retention: j.retention, createdAt: j.created_at, finishedAt: j.finished_at })) } }; });

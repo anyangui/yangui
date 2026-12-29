@@ -120,6 +120,12 @@ function openDb() {
       created_at INTEGER NOT NULL,
       UNIQUE (track_id, reporter)
     );
+    CREATE TABLE IF NOT EXISTS usage_daily (
+      day TEXT NOT NULL,
+      metric TEXT NOT NULL,
+      value INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (day, metric)
+    );
     -- proof that a deletion happened (user-requested, expiry, or after-download)
     CREATE TABLE IF NOT EXISTS audit (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

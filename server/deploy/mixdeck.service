@@ -1,0 +1,20 @@
+# /etc/systemd/system/mixdeck.service   →   systemctl enable --now mixdeck
+[Unit]
+Description=MixDeck server
+After=network.target
+
+[Service]
+User=mixdeck
+WorkingDirectory=/srv/mixdeck/server
+EnvironmentFile=/srv/mixdeck/server/.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node src/index.js
+Restart=on-failure
+RestartSec=3
+# 최소 권한
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/srv/mixdeck/data
+
+[Install]
+WantedBy=multi-user.target

@@ -6,6 +6,7 @@ const config = require('./config');
 const { openDb } = require('./db');
 const { createAuth } = require('./auth');
 const { createMailer } = require('./mailer');
+const { createUsage } = require('./usage');
 const { createStorage } = require('./storage');
 const { createJobs } = require('./jobs');
 const { createRoutes } = require('./routes');
@@ -20,11 +21,12 @@ const PUBLIC_FILE = /^[a-z0-9_-]+\.(html|css|js|svg|png|ico|txt|webp)$/;
 
 function createApp() {
   const db = openDb();
-  const mailer = createMailer();
+  const usage = createUsage(db);
+  const mailer = createMailer({ onSent: () => usage.add('mails_sent', 1) });
   const auth = createAuth(db, mailer);
   const storage = createStorage(db);
   const jobs = createJobs(db, storage);
-  const router = createRoutes({ db, auth, storage, jobs, mailer });
+  const router = createRoutes({ db, auth, storage, jobs, mailer, usage });
 
   jobs.recover();
   const housekeeping = () => { try { storage.purgeExpired(); auth.purgeSessions(); } catch (e) { console.error('housekeeping failed', e); } };

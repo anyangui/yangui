@@ -1,0 +1,5 @@
+# crontab -e  (사용자는 서버를 실행하는 계정)
+# 매일 새벽 3시 백업 + 로그 남기기. BACKUP_DIR은 DATA_DIR 밖, 가능하면 다른 디스크/다른 서버로 복사하세요.
+0 3 * * * cd /srv/mixdeck/server && NODE_ENV=production DATA_DIR=/srv/mixdeck/data BACKUP_DIR=/srv/mixdeck-backups BACKUP_KEEP_DAYS=14 /usr/bin/node scripts/backup.js >> /var/log/mixdeck-backup.log 2>&1
+# 백업을 다른 서버로 복사(예시 · rsync/ssh 키 필요). 백업에는 비밀번호 해시가 들어 있으니 전송·보관 모두 접근을 막으세요.
+30 3 * * * rsync -a --delete /srv/mixdeck-backups/ backup-user@backup-host:/backups/mixdeck/ >> /var/log/mixdeck-backup.log 2>&1

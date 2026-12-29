@@ -69,6 +69,13 @@ Tokens are 256-bit random, stored only as SHA-256, single use; verification link
 
 Ranking = distinct listeners + 3 × likes within the period. A play is only counted when the client reports it with a server-signed token **after the minimum listening time has elapsed on the server clock**, once per viewer per 6 h, never for the owner. This stops trivial scripted inflation, not a determined botnet — add account-age/IP-reputation checks before money depends on rankings. Reports: one per reporter per track; `REPORTS_TO_HIDE` (default 3) distinct reporters hide a track until an admin restores or removes it. **No money moves here**; do not describe revenue sharing as available until a payment provider, tax handling and terms exist.
 
+## Backups, pre-launch check, cost dashboard
+
+- `npm run backup` (`scripts/backup.js`): consistent online snapshot of the SQLite database (`VACUUM INTO`, integrity-checked, SHA-256 in `manifest.json`) plus the public chart tracks (unchanged files hard-linked from the previous snapshot). It deliberately **skips `DATA_DIR/files`** — the 24 h mastering uploads must not outlive their promise. Snapshots older than `BACKUP_KEEP_DAYS` (14) are rotated out; `BACKUP_DIR` must be outside `DATA_DIR`. Schedule it with `deploy/crontab.example`.
+- `npm run restore -- latest [--force]` (stop the server first): verifies the checksum and integrity, refuses to overwrite existing data without `--force` (which moves it aside). Accounts/tracks deleted after the snapshot come back — redo deletions that arrived since. **Practise a restore before you rely on the backups.**
+- `npm run preflight`: reads the production environment and prints PASS/WARN/FAIL (https `PUBLIC_URL`, `NODE_ENV`, mail, admin emails, ffmpeg, Demucs, disk space, backups, unfilled `[ ]` placeholders in `privacy.html`/`terms.html`, cost settings). Exit code 1 on any FAIL. The human-only items are in `DEPLOY_CHECKLIST.md`; examples for systemd, nginx and cron are in `deploy/`.
+- Admin > 비용: daily aggregate counters (chart streaming bytes, downloads, uploads, mails, separations/minutes, storage) turned into an **estimate** using the unit prices you set (`FIXED_MONTHLY_KRW`, `COST_PER_GB_*`, `COST_PER_SEP_MINUTE_KRW`). With `MONTHLY_BUDGET_KRW` set, new stem separations pause when the estimate reaches it; mastering in the browser and the chart keep working. It is not your hosting bill — compare it with the real invoice and adjust the unit prices. Streaming bytes count what was written to the client (including partial Range requests); "requests" is approximate.
+
 ## Docker
 
 ```bash
