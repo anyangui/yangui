@@ -354,3 +354,10 @@
    - 「GitHub에서 가져오기」는 계속 「커밋 안 된 변경」으로 막혀서, 레이어 자체 Git 연결로 직접 반영함(환경 네트워크에 api.figma.com 허용, 사용자 승인).
    - 확인 결과 결제수단 아이콘 변경(passbook·bankbook·smartphone·passbookMove, 카드 가운데 정렬)은 이미 레이어 코드에 들어 있었음.
    - 저장소와 달랐던 파일 6개(포커스 링 색 1줄 `bizsms-unify.css`, 디자인 문서 5개)를 저장소 최신본으로 맞춰 반영 → 레이어 상태 「updated」(커밋 6c2924b). 미리보기 확인은 Figma에서 직접.
+
+125) 디자인 시스템 아이콘 이름 정리 (작업 전 버전 기록 「백업 — 아이콘 이름 정리 전」).
+   - 「Block 4 · 아이콘」의 번호 이름 아이콘 105개(예: `Icon / 037 #37`)를 코드 이름으로 바꿈. 규칙: `Icon / 코드 이름 / 크기 · 색` (코드 이름 = `bizsms-icons.jsx`). 예: `Icon / chevD / 12 · gray-400`(선택창 화살표, 화면 1,605곳).
+   - 같은 이름·크기·색이 겹치면 선 굵기를 덧붙임(예: `chatBubble / 20 · brand · 1.5`). 색 이름은 Tailwind 이름(gray-400, green-600 …), 브랜드색은 brand.
+   - 코드에 없는 모양 2개는 새 이름: pause(일시정지), wifi.
+   - 각 아이콘에 설명 「코드 이름 · 크기 · 색」을 넣음. 칸 이름·칸 아래 글자도 새 이름으로 맞춤(예전 칸 이름의 chat·card·send·gear·image·video·ban·bookOpen은 코드 이름 chatBubble·creditcard·paperplane·settings·instagram·youtube·banOctagon·book으로 통일).
+   - 예전 파랑 #3366FF로 남아 있던 아이콘 선 44곳을 브랜드 색 변수(#2563EB)로 연결. 앞쪽 페이지 #3366FF 0곳 확인.
