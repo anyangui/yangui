@@ -381,7 +381,7 @@
   .inspector-knob-row { display: flex; justify-content: center; width: 100%; }
   .inspector-pan { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .inspector-pan-label { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-faint); letter-spacing: 0.05em; text-align: center; }
-  .inspector-hint-sm { font-size: 10.5px; color: var(--text-faint); text-align: center; line-height: 1.45; }
+  .inspector-hint-sm { font-size: 12px; color: var(--text-dim); text-align: center; line-height: 1.5; }
   .inspector-section-label {
     width: 100%; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-faint);
     letter-spacing: 0.08em; text-transform: uppercase; text-align: center;
@@ -757,15 +757,20 @@
     border-radius: 14px;
     border: 1px solid rgba(57,230,192,0.3);
     background: linear-gradient(155deg, rgba(57,230,192,0.12), rgba(140,123,255,0.08));
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    min-height: 150px;
     /* This card grew a lot (GR graphs, presets) without ever getting its own
        scroll — being a plain flex:0 0 auto block, it simply took whatever
        height its content needed, squeezing the chat area below it until the
        chat input row got pushed past the app shell's fixed height and
        clipped (overflow:hidden there, with no scrollbar to reach it). Capping
        it and scrolling internally keeps the chat input always reachable. */
-    max-height: 52vh;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    /* It used to be capped at 52vh, which left the chat log only ~50px once the
+       measurement report was open (messages were squeezed into a sliver under the
+       card). Now the card is the part that shrinks and scrolls, and the chat log
+       below keeps a guaranteed readable height. */
   }
   .master-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
   .master-card-title { font-family: var(--font-display); font-weight: 600; font-size: 16px; }
@@ -828,6 +833,7 @@
   .mreport-row b { font-family: var(--font-mono); font-weight: 500; text-align: right; }
   .mreport-ok { color: var(--accent); }
   .mreport-warn { color: #ffb454; }
+  .mreport-gap span { font-size: 12px; }
   .mreport-note { font-size: 11.5px; color: var(--text-dim); line-height: 1.5; margin-top: 6px; }
   .mreport-spec { width: 100%; height: 84px; display: block; margin-top: 6px; }
   .mreport-legend { display: flex; gap: 12px; font-size: 11px; color: var(--text-dim); margin-top: 2px; flex-wrap: wrap; }
@@ -862,7 +868,7 @@
   .preset-btn-lufs { font-family: var(--font-mono); font-size: 10px; color: var(--text-faint); }
   .preset-btn.active .preset-btn-lufs { color: var(--accent); }
 
-  .chat-scroll { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  .chat-scroll { flex: 1 1 200px; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; min-height: 200px; }
   @media (max-width: 860px) {
     /* At this width the page already scrolls freely (app-shell's height is
        auto, not a fixed viewport box — see the 1300px breakpoint above), so
@@ -4524,7 +4530,11 @@ function MasteringReport({
     className: lufsOk ? 'mreport-ok' : 'mreport-warn'
   }, f1(report.before.lufs), " \u2192 ", f1(report.after.lufs), " LUFS")), React.createElement("div", {
     className: "mreport-row"
-  }, React.createElement("span", null, "\uBAA9\uD45C (", report.mode === 'reference' ? '레퍼런스' : report.presetLabel, ")"), React.createElement("b", null, f1(report.targetLufs), " LUFS")), React.createElement("div", {
+  }, React.createElement("span", null, "\uBAA9\uD45C (", report.mode === 'reference' ? '레퍼런스' : report.presetLabel, ")"), React.createElement("b", null, f1(report.targetLufs), " LUFS")), isFinite(report.after.lufs) && isFinite(report.targetLufs) && React.createElement("div", {
+    className: "mreport-row mreport-gap"
+  }, React.createElement("span", null, "\uBAA9\uD45C\uC640\uC758 \uCC28\uC774"), React.createElement("b", {
+    className: lufsOk ? 'mreport-ok' : 'mreport-warn'
+  }, Math.abs(report.after.lufs - report.targetLufs) < 0.15 ? '목표 도달' : (report.after.lufs < report.targetLufs ? '−' : '+') + Math.abs(report.after.lufs - report.targetLufs).toFixed(1) + ' LU' + (lufsOk ? '' : ' · True Peak 한계로 여기까지'))), React.createElement("div", {
     className: "mreport-row"
   }, React.createElement("span", null, "True Peak"), React.createElement("b", {
     className: tpOk ? 'mreport-ok' : 'mreport-warn'
@@ -4675,7 +4685,8 @@ function WaveformSlot({
   }), React.createElement("div", {
     className: "file-chip"
   }, React.createElement("span", {
-    className: "file-chip-name"
+    className: "file-chip-name",
+    title: fileName
   }, fileName), React.createElement("button", {
     className: "file-clear-btn",
     onClick: onClear,
@@ -4862,7 +4873,8 @@ function ChannelStrip({
   }, React.createElement("div", {
     className: "strip-chno"
   }, isMaster ? 'OUTPUT' : 'CH ' + String(track.index).padStart(2, '0')), React.createElement("div", {
-    className: "strip-name"
+    className: "strip-name",
+    title: track.name
   }, track.shortLabel || track.name))), React.createElement(WaveformSlot, _extends({
     trackId: track.id,
     color: track.color
@@ -5557,7 +5569,7 @@ function App() {
     sat: satAmount,
     deharsh: deharshAmount
   }), [masterAuto, satAmount, deharshAmount]);
-  const [abMatch, setAbMatch] = useState(false);
+  const [abMatch, setAbMatch] = useState(true);
   const [exportBits, setExportBits] = useState('24');
   const [exportRate, setExportRate] = useState(0);
   const matchDb = abMatch && masterReport && isFinite(masterReport.before.lufs) && isFinite(masterReport.after.lufs) ? masterReport.before.lufs - masterReport.after.lufs : 0;
@@ -6823,8 +6835,9 @@ function App() {
       if (commit) setLoopEnabled(true);
     }
   }), React.createElement("div", {
-    className: "timeline-readout"
-  }, loopStart != null && loopEnd != null ? formatTime(loopStart) + ' – ' + formatTime(loopEnd) : '구간 미설정')), React.createElement("div", {
+    className: "timeline-readout",
+    title: "\uD30C\uD615 \uC704\uB97C \uB4DC\uB798\uADF8\uD558\uBA74 \uADF8 \uAD6C\uAC04\uC744 \uBC18\uBCF5 \uC7AC\uC0DD\uD574\uC694"
+  }, loopStart != null && loopEnd != null ? formatTime(loopStart) + ' – ' + formatTime(loopEnd) : '반복 구간 없음')), React.createElement("div", {
     className: "mobile-tabbar"
   }, React.createElement("button", {
     type: "button",
