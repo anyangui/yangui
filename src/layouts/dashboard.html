@@ -33,6 +33,10 @@
   <symbol id="i-close" viewBox="0 0 16 16" stroke-width="1.5"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></symbol>
   <symbol id="i-phone-support" viewBox="0 0 26 26" stroke-width="1.95"><path d="M4.333 15.165V13a8.667 8.667 0 1 1 17.334 0v2.165M4.875 15.168h1.083a1.625 1.625 0 0 1 1.625 1.625v3.25a1.625 1.625 0 0 1-1.625 1.625H4.875a1.625 1.625 0 0 1-1.625-1.625v-3.25a1.625 1.625 0 0 1 1.625-1.625zM20.042 15.168h1.083a1.625 1.625 0 0 1 1.625 1.625v3.25a1.625 1.625 0 0 1-1.625 1.625h-1.083a1.625 1.625 0 0 1-1.625-1.625v-3.25a1.625 1.625 0 0 1 1.625-1.625z"/></symbol>
   <symbol id="i-instagram" viewBox="0 0 16 16" stroke-width="1.8"><path d="M5.333 2.668h5.334a2.667 2.667 0 0 1 2.666 2.667v5.333a2.667 2.667 0 0 1-2.666 2.667H5.333a2.667 2.667 0 0 1-2.666-2.667V5.335a2.667 2.667 0 0 1 2.666-2.667zM10.333 8.001a2.333 2.333 0 1 1-4.666 0 2.333 2.333 0 0 1 4.666 0zM11.333 4.665h.01"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.37 1.9.72 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.59 2.81.72A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" stroke-width="2.2"><path d="M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4"/></symbol>
   <symbol id="i-youtube" viewBox="0 0 16 16" stroke-width="1.8"><path d="M4 4h8a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 6.332v3.333l2.667-1.666z"/></symbol>
 </svg>
 
@@ -52,31 +56,31 @@
       <div class="user-actions"><a class="btn btn--secondary btn--xs" href="#">발신번호 등록</a><a class="btn btn--secondary btn--xs" href="#">정보수정</a><a class="btn btn--secondary btn--xs" href="#">서비스관리</a><button type="button" class="btn btn--secondary btn--xs">로그아웃</button></div>
     </section>
     <nav class="side-menu" aria-label="주 메뉴">
-      <a class="side-item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>대시보드</span></a>
+      <a class="side-item" href="#" data-keywords="홈 home dashboard"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>대시보드</span></a>
       <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>서비스 안내</span></summary>
-        <ul class="side-sub"><li><a href="#">서비스 안내</a></li><li><a href="#">이용가이드</a></li></ul></details>
+        <ul class="side-sub"><li><a href="#" data-keywords="소개 가이드">서비스 안내</a></li><li><a href="#" data-keywords="사용법 시작 도움말">이용가이드</a></li></ul></details>
       <details open><summary class="side-item is-active"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg><span>문자 발송</span></summary>
-        <ul class="side-sub"><li><a href="#" aria-current="page">일반 문자</a></li><li><a href="#">광고 문자</a></li></ul></details>
+        <ul class="side-sub"><li><a href="#" aria-current="page" data-keywords="SMS LMS MMS 발송 보내기 단문 장문">일반 문자</a></li><li><a href="#" data-keywords="마케팅 홍보 발송">광고 문자</a></li></ul></details>
       <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg><span>요금 충전</span></summary>
-        <ul class="side-sub"><li><a href="#">요금 충전</a></li><li><a href="#">계산서 안내</a></li></ul></details>
+        <ul class="side-sub"><li><a href="#" data-keywords="충전하기 결제 포인트">요금 충전</a></li><li><a href="#" data-keywords="세금계산서 현금영수증 입금확인증 발행">계산서 안내</a></li></ul></details>
       <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg><span>주소록</span></summary>
-        <ul class="side-sub"><li><a href="#">주소록 관리</a></li><li><a href="#">주소록 등록</a></li></ul></details>
+        <ul class="side-sub"><li><a href="#" data-keywords="연락처 고객">주소록 관리</a></li><li><a href="#" data-keywords="추가 엑셀">주소록 등록</a></li></ul></details>
       <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-bar"/></svg><span>전송 결과</span><span class="side-count" aria-label="새 결과 5건">5</span></summary>
-        <ul class="side-sub"><li><a href="#">예약 관리</a></li><li><a href="#">문자 전송 결과</a></li><li><a href="#">알림톡</a></li></ul></details>
+        <ul class="side-sub"><li><a href="#" data-keywords="예약발송 스케줄">예약 관리</a></li><li><a href="#" data-keywords="통계 내역">문자 전송 결과</a></li><li><a href="#" data-keywords="카카오 카톡 친구톡">알림톡</a></li></ul></details>
       <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-headset"/></svg><span>고객 센터</span></summary>
-        <ul class="side-sub"><li><a href="#">자주 찾는 질문</a></li><li><a href="#">1:1 상담</a></li><li><a href="#">공지사항</a></li><li><a href="#">이벤트</a></li><li><a href="#">고객의소리</a></li></ul></details>
+        <ul class="side-sub"><li><a href="#" data-keywords="FAQ 답변">자주 찾는 질문</a></li><li><a href="#" data-keywords="문의 채팅">1:1 상담</a></li><li><a href="#" data-keywords="알림">공지사항</a></li><li><a href="#" data-keywords="프로모션 혜택">이벤트</a></li><li><a href="#">고객의소리</a></li></ul></details>
       <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg><span>마이페이지</span></summary>
-        <ul class="side-sub"><li><a href="#">서비스 관리</a></li><li><a href="#">발신번호 등록</a></li><li><a href="#">나의 정보 관리</a></li><li><a href="#">비밀번호 변경</a></li><li><a href="#">사용요금 내역</a></li><li><a href="#">서비스 탈퇴</a></li></ul></details>
+        <ul class="side-sub"><li><a href="#" data-keywords="요금제 설정 알림">서비스 관리</a></li><li><a href="#" data-keywords="번호">발신번호 등록</a></li><li><a href="#" data-keywords="계정 프로필">나의 정보 관리</a></li><li><a href="#" data-keywords="패스워드 보안">비밀번호 변경</a></li><li><a href="#" data-keywords="사용내역 결제 청구 기록">사용요금 내역</a></li><li><a href="#" data-keywords="회원탈퇴">서비스 탈퇴</a></li></ul></details>
     </nav>
-    <label class="pill-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">메뉴 검색</span><input type="search" placeholder="검색어를 입력하세요"></label>
-    <nav class="side-links" aria-label="바로가기"><span class="side-label">바로가기</span><a href="#">이용가이드</a><a href="#">주소록 등록대행</a><a href="#">엑셀 가이드</a><a href="#">원격지원</a><a href="#">발신번호 등록</a></nav>
+    <div class="menu-search"><label class="pill-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">메뉴 검색</span><input type="search" placeholder="검색어를 입력하세요" autocomplete="off" data-menu-search></label></div>
+    <nav class="side-links" aria-label="바로가기"><span class="side-label">바로가기</span><a href="#" data-keywords="사용법 시작 도움말">이용가이드</a><a href="#" data-keywords="대행 서비스">주소록 등록대행</a><a href="#">엑셀 가이드</a><a href="#">원격지원</a><a href="#" data-keywords="번호">발신번호 등록</a></nav>
   </aside>
   <div class="app-main">
     <header class="topbar">
       <a class="logo logo--l" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat-round"/></svg></span><span>Biz <b>SMS</b></span></a>
-      <button type="button" class="round-btn" aria-label="검색" aria-expanded="false" aria-controls="topbar-search" data-search-toggle><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></button>
+      <button type="button" class="round-btn" aria-label="검색" aria-expanded="false" aria-controls="topbar-search" data-search-toggle><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
       <button type="button" class="round-btn round-btn--menu" aria-label="전체 메뉴 열기" data-drawer-open><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
-      <div class="topbar-search" id="topbar-search" hidden><label class="pill-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">메뉴 검색</span><input type="search" placeholder="검색어를 입력하세요"></label></div>
+      <div class="topbar-search" id="topbar-search" hidden><div class="menu-search"><label class="pill-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">메뉴 검색</span><input type="search" placeholder="검색어를 입력하세요" autocomplete="off" data-menu-search></label></div></div>
     </header>
     <main class="app-content" id="content" tabindex="-1">
       <nav class="breadcrumb" aria-label="현재 위치"><ol><li><a href="#">홈</a></li><li><a href="#">문자 발송</a></li><li aria-current="page">일반 문자</li></ol><a class="breadcrumb-back" href="#">이전</a></nav>

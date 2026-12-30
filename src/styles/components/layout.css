@@ -1,14 +1,16 @@
 /* BizSMS 화면 틀 — Header · Sidebar · Footer · Mobile Drawer. 값은 Figma 「디자인 시스템」 페이지의 부품에서 그대로 옮김.
  * 필요: tokens.css, base.css, forms.css(버튼) 다음에 불러온다. 메뉴 열고 닫기는 scripts/layout.js.
- * 그대로 복사해 쓸 HTML: layouts/dashboard.html(로그인 후) · public.html(로그인 전) · landing.html(랜딩)
+ * 그대로 복사해 쓸 HTML: layouts/dashboard.html(로그인 후) · public.html(로그인 전) · landing.html(랜딩, 로그인 후는 landing-member.html)
  *
  * Figma 부품 → 클래스
  *   App Shell          .app > .sidebar + .app-main > (.topbar) + .app-content + .footer
  *   Logo               .logo (사이드바·데스크톱 헤더 32px) / .logo--l (상단바·푸터·모바일 메뉴 36px)
  *   Header Public      .header              Header Dashboard  .header.header--member
+ *   Mega Menu          .gnb > button + .mega   (빠른 실행: .quick-chip)
  *   Header Tablet·Mobile  .topbar           랜딩 상단바(84px)  .topbar.topbar--landing
  *   Sidebar            .sidebar (Public은 + .sidebar--public)
  *   Sidebar Item       .side-item   (지금 메뉴: .is-active)      하위 메뉴  .side-sub a (지금 화면: aria-current="page")
+ *   Menu Search Results  .menu-search > .pill-search (목록 .search-list는 layout.js가 만든다)
  *   Sidebar User Card  .user-card
  *   Mobile Drawer      dialog.drawer        Footer  .footer
  *
@@ -42,32 +44,65 @@
 
 /* ─────────────── Header (데스크톱) ─────────────── */
 .header {
-  position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: var(--space-40); height: 84px; padding: 0 68px;
+  --gnb-w: 88px; --gnb-gap: var(--space-32); --header-px: 68px; --header-gap: var(--space-40); --logo-w: 94px; /* 펼침 메뉴가 같은 값으로 줄을 맞춘다 */
+  position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: var(--header-gap); height: 84px; padding: 0 var(--header-px);
   background: var(--color-surface-base); border-bottom: 1px solid var(--color-border-default);
 }
-.header .logo { font-size: 14px; line-height: 22px; }
+.header .logo { width: var(--logo-w); font-size: 14px; line-height: 22px; }
 .header .logo-mark { border-radius: var(--radius-12); }
-.gnb { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-32); font-size: 14px; line-height: 22px; font-weight: var(--font-weight-bold); }
-.gnb a { width: 88px; border-radius: 4px; text-align: center; color: var(--color-surface-dark-line); white-space: nowrap; }
-.gnb a:is(:hover, [aria-current]) { color: var(--color-brand-primary); }
+.gnb { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--gnb-gap); font-size: 14px; line-height: 22px; font-weight: var(--font-weight-bold); }
+.gnb > :is(a, button) { flex: none; width: var(--gnb-w); margin: 0; padding: 0; border: 0; border-radius: 4px; font: inherit; text-align: center; color: var(--color-surface-dark-line); background: none; white-space: nowrap; }
+.gnb > button { position: relative; cursor: pointer; }
+.gnb > button::before { content: ""; position: absolute; inset: -11px 0; } /* 누르는 높이 44 */
+.gnb > button[aria-expanded="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -22px; height: 2px; background: var(--color-brand-primary); }
+.gnb > :is(a:hover, a[aria-current], button:hover, button[aria-expanded="true"]) { color: var(--color-brand-primary); }
 .header-actions { flex: none; display: flex; align-items: center; gap: var(--space-4); }
 .header-login { padding: 9px var(--space-12); border-radius: var(--radius-8); font-size: 14px; line-height: 22px; font-weight: var(--font-weight-bold); color: var(--color-text-primary); white-space: nowrap; }
 .header-actions .btn { --btn-r: 20px; font-size: 14px; line-height: 22px; font-weight: var(--font-weight-bold); }
 
-.header--member { height: 72px; padding: 0 var(--space-48); }
+.header-profile { display: flex; align-items: center; gap: var(--space-8); height: 40px; padding: 0 var(--space-12); border-radius: 20px; font-size: 13px; line-height: 1.2; font-weight: var(--font-weight-bold); color: var(--color-text-primary); white-space: nowrap; }
+.header-profile .profile-initial { width: 28px; height: 28px; font-size: 12px; color: var(--color-text-inverse); background: var(--color-brand-primary); }
+@media (hover: hover) { .header-profile:hover { background: var(--color-surface-fill); } }
+
+.header--member { --header-px: var(--space-48); --logo-w: auto; height: 72px; }
 .header--member .logo { font-size: 18px; line-height: 26px; }
 .header--member .logo-mark { border-radius: 10px; }
 .header--member .gnb { font-weight: var(--font-weight-medium); }
-.header--member .gnb a { width: auto; }
-.header--member .gnb a:not(:hover, [aria-current]) { color: var(--color-text-primary); }
+.header--member .gnb > a { width: auto; }
+.header--member .gnb > a:not(:hover, [aria-current]) { color: var(--color-text-primary); }
 .header--member .header-actions { gap: var(--space-16); font-size: 14px; line-height: 22px; font-weight: var(--font-weight-medium); white-space: nowrap; }
 
 /* 1280px보다 좁은 PC 창 — 메뉴 사이를 줄여 한 줄을 지킨다 */
 @media (max-width: 1280px) {
-  .header { gap: var(--space-24); padding: 0 var(--layout-gutter); }
-  .gnb { gap: var(--space-20); }
-  .gnb a { width: auto; }
+  .header { --header-px: var(--layout-gutter); --header-gap: var(--space-24); --gnb-gap: var(--space-20); --gnb-w: 78px; }
 }
+
+/* ─────────────── Mega Menu (펼침 메뉴) ─────────────── */
+/* <nav class="gnb"><button aria-expanded="false" aria-controls="mega">문자 발송</button>… <div class="mega" id="mega" hidden>…</div></nav>
+ * 버튼 순서 = .mega-cols 안 ul 순서. 지금 연 칸에는 layout.js가 .is-open을 붙인다 */
+.mega {
+  position: absolute; top: 84px; left: 0; right: 0; padding: var(--space-20) var(--header-px) var(--space-24); font-weight: var(--font-weight-regular);
+  max-height: calc(100vh - 84px); overflow-y: auto; background: var(--color-surface-base); box-shadow: var(--shadow-hover);
+}
+.mega[hidden] { display: none; }
+.mega-cols { display: flex; gap: var(--gnb-gap); padding-left: calc(var(--logo-w) + var(--header-gap)); }
+.mega-cols ul { display: grid; align-content: start; gap: var(--space-12); flex: none; width: var(--gnb-w); margin: 0; padding: 0; list-style: none; }
+.mega-cols li { display: flex; justify-content: center; }
+.mega-cols a { padding: 0 var(--space-2); border-radius: 4px; font-size: 13px; line-height: 24px; color: var(--color-text-secondary); white-space: nowrap; }
+.mega-cols .is-open a { font-weight: var(--font-weight-medium); color: var(--color-text-ink); }
+.mega-cols a:is(:hover, [aria-current="page"]) { font-weight: var(--font-weight-bold); color: var(--color-brand-primary); }
+.mega-quick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-12); margin-top: var(--space-24); padding-top: var(--space-20); border-top: 1px solid var(--color-border-default); font-size: 13px; line-height: 1.2; }
+.mega-quick strong { display: flex; align-items: center; gap: var(--space-6); margin-right: var(--space-8); }
+.mega-quick .icon { width: 14px; height: 14px; }
+.mega-quick strong .icon { color: var(--color-brand-primary); }
+.quick-chip {
+  display: inline-flex; align-items: center; gap: var(--space-6); height: 36px; margin: 0; padding: 0 var(--space-16); border: 1px solid var(--color-border-default); border-radius: 18px;
+  font: inherit; font-weight: var(--font-weight-bold); color: var(--color-text-strong); background: var(--color-surface-base); white-space: nowrap;
+}
+.quick-chip:hover { color: var(--color-brand-primary); border-color: var(--color-brand-primary); }
+.quick-chip:disabled { color: var(--color-text-muted); background: var(--color-surface-subtle); border-color: var(--color-border-default); cursor: not-allowed; }
+.quick-chip:disabled .icon:last-child { width: 12px; height: 12px; }
+
 @media (max-width: 1024px) { .header, .sidebar { display: none; } }
 
 /* ─────────────── Topbar (태블릿·모바일) ─────────────── */
@@ -89,7 +124,8 @@
 .round-btn:focus-visible { box-shadow: var(--focus-ring); }
 @media (hover: hover) { .round-btn:hover { background: var(--color-surface-subtle); } }
 
-/* 검색 버튼을 누르면 상단바 아래에 열리는 칸 (열린 모습은 Figma에 없어 원본 사이트의 동작과 사이드바 검색칸 모양을 따름) */
+/* 검색 버튼을 누르면 상단바 아래에 열리는 칸. 열려 있는 동안 돋보기는 닫기(X)로 바뀐다 */
+[data-search-toggle][aria-expanded="false"] .icon + .icon, [data-search-toggle][aria-expanded="true"] .icon:first-child { display: none; }
 .topbar-search { flex-basis: 100%; padding-bottom: var(--space-12); }
 .topbar-search[hidden] { display: none; }
 
@@ -150,7 +186,30 @@ details[open] > summary.side-item::after, .drawer-group[open] > summary::after {
 .pill-search input::placeholder { color: var(--color-text-tertiary); opacity: 1; }
 .pill-search input:focus { background: var(--color-surface-base); border-color: var(--color-brand-primary); box-shadow: var(--focus-ring); }
 @media (max-width: 768px) { .pill-search input { height: 48px; border-radius: 24px; font-size: 14px; } } /* 모바일 입력칸 48px 규칙 */
-.sidebar .pill-search { padding: 0; margin: var(--space-14) var(--space-20); }
+.sidebar .menu-search { margin: var(--space-14) var(--space-20); }
+
+/* 메뉴 검색 결과 — 검색칸 바로 아래. 자리가 모자라면 layout.js가 .is-up을 붙여 위로 띄운다 */
+.menu-search { position: relative; }
+.search-list {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 50; overflow-y: auto; border: 1px solid var(--color-border-default); border-radius: var(--radius-12);
+  color: var(--color-text-secondary); background: var(--color-surface-base); box-shadow: var(--shadow-hover);
+}
+.search-list[hidden] { display: none; }
+.search-list.is-up { top: auto; bottom: calc(100% + 6px); }
+.search-list a { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-12) var(--space-16); font-size: 12px; line-height: 18px; color: inherit; }
+.search-list a + a { border-top: 1px solid var(--color-border-default); }
+.search-list a > .icon { width: 14px; height: 14px; color: var(--color-text-muted); --icon-w: 1.167; }
+.search-list a > span { flex: 1; min-width: 0; }
+.search-list :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: inherit; }
+.search-list b { font-size: 13px; line-height: 20px; color: var(--color-text-primary); }
+.search-list a::after { /* 오른쪽 화살표 */
+  content: ""; flex: none; width: 12px; height: 12px; background: var(--color-text-muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 9l3-3-3-3'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 9l3-3-3-3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.search-list a:is(:hover, [aria-selected="true"]) { background: var(--color-surface-subtle); }
+.search-list a:is(:hover, [aria-selected="true"]) b { color: var(--color-brand-primary); }
+.search-list p { padding: var(--space-14) var(--space-16); font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
 
 .side-links { display: grid; justify-items: start; gap: var(--space-8); margin-top: var(--space-32); padding: var(--space-16) var(--space-20); border-top: 1px solid var(--color-border-default); }
 .side-links a { font-size: 14px; line-height: 22px; border-radius: 4px; color: var(--color-text-secondary); }

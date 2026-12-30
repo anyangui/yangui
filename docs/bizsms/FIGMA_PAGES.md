@@ -400,4 +400,11 @@
    - 확인: 모바일에서 48px보다 낮은 입력칸 0, 화면·구역 겹침 0, 푸터가 본문을 덮는 화면 0.
 132) 화면 틀 CSS (2026-12-30, Figma는 읽기만 하고 바꾸지 않음). Header · Sidebar · Sidebar User Card · Mobile Drawer · Footer의 값을 `src/styles/components/layout.css`로 옮김. 쓰는 방법과 Figma와 다르게 한 곳은 FRONTEND_STRUCTURE.md 「3단계」.
    - 옮기면서 찾은 Figma 쪽 어긋남(아직 안 고침): Mobile Drawer 설명에 「왼쪽에서 열리는」이라고 적혔지만 실제 화면은 오른쪽, 상단바 검색 버튼이 부품은 38px·화면은 44px, 랜딩 「회원가입」 버튼이 태블릿과 모바일에서 다름, 「대시보드」 메뉴에 하위 메뉴 없이 화살표가 있음.
-   - Figma에 없는 모습: 랜딩 큰 메뉴(메가메뉴), 메뉴 검색 결과 목록.
+   - Figma에 없는 모습: 랜딩 큰 메뉴(메가메뉴), 메뉴 검색 결과 목록. → 133에서 만듦.
+133) 랜딩 펼침 메뉴·메뉴 검색 결과 (2026-12-30, 작업 전 버전 기록 「백업 — 펼침 메뉴·검색 결과 만들기 전 (FIGMA_PAGES 133)」 저장). 99_Archive의 원본 코드 화면을 로컬에서 실행해 크기·자리를 재고 그대로 옮김. 99_Archive는 바꾸지 않음.
+   - 디자인 시스템에 부품 5개: `Mega Menu`(Login=Guest/Member, 1440×329), `Mega Menu Link`(Default/Open/Hover), `Mega Menu Chip`(Default/Hover/Locked), `Menu Search Results`(Results/Empty), `Menu Search Row`(Default/Hover). 설명·크기 표시·스펙 카드 포함. 아이콘 2개(lock 12, closex 18) 추가.
+   - 화면 2개: 「A-4 랜딩 — 펼침 메뉴」(데스크톱 로그인 전·후, 태블릿·모바일은 오른쪽 메뉴), 「D-4 대시보드 — 메뉴 검색 결과」(데스크톱, 태블릿, 모바일, 모바일 결과 없음). 각각 명세 카드 포함. 화면은 모두 70개.
+   - 원본과 일부러 다르게 한 곳: 파랑 #3366FF → 브랜드 #2563EB / 누르지 않은 메뉴 글자는 투명도 35% 대신 text/secondary(읽을 수 있게) / 펼침 메뉴 바탕은 반투명 대신 헤더와 같은 흰색 / 작은 글자 11 → 12px / 모바일 검색칸 44 → 48px / 모바일에서도 「결과가 없습니다」 안내.
+   - 함께 고친 것: `Mobile Drawer`에 빠져 있던 메뉴 3묶음(전송 결과·고객 센터·마이페이지) 추가, 설명의 「왼쪽에서」 → 「오른쪽에서」. Header 설명의 「메가메뉴·모바일 미포함」 고침. 시작하기 「화면 68개」 → 70개.
+   - CSS·동작: `layout.css`(.mega, .quick-chip, .menu-search, .search-list), `layout.js`, 틀 `landing.html`·`landing-member.html`·`dashboard.html`. 쓰는 방법은 FRONTEND_STRUCTURE.md 「3단계」.
+   - 남긴 것: 「프로토타입」·「화면 흐름」 페이지에는 두 화면을 아직 연결하지 않음.

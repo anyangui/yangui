@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>화면 틀 — 랜딩</title>
+<title>화면 틀 — 랜딩 (로그인 전)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="../styles/components/layout.css">
 </head>
 <body>
-<!-- 랜딩 화면 틀: 가로 메뉴 헤더 + 본문 + 푸터. 아래쪽에는 로그인한 회원용 헤더(.header--member)도 보여 준다.
+<!-- 랜딩 화면 틀(로그인 전): 가로 메뉴 헤더 + 펼침 메뉴 + 본문 + 푸터. 아래쪽에는 로그인한 회원용 헤더(.header--member)도 보여 준다.
      href="#"는 자리표시입니다. 실제 .aspx 주소는 확인된 뒤에 넣습니다. -->
 <!-- 아이콘 모음 — 마스터 페이지에 한 번만 넣는다 -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -33,6 +33,10 @@
   <symbol id="i-close" viewBox="0 0 16 16" stroke-width="1.5"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></symbol>
   <symbol id="i-phone-support" viewBox="0 0 26 26" stroke-width="1.95"><path d="M4.333 15.165V13a8.667 8.667 0 1 1 17.334 0v2.165M4.875 15.168h1.083a1.625 1.625 0 0 1 1.625 1.625v3.25a1.625 1.625 0 0 1-1.625 1.625H4.875a1.625 1.625 0 0 1-1.625-1.625v-3.25a1.625 1.625 0 0 1 1.625-1.625zM20.042 15.168h1.083a1.625 1.625 0 0 1 1.625 1.625v3.25a1.625 1.625 0 0 1-1.625 1.625h-1.083a1.625 1.625 0 0 1-1.625-1.625v-3.25a1.625 1.625 0 0 1 1.625-1.625z"/></symbol>
   <symbol id="i-instagram" viewBox="0 0 16 16" stroke-width="1.8"><path d="M5.333 2.668h5.334a2.667 2.667 0 0 1 2.666 2.667v5.333a2.667 2.667 0 0 1-2.666 2.667H5.333a2.667 2.667 0 0 1-2.666-2.667V5.335a2.667 2.667 0 0 1 2.666-2.667zM10.333 8.001a2.333 2.333 0 1 1-4.666 0 2.333 2.333 0 0 1 4.666 0zM11.333 4.665h.01"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.37 1.9.72 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.59 2.81.72A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" stroke-width="2.2"><path d="M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4"/></symbol>
   <symbol id="i-youtube" viewBox="0 0 16 16" stroke-width="1.8"><path d="M4 4h8a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 6.332v3.333l2.667-1.666z"/></symbol>
 </svg>
 
@@ -40,7 +44,33 @@
 <div class="app"><div class="app-main">
     <header class="header">
       <a class="logo" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></span><span>Biz <b>SMS</b></span></a>
-      <nav class="gnb" aria-label="주 메뉴"><a href="#">서비스 안내</a><a href="#">문자 발송</a><a href="#">요금 충전</a><a href="#">주소록</a><a href="#">전송 결과</a><a href="#">고객 센터</a><a href="#">마이페이지</a></nav>
+      <nav class="gnb" aria-label="주 메뉴">
+        <button type="button" aria-expanded="false" aria-controls="mega">서비스 안내</button>
+        <button type="button" aria-expanded="false" aria-controls="mega">문자 발송</button>
+        <button type="button" aria-expanded="false" aria-controls="mega">요금 충전</button>
+        <button type="button" aria-expanded="false" aria-controls="mega">주소록</button>
+        <button type="button" aria-expanded="false" aria-controls="mega">전송 결과</button>
+        <button type="button" aria-expanded="false" aria-controls="mega">고객 센터</button>
+        <button type="button" aria-expanded="false" aria-controls="mega">마이페이지</button>
+        <div class="mega" id="mega" hidden>
+          <div class="mega-cols">
+            <ul aria-label="서비스 안내"><li><a href="#">서비스 안내</a></li><li><a href="#">이용가이드</a></li></ul>
+            <ul aria-label="문자 발송"><li><a href="#">일반 문자</a></li><li><a href="#">광고 문자</a></li></ul>
+            <ul aria-label="요금 충전"><li><a href="#">요금 충전</a></li><li><a href="#">계산서 안내</a></li></ul>
+            <ul aria-label="주소록"><li><a href="#">주소록 관리</a></li><li><a href="#">주소록 등록</a></li></ul>
+            <ul aria-label="전송 결과"><li><a href="#">예약 관리</a></li><li><a href="#">문자 전송 결과</a></li><li><a href="#">알림톡</a></li></ul>
+            <ul aria-label="고객 센터"><li><a href="#">자주 찾는 질문</a></li><li><a href="#">1:1 상담</a></li><li><a href="#">공지사항</a></li><li><a href="#">이벤트</a></li></ul>
+            <ul aria-label="마이페이지"><li><a href="#">서비스 관리</a></li><li><a href="#">발신번호 등록</a></li><li><a href="#">나의 정보 관리</a></li><li><a href="#">비밀번호 변경</a></li><li><a href="#">사용요금 내역</a></li><li><a href="#">서비스 탈퇴</a></li></ul>
+          </div>
+          <div class="mega-quick"><strong><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>빠른 실행 메뉴</strong>
+            <button type="button" class="quick-chip" disabled title="로그인 후 이용 가능합니다"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg>새 문자 작성<svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></button>
+            <button type="button" class="quick-chip" disabled title="로그인 후 이용 가능합니다"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>발신번호 등록<svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></button>
+            <button type="button" class="quick-chip" disabled title="로그인 후 이용 가능합니다"><svg class="icon" aria-hidden="true"><use href="#i-bar"/></svg>발송 현황 확인<svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></button>
+            <button type="button" class="quick-chip" disabled title="로그인 후 이용 가능합니다"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>주소록 관리<svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></button>
+            <button type="button" class="quick-chip" disabled title="로그인 후 이용 가능합니다"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg>요금 충전<svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></button>
+          </div>
+        </div>
+      </nav>
       <div class="header-actions"><a class="header-login" href="#">로그인</a><a class="btn btn--primary btn--m" href="#">회원가입</a></div>
     </header>
     <header class="topbar topbar--landing">
