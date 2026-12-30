@@ -228,6 +228,14 @@
 .field-msg--success { color: var(--color-status-success-text); }
 .field-msg svg { width: 12px; height: 12px; margin: 3px 1px; flex: none; }
 
+/* 모바일(≤768px): 손가락으로 누르기 쉽게 S·M 칸도 L과 같은 48px (XL은 그대로) */
+@media (max-width: 768px) {
+  .input:not(.input--xl), .select:not(.select--xl) {
+    --field-h: 48px; --field-px: 16px; --field-r: var(--radius-12); font-size: 14px; line-height: 22px;
+  }
+  .field-wrap:has(.input, .select) { --wrap-px: 16px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .spinner, .btn.is-loading::before, .field-wrap.is-loading::after { animation-duration: 2.4s; }
   .btn, .input, .select, .toggle, .toggle::after, .radio::after { transition: none; }

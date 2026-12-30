@@ -39,7 +39,7 @@ src/
 
 - 불러오는 순서: `tokens.css` → `base.css` → (다음 단계) 부품 CSS. ASP.NET에서는 마스터 페이지 `<head>`에 넣는다.
 - 글자 클래스: 기본은 `.t-display` `.t-h1` `.t-h2` `.t-h3` `.t-body-l` `.t-body` `.t-body-medium` `.t-caption` `.t-button` (+ 랜딩 `.t-hero` `.t-lead` `.t-title` `.t-kpi` `.t-cta`, 입력 `.t-control`). Figma 「Text / 13 Medium / 행간 140%」 같은 세부 스타일은 `.t-text-13-medium-lh140p`처럼 이름이 그대로 대응한다.
-- 반응형: 태블릿 ≤1024px, 모바일 ≤768px. `--layout-gutter`가 32 → 24 → 16으로 바뀐다.
+- 반응형: 태블릿 ≤1024px, 모바일 ≤768px. `--layout-gutter`가 32 → 24 → 16으로 바뀐다. 모바일에서는 S·M 입력칸·선택칸도 48px로 커진다(XL은 그대로).
 - 확인: Figma 값과 지문(checksum) 비교로 색·간격 131개, 글자 스타일 176개가 모두 같음을 확인했다. 미리보기를 1440·1000·390 폭에서 열어 오류·가로 넘침 없음.
 - 지금 프로토타입(`index.html`, Tailwind)은 그대로 둔다. 새 화면부터 이 파일을 쓴다.
 
