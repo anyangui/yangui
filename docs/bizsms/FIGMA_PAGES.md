@@ -408,3 +408,9 @@
    - 함께 고친 것: `Mobile Drawer`에 빠져 있던 메뉴 3묶음(전송 결과·고객 센터·마이페이지) 추가, 설명의 「왼쪽에서」 → 「오른쪽에서」. Header 설명의 「메가메뉴·모바일 미포함」 고침. 시작하기 「화면 68개」 → 70개.
    - CSS·동작: `layout.css`(.mega, .quick-chip, .menu-search, .search-list), `layout.js`, 틀 `landing.html`·`landing-member.html`·`dashboard.html`. 쓰는 방법은 FRONTEND_STRUCTURE.md 「3단계」.
    - 남긴 것: 「프로토타입」·「화면 흐름」 페이지에는 두 화면을 아직 연결하지 않음.
+134) FE 인계 안내 확인·고침 + 남은 부품 CSS (2026-12-30, 작업 전 버전 기록 「백업 — FE 인계 안내 문구 고치기 전 (FIGMA_PAGES 134)」 저장)
+   - 「개발 인계 — 프론트엔드」 6번 안내를 실제 파일과 대조: ✅ 화면 70개, 옮긴 제안안 14개, 남은 13개 + E-3, 모바일 변형 부품 6개, S-21·S-24 연결은 모두 맞음. 연결 안 된 색 0 · 글자 0도 다시 셈(화면 219 · 제안안 42 · 프로토타입 66장).
+   - 고친 문구: ① 화면에 인스턴스가 아닌 부품이 3가지로 적혀 있었으나 실제로는 체크박스·라디오·토글·Notice·Stat Card·Stepper·아코디언·결제수단·Empty State·Filter Bar 등도 직접 그려져 있음 ② 약관 전문 스크롤 상자는 B-9 말고 H-8~H-8d에도 있음 ③ 새 부품 Mega Menu·Menu Search Results, 작은 화면 전용 부품(Mobile Drawer·Table Card), 모바일 입력칸 48 추가.
+   - 3번 부품 목록에 빠져 있던 부품 두 줄 추가(Field Message·Dropdown List·Date Picker·File Upload·File Item / Table Card·Mobile Drawer·Mega Menu·Menu Search Results). 디자인 시스템 ⑤에 새 부품 타일 5개, 「아이콘 107종 → 109종」 「부품 44개 → 49개」.
+   - Table Card·Data Table Block 설명의 「태블릿·모바일」 → 「모바일(768 이하)」. 실제 화면은 태블릿에서 모두 표를 씀.
+   - 남은 부품 CSS: `src/styles/components/patterns.css`, `src/scripts/date-picker.js`, `src/scripts/file-upload.js`. 쓰는 법은 FRONTEND_STRUCTURE.md 「묶음 부품 쓰는 법」.

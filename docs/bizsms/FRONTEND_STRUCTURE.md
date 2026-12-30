@@ -49,13 +49,23 @@ src/
 | `src/styles/components/forms.css` | Button · Input · Select · Textarea · Checkbox · Radio · Toggle · Field Message · 도는 원 |
 | `src/styles/components/display.css` | Badge · Notice · Toast · Modal · Table · Stat Card · Empty State · Accordion · Page Title · Dropdown |
 | `src/styles/components/navigation.css` | Tab 4종 · Tab Row · Pagination · Breadcrumb · Stepper |
+| `src/styles/components/patterns.css` | Table Card · Data Table Block · Summary Row · Form Field · Form Card · Filter Bar · 기간 묶음 버튼 · Payment Method Card · Date Picker · File Upload · File Item (2026-12-30 추가) |
+| `src/scripts/date-picker.js` · `src/scripts/file-upload.js` | 날짜 선택 · 파일 올리기 동작. 쓰는 화면에만 `</body>` 앞에 넣는다 |
 | `src/styles/components.html` | 모든 부품을 한눈에 보는 미리보기. 쓰는 방법(HTML)도 여기서 그대로 가져간다 |
 
-- 불러오는 순서: `tokens.css` → `base.css` → `forms.css` → `display.css` → `navigation.css`.
+- 불러오는 순서: `tokens.css` → `base.css` → `forms.css` → `display.css` → `navigation.css` → `patterns.css` (틀을 쓰면 그 다음 `layout.css`).
 - Figma 부품 이름과 클래스의 대응표는 각 CSS 파일 맨 위에 있다.
 - 확인: Figma에서 읽은 크기·색·글자·상태 값과 브라우저에서 잰 값 854개를 비교해 모두 같음(글자 폭·줄 높이의 1~3px 이내 차이는 같은 것으로 봄). 1440 · 1000 · 390 · 320 폭에서 오류·가로 넘침 없음.
 - 줄 높이 바로잡음: Figma 「Auto」는 글자 크기의 약 1.2배인데 1단계 `tokens.css`에는 `normal`(Noto Sans KR에서 약 1.45배)로 나가 있었다. `1.2`로 고침(글자 클래스 54개).
-- 아직 만들지 않은 부품: Table Card(모바일 표) · Date Picker · File Upload · Payment Method Card · Filter Bar · Form Field · Form Card · Summary Row(쓰는 화면을 만들 때).
+
+### 묶음 부품 쓰는 법 (2026-12-30 추가, FIGMA_PAGES 134)
+- 모바일 표 카드: 표 HTML은 하나만 만든다. `<table class="table table--cards">`의 칸에 `cell-title` · `cell-meta` · `cell-badge` · `cell-actions` · `data-label="이름"`을 붙이면 768px 이하에서 카드로 바뀐다. 태블릿은 표 그대로다(Figma에서 카드로 바뀌는 화면은 E-5 · F-2 · F-4 · F-5 · F-6 · G-7 · H-5 · S-11 · S-13). `asp:GridView`는 `TemplateField`의 `ItemStyle-CssClass`나 `RowDataBound`에서 붙인다. 회원정보(G-6)·공지(H-3)는 모바일에서도 표라서 `table--cards`를 붙이지 않는다.
+- 날짜 선택: `<div class="date-field" data-date-picker="date|datetime|range" data-min="today">` 안에 입력 칸만 넣는다. 직접 쳐도 되고 달력에서 골라도 된다. `asp:TextBox`를 그대로 쓸 수 있고 「적용」을 누르면 `change` 이벤트가 난다. 서버가 받는 날짜 모양이 다르면 `data-format="yyyy-mm-dd"`처럼 바꾼다(기존 `.aspx`가 받는 모양은 미확인). 분 간격 기본값은 10분이고 `data-minute-step`으로 바꾼다(OPS-16에서 확정).
+- 기간 버튼: 같은 `.filter-bar` 안에서 `data-period="7"`은 오늘까지 7일, `data-period="+30"`은 오늘부터 30일을 채운다.
+- 파일 올리기: 고른 파일은 `<input type="file">`에 그대로 담겨 폼과 함께 간다(`asp:FileUpload AllowMultiple="true"`). 형식·크기·개수 검사는 안내용이므로 서버에서 다시 확인한다(OPS-14). 이 스크립트는 서버로 직접 보내지 않는다. 진행 막대가 필요한 화면은 `file-upload:change` 이벤트를 받아 따로 만든다.
+- UpdatePanel로 화면 일부를 새로 그린 뒤에는 `BizDatePicker.init()` · `BizFileUpload.init()`을 다시 부른다.
+- Figma와 일부러 다르게 한 곳: 파일을 끌어 왔을 때 칸 높이를 192로 유지(Figma 148, 높이가 바뀌면 깜빡임) / E-5~E-8 조회줄은 모바일에서 날짜 두 칸을 한 줄에 놓음(화면은 날짜가 두 줄로 나뉨, 부품 Filter Bar Mobile과 같게) / 태블릿 조회줄 위아래 여백 16(화면은 3~15).
+- 확인: 1440 · 390 폭에서 Figma 값과 비교해 차이는 글자 폭 2px 두 곳뿐. 1440 · 1000 · 834 · 390 · 320 폭에서 가로 넘침 0. 동작 시험 55개(마우스·키보드·직접 입력·지난 시간·파일 형식·크기·개수·끌어다 놓기) 모두 통과.
 
 ### ASP.NET Web Forms에서 쓸 때
 - `asp:TextBox` · `asp:DropDownList` · `asp:Button` · `asp:LinkButton`은 `CssClass`에 클래스를 그대로 넣는다.

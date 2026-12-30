@@ -1,0 +1,289 @@
+/* BizSMS 공통 부품 ⑤ 묶음 — 모바일 표 카드 · 입력 묶음 · 조회줄 · 날짜 선택 · 파일 올리기 · 결제수단. 값은 Figma 「디자인 시스템」 페이지에서 그대로 옮김.
+ * 필요: tokens.css, base.css, forms.css, display.css 다음에 불러온다.
+ * 동작이 있는 부품: 날짜 선택 scripts/date-picker.js · 파일 올리기 scripts/file-upload.js
+ *
+ * Figma 부품 → 클래스
+ *   Table Card           table.table.table--cards   (768px 이하에서 표 한 줄이 카드 한 장으로 바뀜. HTML은 하나)
+ *   Data Table Block     .table-block > .table-wrap + .pagination
+ *   Summary Row          .summary-row > .stat-card 여러 개
+ *   Form Field           .form-field   (안에 .form-label + 입력 칸 + .field-msg)
+ *   Form Card            .form-card    (안에 .form-card-head, .form-field 여러 개, .form-actions)
+ *   Filter Bar           .filter-bar   (E-5~E-8 화면 모양 .filter-bar--compact, 검색줄 .filter-bar--search)
+ *   기간 묶음 버튼        .segmented > button
+ *   Payment Method Card  label.pay-card (여러 장을 .pay-grid로 감싸면 F-1 화면 모양)
+ *   Date Picker          .date-field[data-date-picker]   (달력 .date-panel은 date-picker.js가 만든다)
+ *   File Upload·File Item  .file-upload > .file-drop + .file-list > .file-item
+ */
+
+/* ─────────────── Data Table Block · Summary Row ─────────────── */
+.table-block { display: flex; flex-direction: column; gap: var(--space-16); }
+.table-block > .table-wrap { border: 1px solid var(--color-border-default); border-radius: var(--radius-12); background: var(--color-surface-base); }
+.summary-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-16); }
+@media (max-width: 768px) { .summary-row { grid-template-columns: minmax(0, 1fr); } }
+
+/* 표 칸 안 버튼 두 개 사이 */
+@media (min-width: 769px) { .cell-actions .btn + .btn { margin-left: var(--space-8); } }
+
+/* ─────────────── Table Card (모바일에서 표 한 줄 = 카드 한 장) ─────────────── */
+/* 표 HTML은 그대로 두고 칸에 이름표만 붙인다.
+ * <table class="table table--cards" role="table"> … <tr role="row">
+ *   <td class="cell-title">12월 이벤트 안내</td>  <td class="cell-meta">2026-12-09 10:20</td>  <td class="cell-badge"><span class="badge …"></td>
+ *   <td data-label="수신번호">010-…</td>  <td class="cell-actions"><button class="btn btn--outline btn--xs">…</td>  <td class="cell-hide">카드에서 숨길 칸</td>
+ * role을 적는 이유: display를 바꾸면 화면 낭독기가 표로 읽지 못하기 때문 */
+@media (max-width: 768px) {
+  .table--cards, .table--cards tbody { display: block; }
+  .table--cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table--cards tbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-12); }
+  .table--cards tbody tr {
+    --head: 2; /* 머리 부분 줄 수: 제목 + 날짜 */
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-8); padding: var(--space-16);
+    border: 1px solid var(--color-border-default); border-radius: var(--radius-12); background: var(--color-surface-base);
+  }
+  .table--cards tbody tr:not(:has(> .cell-meta)) { --head: 1; }
+  .table--cards tbody tr::before { content: ""; grid-row: calc(var(--head) + 1); grid-column: 1 / -1; height: 1px; margin: var(--space-12) 0 var(--space-4); background: var(--color-border-default); }
+  .table.table--cards tbody td {
+    grid-column: 1 / -1; order: 1; display: flex; justify-content: space-between; gap: var(--space-12); height: auto; margin-top: var(--space-8); padding: 0; border: 0; background: none;
+    font-weight: var(--font-weight-medium); color: var(--color-text-strong); text-align: right; overflow-wrap: anywhere;
+  }
+  .table--cards tbody td[data-label]::before { content: attr(data-label); flex: none; font-weight: var(--font-weight-regular); color: var(--color-text-tertiary); text-align: left; }
+  .table.table--cards tbody .cell-title { grid-column: 1; grid-row: 1; display: block; margin: 0; font-size: 14px; font-weight: var(--font-weight-bold); color: var(--color-text-primary); text-align: left; }
+  .table.table--cards tbody .cell-meta { grid-column: 1; grid-row: 2; display: block; margin-top: var(--space-4); font-size: 12px; line-height: 18px; font-weight: var(--font-weight-regular); color: var(--color-text-tertiary); text-align: left; }
+  .table.table--cards tbody .cell-badge { grid-column: 2; grid-row: 1 / span var(--head); align-self: start; display: block; margin: 0; }
+  .table.table--cards tbody .cell-actions { order: 2; justify-content: stretch; gap: var(--space-8); margin-top: var(--space-12); }
+  .cell-actions .btn { --btn-h: 48px; --btn-px: 24px; --btn-r: var(--radius-12); --btn-icon: 16px; flex: 1 1 0; min-width: 0; gap: var(--space-8); font-size: 15px; line-height: 22px; font-weight: var(--font-weight-bold); }
+  .table.table--cards tbody .cell-hide { display: none; }
+  .table-block > .table-wrap:has(> .table--cards) { border: 0; border-radius: 0; background: none; overflow: visible; }
+}
+
+/* ─────────────── Form Field · Form Card ─────────────── */
+/* <div class="form-field"><label class="form-label" for="id">수신번호 <span class="required" aria-hidden="true">*</span></label><input id="id" class="input input--l" required><p class="field-msg">도움말</p></div>
+ * 오류일 때: 입력 칸에 aria-invalid="true", 도움말을 .field-msg--error로 바꾼다 */
+.form-field { display: flex; flex-direction: column; gap: var(--space-8); min-width: 0; margin: 0; padding: 0; border: 0; }
+.form-label { display: flex; align-items: center; gap: var(--space-4); padding: 0; font-size: 13px; line-height: 1.2; font-weight: var(--font-weight-bold); color: var(--color-text-strong); }
+.required { color: var(--color-status-danger); }
+.form-field .textarea-count { margin-top: -2px; } /* 입력 칸과 글자 수 사이는 6 */
+
+.form-card {
+  display: flex; flex-direction: column; gap: var(--space-20); padding: var(--space-28);
+  border: 1px solid var(--color-border-default); border-radius: var(--radius-20); background: var(--color-surface-base);
+}
+.form-card-head { display: flex; align-items: center; gap: var(--space-10); }
+.form-card-head > :is(h2, h3) { font-size: 16px; line-height: 1.2; font-weight: var(--font-weight-bold); color: var(--color-text-primary); }
+.form-card-num {
+  display: flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; border-radius: 50%;
+  font-size: 13px; line-height: 1.2; font-weight: var(--font-weight-bold); color: var(--color-text-inverse); background: var(--color-brand-primary);
+}
+.form-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-12); }
+@media (max-width: 768px) { .form-card { padding: var(--space-24); } } /* 모바일 화면(E-2 · G-4)의 카드 안쪽 여백 */
+
+/* ─────────────── Segmented (기간 묶음 버튼) ─────────────── */
+/* <div class="segmented" role="group" aria-label="기간"><button type="button" aria-pressed="true" data-period="7">7일</button>…</div> */
+.segmented { display: inline-flex; flex: none; height: 40px; max-width: 100%; border: 1px solid var(--color-border-default); border-radius: 10px; background: var(--color-surface-base); overflow: hidden; }
+.segmented > button {
+  padding: 0 var(--space-14); border: 0; background: none; cursor: pointer;
+  font-family: var(--font-sans); font-size: 13px; line-height: 1.2; font-weight: var(--font-weight-bold); color: var(--color-text-strong); white-space: nowrap;
+}
+@media (hover: hover) { .segmented > button:hover { background: var(--color-surface-subtle); } }
+.segmented > button[aria-pressed="true"] { color: var(--color-text-inverse); background: var(--color-brand-primary); }
+.segmented > button:focus-visible { box-shadow: inset 0 0 0 2px var(--color-brand-primary); border-radius: 9px; }
+.segmented > button[aria-pressed="true"]:focus-visible { box-shadow: inset 0 0 0 2px var(--color-brand-primary), inset 0 0 0 4px var(--color-surface-base); }
+
+/* ─────────────── Filter Bar (조회줄) ─────────────── */
+/* <div class="filter-bar"><span class="filter-label">조회 기간</span><div class="date-field" data-date-picker="range">…</div>
+ *   <div class="filter-periods"><button class="btn btn--outline btn--m" data-period="1">오늘</button>…</div><button class="btn btn--primary btn--m filter-submit">조회하기</button></div> */
+.filter-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-12); padding: var(--space-16) var(--space-20);
+  border: 1px solid var(--color-border-default); border-radius: var(--radius-16); background: var(--color-surface-base);
+}
+.filter-label { flex: none; font-size: 13px; line-height: 1.2; font-weight: var(--font-weight-bold); color: var(--color-text-strong); }
+.filter-bar .field-wrap--date { width: 160px; }
+.filter-periods { display: flex; gap: var(--space-12); }
+.filter-count { margin-left: auto; font-size: 12px; line-height: 1.2; color: var(--color-text-tertiary); }
+
+/* 화면 E-5 ~ E-8의 조회줄: 작은 날짜 칸 + 기간 묶음 버튼 + 건수 */
+.filter-bar--compact { gap: var(--space-10); padding: 15px var(--space-16); } /* 높이 72 */
+.filter-bar--compact .filter-label { font-size: 14px; color: var(--color-text-primary); }
+.filter-bar--compact .date-field { gap: var(--space-10); font-size: 13px; font-weight: var(--font-weight-regular); }
+.filter-bar--compact .field-wrap--date { --wrap-px: 12px; width: 122px; }
+.filter-bar--compact .field-wrap--date .input { --field-px: 12px; --field-r: 10px; padding-right: 28px; }
+/* 검색줄: 고르기 + 검색어 + 버튼 */
+.filter-bar--search { gap: var(--space-8); padding: var(--space-12); }
+.filter-bar--search .field-wrap--select { flex: none; width: 112px; }
+.filter-bar--search > .input { flex: 1 1 200px; width: auto; min-width: 0; }
+
+@media (max-width: 768px) {
+  .filter-bar:not(.filter-bar--compact, .filter-bar--search) { flex-direction: column; flex-wrap: nowrap; align-items: stretch; padding: var(--space-16); }
+  .filter-bar:not(.filter-bar--compact) .field-wrap--date { flex: 1; width: auto; min-width: 0; }
+  .filter-periods, .filter-bar .date-field { gap: var(--space-8); }
+  .filter-periods .btn { flex: 1; }
+  .filter-periods .btn, .filter-submit.btn { --btn-h: 48px; --btn-px: 24px; --btn-r: var(--radius-12); --btn-icon: 16px; gap: var(--space-8); font-size: 15px; line-height: 22px; font-weight: var(--font-weight-bold); }
+  .filter-periods .btn { --btn-px: 8px; }
+  /* 화면 전용 조회줄도 모바일에서는 부품(Filter Bar Mobile)처럼 날짜 두 칸을 한 줄에, 기간 버튼은 꽉 차게 */
+  .filter-bar--compact { padding: var(--space-16); }
+  .filter-bar--compact .filter-label, .filter-bar--compact .date-field, .filter-bar--compact .segmented { flex: 1 0 100%; }
+  .filter-bar--compact .field-wrap--date { flex: 1; width: auto; }
+  .segmented { height: 48px; border-radius: var(--radius-12); }
+  .segmented > button { flex: 1; padding: 0 var(--space-4); }
+  .filter-bar--compact .field-wrap--date .input { --field-r: var(--radius-12); }
+  .filter-bar--search .field-wrap--select { width: 121px; }
+  .filter-bar--search > .input { flex-basis: 140px; }
+}
+
+/* ─────────────── Payment Method Card (결제수단 고르기) ─────────────── */
+/* <label class="pay-card"><input type="radio" name="pay" class="sr-only"><svg …></svg><span class="pay-name">가상계좌</span><span class="pay-note">1회용</span></label> */
+.pay-card {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-10); width: 160px; padding: var(--space-20) var(--space-16);
+  border: 2px solid var(--color-border-default); border-radius: var(--radius-14); background: var(--color-surface-base); cursor: pointer; text-align: center;
+  font-size: 13px; line-height: 1.2; font-weight: var(--font-weight-medium); color: var(--color-text-primary); transition: border-color .15s, background-color .15s;
+}
+.pay-card > :is(svg, img) { width: 32px; height: 32px; flex: none; }
+.pay-note { font-size: 12px; font-weight: var(--font-weight-regular); color: var(--color-text-tertiary); }
+.pay-card:has(input:checked) { border-color: var(--color-brand-primary); background: var(--color-brand-soft); }
+.pay-card:has(input:checked) .pay-name { font-weight: var(--font-weight-bold); color: var(--color-brand-primary); }
+.pay-card:has(input:focus-visible) { box-shadow: var(--focus-ring); }
+.pay-card:has(input:disabled) { background: var(--color-surface-fill); color: var(--color-text-muted); cursor: not-allowed; }
+.pay-card:has(input:disabled) > :is(svg, img) { opacity: .45; }
+
+/* 화면 F-1: 다섯 장을 나란히, 모바일은 두 장씩 */
+.pay-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: var(--space-8); }
+.pay-grid .pay-card { gap: var(--space-6); width: auto; min-height: 170px; padding: var(--space-12) var(--space-4); border-radius: var(--radius-16); font-weight: var(--font-weight-bold); }
+.pay-grid .pay-card > :is(svg, img) { width: 28px; height: 28px; }
+@media (max-width: 768px) { .pay-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pay-grid .pay-card { min-height: 100px; } }
+
+/* ─────────────── Date Picker (날짜 입력 칸 + 달력) ─────────────── */
+/* <div class="date-field" data-date-picker="date" data-min="today">
+ *   <span class="field-wrap field-wrap--date"><input class="input input--l" placeholder="2026.12.24" aria-label="예약일"></span></div>
+ * data-date-picker: date · datetime · range(입력 칸 두 개). 쓰는 방법은 date-picker.js 맨 위 */
+.date-field { position: relative; display: flex; align-items: center; gap: var(--space-12); font-size: 14px; line-height: 1.2; font-weight: var(--font-weight-medium); color: var(--color-text-tertiary); }
+:where(.date-field) .field-wrap--date { flex: 0 1 auto; width: 100%; min-width: 0; }
+.field-wrap--date .input { padding-right: calc(var(--field-px) + 14px + var(--space-6)); }
+.date-open { position: absolute; top: calc(50% - 7px); right: var(--wrap-px); width: 14px; height: 14px; padding: 0; border: 0; border-radius: 3px; background: none; color: var(--color-text-tertiary); cursor: pointer; }
+.date-open::before {
+  content: ""; position: absolute; inset: 0; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='black' stroke-width='1.167' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.75 2.333h10.5v10.5H1.75zM9.333 1.167V3.5M4.667 1.167V3.5M1.75 5.833h10.5'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='black' stroke-width='1.167' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.75 2.333h10.5v10.5H1.75zM9.333 1.167V3.5M4.667 1.167V3.5M1.75 5.833h10.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.date-open::after { content: ""; position: absolute; inset: -13px -12px; } /* 누르는 영역 38×40 */
+.date-open:disabled { color: var(--color-text-disabled); cursor: not-allowed; }
+
+.date-panel {
+  position: absolute; z-index: 30; top: calc(100% + var(--space-8)); left: 0; width: 312px; padding: var(--space-16);
+  display: flex; flex-direction: column; gap: var(--space-12);
+  border: 1px solid var(--color-border-default); border-radius: var(--radius-16); background: var(--color-surface-base); box-shadow: var(--shadow-hover);
+}
+.date-panel[hidden] { display: none; }
+.date-panel--static { position: static; } /* 늘 펼쳐 두는 달력 */
+.date-head { display: flex; align-items: center; }
+.date-month { flex: 1; font-size: 16px; line-height: 19px; font-weight: var(--font-weight-bold); color: var(--color-text-ink); text-align: center; }
+.date-nav { position: relative; flex: none; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--color-text-tertiary); cursor: pointer; }
+.date-nav::before {
+  content: ""; position: absolute; inset: 0; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.467' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 4L6 8l4 4'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.467' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 4L6 8l4 4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.date-nav--next::before { transform: scaleX(-1); }
+.date-nav::after { content: ""; position: absolute; inset: -12px; }
+.date-nav:disabled { color: var(--color-text-faint); cursor: not-allowed; }
+.date-week, .date-grid { display: grid; grid-template-columns: repeat(7, 40px); }
+.date-week { font-size: 12px; line-height: 18px; font-weight: var(--font-weight-regular); text-align: center; color: var(--color-text-tertiary); }
+.date-week > :first-child { color: var(--color-status-danger); }
+.date-week > :last-child { color: var(--color-brand-primary); }
+
+.date-cell {
+  display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--radius-8); background: none; cursor: pointer;
+  font-family: var(--font-sans); font-size: 14px; line-height: 22px; font-weight: var(--font-weight-regular); color: var(--color-text-ink);
+}
+.date-cell.is-sun { color: var(--color-status-danger); }
+.date-cell.is-sat { color: var(--color-brand-primary); }
+@media (hover: hover) { .date-cell:enabled:hover { background: var(--color-surface-fill); } }
+.date-cell[aria-current="date"] { font-weight: var(--font-weight-bold); color: var(--color-brand-primary); box-shadow: inset 0 0 0 1px var(--color-brand-primary); }
+.date-cell:disabled { color: var(--color-text-disabled); cursor: not-allowed; }
+.date-cell[aria-current="date"]:disabled { color: var(--color-text-disabled); box-shadow: inset 0 0 0 1px var(--color-border-medium); }
+.date-cell.is-outside { color: var(--color-text-faint); cursor: default; }
+.date-cell.is-in-range, .date-cell.is-in-range:enabled:hover { color: var(--color-brand-primary); background: var(--color-brand-soft); border-radius: 0; }
+.date-cell[aria-pressed="true"], .date-cell[aria-pressed="true"]:enabled:hover { font-weight: var(--font-weight-bold); color: var(--color-text-inverse); background: var(--color-brand-primary); border-radius: var(--radius-8); }
+.date-cell:focus-visible { position: relative; box-shadow: var(--focus-ring); }
+
+.date-time { display: flex; align-items: center; gap: var(--space-8); padding-top: var(--space-12); border-top: 1px solid var(--color-border-default); font-size: 14px; line-height: 22px; font-weight: var(--font-weight-medium); color: var(--color-text-ink); }
+.date-time > svg { width: 14px; height: 14px; flex: none; color: var(--color-text-tertiary); }
+.date-time > span:first-of-type { flex: 1; }
+.date-time > .field-wrap { --wrap-px: 14px; flex: none; width: 88px; }
+.date-time .select.select--s { --field-h: 36px; --field-px: 14px; --field-r: 10px; font-size: 13px; line-height: 1.2; } /* 달력 안에서는 모바일도 36 (Figma S-21) */
+.date-foot { display: flex; align-items: center; gap: var(--space-8); }
+.date-summary { flex: 1; min-width: 0; font-size: 12px; line-height: 18px; font-weight: var(--font-weight-regular); color: var(--color-text-tertiary); }
+.date-summary.is-error { color: var(--color-status-danger); }
+
+/* ─────────────── File Upload (파일 올리는 칸) ─────────────── */
+/* <div class="file-upload" data-file-upload data-max-mb="10" data-max-files="5">
+ *   <label class="file-drop"><span class="file-drop-icon"></span><strong class="file-drop-title">파일을 여기로 끌어다 놓으세요</strong>
+ *     <span class="file-drop-help">pdf · jpg · png, 10MB 이하 · 최대 5개</span><span class="btn btn--outline btn--s">파일 선택</span>
+ *     <input type="file" class="sr-only" multiple accept=".pdf,.jpg,.jpeg,.png"></label>
+ *   <ul class="file-list"></ul></div> */
+.file-upload { display: flex; flex-direction: column; gap: var(--space-8); }
+.file-drop {
+  --line: var(--color-border-medium);
+  --dash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Crect width='100%25' height='100%25' rx='12' fill='none' stroke='black' stroke-width='2' stroke-dasharray='6 4'/%3E%3C/svg%3E");
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-8); padding: 25px; /* 안쪽 24 + 선 1 */
+  border-radius: var(--radius-12); background: var(--color-surface-subtle); cursor: pointer; text-align: center;
+}
+/* 점선 6/4 — CSS dashed는 점선 길이를 정할 수 없어 그림으로 그린다 */
+.file-drop::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--line); -webkit-mask: var(--dash); mask: var(--dash); }
+.file-drop-icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; color: var(--color-brand-primary); background: var(--color-brand-soft); }
+.file-drop-icon::before {
+  content: ""; width: 14px; height: 14px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='black' stroke-width='1.167' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.25 8.75v2.333a1.167 1.167 0 0 1-1.167 1.167H2.917a1.167 1.167 0 0 1-1.167-1.167V8.75M9.917 4.667L7 1.75 4.083 4.667M7 1.75v7'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='black' stroke-width='1.167' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.25 8.75v2.333a1.167 1.167 0 0 1-1.167 1.167H2.917a1.167 1.167 0 0 1-1.167-1.167V8.75M9.917 4.667L7 1.75 4.083 4.667M7 1.75v7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.file-drop-title { font-size: 14px; line-height: 22px; font-weight: var(--font-weight-medium); color: var(--color-text-ink); }
+.file-drop-help { font-size: 12px; line-height: 18px; color: var(--color-text-tertiary); }
+.file-drop > .field-msg { align-self: stretch; text-align: left; }
+.file-drop:has(input:focus-visible) { box-shadow: var(--focus-ring); }
+@media (hover: hover) { .file-drop:not(:has(input:disabled)):hover .btn--outline { --btn-bg: var(--color-brand-soft); } }
+
+/* 파일을 끌고 들어왔을 때 — 버튼은 자리만 남기고 숨긴다(칸 높이가 바뀌면 깜빡인다) */
+.file-drop.is-dragover {
+  --line: var(--color-brand-primary); background: var(--color-brand-soft);
+  --dash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Crect width='100%25' height='100%25' rx='12' fill='none' stroke='black' stroke-width='4' stroke-dasharray='6 4'/%3E%3C/svg%3E");
+}
+.file-drop.is-dragover .file-drop-icon { background: var(--color-surface-base); }
+.file-drop.is-dragover .file-drop-title { color: var(--color-brand-primary); }
+.file-drop.is-dragover > :is(.btn, .field-msg) { visibility: hidden; }
+.file-drop.is-error { --line: var(--color-status-danger); }
+.file-drop.is-error .file-drop-icon { color: var(--color-status-danger); background: var(--color-status-danger-soft); }
+.file-drop:has(input:disabled) { --line: var(--color-border-default); background: var(--color-surface-fill); cursor: not-allowed; }
+.file-drop:has(input:disabled) .file-drop-icon { color: var(--color-text-disabled); background: var(--color-surface-base); }
+.file-drop:has(input:disabled) :is(.file-drop-title, .file-drop-help) { color: var(--color-text-disabled); }
+.file-drop:has(input:disabled) .btn { --btn-bg: var(--color-surface-base); --btn-fg: var(--color-text-muted); --btn-line: var(--color-border-default); }
+
+/* 화면 E-2 엑셀 일괄 등록 모양: 실선 2px, 동그라미 없는 큰 아이콘 */
+.file-drop--plain:not(.is-dragover, .is-error) { --line: var(--color-border-default); }
+.file-drop--plain:not(.is-dragover)::before { -webkit-mask: none; mask: none; background: none; border: 2px solid var(--line); border-radius: inherit; }
+.file-drop--plain { padding: 34px 26px; }
+.file-drop--plain .file-drop-icon { width: 36px; height: 36px; color: var(--color-text-tertiary); background: none; }
+.file-drop--plain .file-drop-icon::before { width: 32px; height: 32px; }
+.file-drop--plain .file-drop-title { line-height: 1.2; font-weight: var(--font-weight-bold); color: var(--color-text-primary); }
+.file-drop--plain .file-drop-help { line-height: 20px; }
+
+/* ─────────────── File Item (올린 파일 한 줄) ─────────────── */
+/* <li class="file-item is-done"><span class="file-icon"></span><div class="file-info"><span class="file-name">…</span><span class="file-meta">1.2MB · 올림 완료</span></div><button class="btn btn--link btn--xs">삭제</button></li>
+ * 상태: .is-uploading(이름과 글 사이에 .file-progress style="--value:60%") · .is-done · .is-error. 아무것도 없으면 「골랐지만 아직 안 올림」 */
+.file-list { display: flex; flex-direction: column; gap: var(--space-8); margin: 0; padding: 0; list-style: none; }
+.file-list:empty { display: none; }
+.file-item { display: flex; align-items: center; gap: var(--space-12); min-height: 60px; padding: 3px var(--space-12); border: 1px solid var(--color-border-default); border-radius: var(--radius-12); background: var(--color-surface-base); }
+.file-icon { display: flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; border-radius: var(--radius-8); color: var(--color-text-slate); background: var(--color-surface-fill); }
+.file-icon::before {
+  content: ""; width: 16px; height: 16px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.333' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.333 1.333H4a1.333 1.333 0 0 0-1.333 1.334v10.666A1.333 1.333 0 0 0 4 14.667h8a1.333 1.333 0 0 0 1.333-1.334v-8zM9.333 1.333v4h4'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.333' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.333 1.333H4a1.333 1.333 0 0 0-1.333 1.334v10.666A1.333 1.333 0 0 0 4 14.667h8a1.333 1.333 0 0 0 1.333-1.334v-8zM9.333 1.333v4h4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.file-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.file-name { font-size: 14px; line-height: 22px; font-weight: var(--font-weight-medium); color: var(--color-text-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-meta { font-size: 12px; line-height: 18px; color: var(--color-text-tertiary); }
+.file-progress { height: 4px; border-radius: 2px; background: linear-gradient(var(--color-brand-primary) 0 0) 0 / var(--value, 0%) 100% no-repeat var(--color-surface-fill); overflow: hidden; transition: background-size .2s; }
+.file-item > .btn { flex: none; }
+.file-item.is-done .file-meta { color: var(--color-status-success-text); }
+.file-item.is-error { border-color: var(--color-status-danger-border); }
+.file-item.is-error .file-meta { color: var(--color-status-danger); }
+.file-item.is-error .file-icon { color: var(--color-status-danger); background: var(--color-status-danger-soft); }
+
+@media (prefers-reduced-motion: reduce) { .pay-card, .file-progress { transition: none; } }

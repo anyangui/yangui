@@ -224,6 +224,7 @@
 
 /* ─────────────── Field Message (입력 칸 아래 안내·오류·완료 문구) ─────────────── */
 .field-msg { display: flex; align-items: flex-start; gap: var(--space-4); font-size: 12px; line-height: 18px; color: var(--color-text-tertiary); }
+.field-msg[hidden] { display: none; }
 .field-msg--error { color: var(--color-status-danger); }
 .field-msg--success { color: var(--color-status-success-text); }
 .field-msg svg { width: 12px; height: 12px; margin: 3px 1px; flex: none; }
