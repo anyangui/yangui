@@ -1,7 +1,7 @@
 /* BizSMS 기본 스타일 — tokens.css 다음에 불러온다.
  *   <link rel="stylesheet" href="styles/tokens.css">
  *   <link rel="stylesheet" href="styles/base.css">
- * 화면 전체에 공통인 것만 둔다(글꼴·글자색·바탕·포커스·본문 폭). 부품 모양은 다음 단계(공통 부품)에서 만든다.
+ * 화면 전체에 공통인 것만 둔다(글꼴·글자색·바탕·포커스·본문 폭). 부품 모양은 components/ 폴더에 있다.
  * 색·간격 숫자를 직접 쓰지 말고 tokens.css의 변수를 쓴다. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -26,8 +26,9 @@ img, svg, video { display: block; max-width: 100%; }
 /* 숫자 강조(잔액·건수·KPI) */
 .num { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; }
 
-a { color: var(--color-brand-primary); text-decoration: none; }
-a:hover { color: var(--color-brand-hover); }
+/* :where — 부품 클래스(.btn, .tab 등)가 붙은 링크는 부품 색이 이기도록 우선순위를 0으로 둠 */
+:where(a) { color: var(--color-brand-primary); text-decoration: none; }
+:where(a:hover) { color: var(--color-brand-hover); }
 
 /* 키보드로 이동할 때만 보이는 포커스 링 (Figma 「BizSMS / Focus / Ring」) */
 :focus { outline: none; }

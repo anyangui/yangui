@@ -73,8 +73,8 @@ def comment(tok):
 
 
 def line_height(v):
-    if v in (None, "auto", "AUTO"):
-        return "normal"
+    if v in (None, "auto", "AUTO", "normal"):
+        return "1.2"  # Figma 「Auto」 = 글자 크기의 약 1.2배. CSS normal은 Noto Sans KR에서 약 1.45배라 칸이 커진다
     if v.endswith("%"):
         return f"{float(v[:-1]) / 100:g}"
     return v
