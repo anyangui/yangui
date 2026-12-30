@@ -90,7 +90,7 @@ def letter_spacing(v):
 
 def text_class(name):
     """'Text / 13 Medium / 행간 140%' → 't-text-13-medium-lh140p'."""
-    s = name.lower().replace("행간 ", "lh").replace("%", "p")
+    s = name.lower().replace("행간 ", "lh").replace("문단 ", "p").replace("%", "p")
     s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
     return "t-" + s
 

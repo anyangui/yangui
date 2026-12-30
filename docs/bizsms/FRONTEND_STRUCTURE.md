@@ -33,7 +33,7 @@ src/
 |---|---|
 | `docs/bizsms/design-tokens.json` | 기준 값. Figma 변수·글자·효과 스타일과 1:1 (Figma가 기준) |
 | `scripts/build-tokens.py` | JSON → CSS 변환. 토큰을 바꾸면 JSON만 고치고 `python3 scripts/build-tokens.py` |
-| `src/styles/tokens.css` | 자동 생성. CSS 변수(색 106 · 간격 18 · 모서리 5 · 레이아웃 2 · 아이콘 선 8 · 그림자 3 · 글꼴)와 글자 클래스 176개. 손으로 고치지 않음 |
+| `src/styles/tokens.css` | 자동 생성. CSS 변수(색 106 · 간격 18 · 모서리 5 · 레이아웃 2 · 아이콘 선 8 · 그림자 3 · 글꼴)와 글자 클래스 182개. 손으로 고치지 않음 |
 | `src/styles/base.css` | 화면 공통: 글꼴·글자색·바탕·포커스 링·본문 폭(`.container`)·흰 카드(`.surface-card`)·숫자(`.num`) |
 | `src/styles/preview.html` | 브라우저로 열어 색·글자·간격을 눈으로 확인하는 페이지 |
 

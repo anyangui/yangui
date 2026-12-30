@@ -343,3 +343,9 @@
 .t-text-31-regular { font-family: var(--font-sans); font-size: 31px; line-height: 1.2; font-weight: 400; } /* Text / 31 Regular */
 .t-text-34-bold-lh140p { font-family: var(--font-sans); font-size: 34px; line-height: 1.4; font-weight: 700; } /* Text / 34 Bold / 행간 140% */
 .t-text-16-medium-lh140p { font-family: var(--font-sans); font-size: 16px; line-height: 1.4; font-weight: 500; } /* Text / 16 Medium / 행간 140% */
+.t-text-13-regular-lh27 { font-family: var(--font-sans); font-size: 13px; line-height: 27px; font-weight: 400; } /* Text / 13 Regular / 행간 27 */
+.t-text-13-medium-lh27 { font-family: var(--font-sans); font-size: 13px; line-height: 27px; font-weight: 500; } /* Text / 13 Medium / 행간 27 */
+.t-text-13-bold-lh27 { font-family: var(--font-sans); font-size: 13px; line-height: 27px; font-weight: 700; } /* Text / 13 Bold / 행간 27 */
+.t-text-14-regular-lh27-p6 { font-family: var(--font-sans); font-size: 14px; line-height: 27px; font-weight: 400; } /* Text / 14 Regular / 행간 27 / 문단 6 */
+.t-text-12-regular-lh18-p4 { font-family: var(--font-sans); font-size: 12px; line-height: 18px; font-weight: 400; } /* Text / 12 Regular / 행간 18 / 문단 4 */
+.t-text-13-regular-lh20-p4 { font-family: var(--font-sans); font-size: 13px; line-height: 20px; font-weight: 400; } /* Text / 13 Regular / 행간 20 / 문단 4 */

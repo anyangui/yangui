@@ -3939,6 +3939,90 @@
       "$extensions": {
         "figma": "BizSMS / Text / 16 Medium / 행간 140%"
       }
+    },
+    "Text / 13 Regular / 행간 27": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 400,
+        "fontSize": "13px",
+        "lineHeight": "27px",
+        "letterSpacing": "0"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 13 Regular / 행간 27"
+      }
+    },
+    "Text / 13 Medium / 행간 27": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 500,
+        "fontSize": "13px",
+        "lineHeight": "27px",
+        "letterSpacing": "0"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 13 Medium / 행간 27"
+      }
+    },
+    "Text / 13 Bold / 행간 27": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 700,
+        "fontSize": "13px",
+        "lineHeight": "27px",
+        "letterSpacing": "0"
+      },
+      "$extensions": {
+        "figma": "BizSMS / Text / 13 Bold / 행간 27"
+      }
+    },
+    "Text / 14 Regular / 행간 27 / 문단 6": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 400,
+        "fontSize": "14px",
+        "lineHeight": "27px",
+        "letterSpacing": "0"
+      },
+      "$description": "약관·정책 본문. 문단 사이 6px은 HTML에서 p + p { margin-top: 6px }",
+      "$extensions": {
+        "figma": "BizSMS / Text / 14 Regular / 행간 27 / 문단 6",
+        "figmaParagraphSpacing": "6px"
+      }
+    },
+    "Text / 12 Regular / 행간 18 / 문단 4": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 400,
+        "fontSize": "12px",
+        "lineHeight": "18px",
+        "letterSpacing": "0"
+      },
+      "$description": "약관·정책 부칙. 문단 사이 4px은 HTML에서 p + p { margin-top: 4px }",
+      "$extensions": {
+        "figma": "BizSMS / Text / 12 Regular / 행간 18 / 문단 4",
+        "figmaParagraphSpacing": "4px"
+      }
+    },
+    "Text / 13 Regular / 행간 20 / 문단 4": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontWeight": 400,
+        "fontSize": "13px",
+        "lineHeight": "20px",
+        "letterSpacing": "0"
+      },
+      "$description": "여러 줄 안내 목록. 문단 사이 4px은 HTML에서 p + p { margin-top: 4px }",
+      "$extensions": {
+        "figma": "BizSMS / Text / 13 Regular / 행간 20 / 문단 4",
+        "figmaParagraphSpacing": "4px"
+      }
     }
   },
   "shadow": {
