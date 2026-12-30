@@ -1,0 +1,258 @@
+/* BizSMS 화면 틀 — Header · Sidebar · Footer · Mobile Drawer. 값은 Figma 「디자인 시스템」 페이지의 부품에서 그대로 옮김.
+ * 필요: tokens.css, base.css, forms.css(버튼) 다음에 불러온다. 메뉴 열고 닫기는 scripts/layout.js.
+ * 그대로 복사해 쓸 HTML: layouts/dashboard.html(로그인 후) · public.html(로그인 전) · landing.html(랜딩)
+ *
+ * Figma 부품 → 클래스
+ *   App Shell          .app > .sidebar + .app-main > (.topbar) + .app-content + .footer
+ *   Logo               .logo (사이드바·데스크톱 헤더 32px) / .logo--l (상단바·푸터·모바일 메뉴 36px)
+ *   Header Public      .header              Header Dashboard  .header.header--member
+ *   Header Tablet·Mobile  .topbar           랜딩 상단바(84px)  .topbar.topbar--landing
+ *   Sidebar            .sidebar (Public은 + .sidebar--public)
+ *   Sidebar Item       .side-item   (지금 메뉴: .is-active)      하위 메뉴  .side-sub a (지금 화면: aria-current="page")
+ *   Sidebar User Card  .user-card
+ *   Mobile Drawer      dialog.drawer        Footer  .footer
+ *
+ * 폭: 1025px부터 사이드바·데스크톱 헤더, 1024px 이하는 상단바 + 오른쪽에서 열리는 메뉴 */
+
+/* ─────────────── App Shell ─────────────── */
+.app { display: flex; min-height: 100vh; background: var(--color-surface-base); }
+.app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.app-content { flex: 1; width: 100%; padding: var(--space-28) var(--layout-gutter) 60px; }
+@media (max-width: 1024px) { .app-content { padding-bottom: 56px; } }
+
+/* 키보드 사용자용 — Tab을 처음 눌렀을 때만 보임 */
+.skip-link { position: fixed; top: var(--space-8); left: var(--space-8); z-index: 100; padding: var(--space-10) var(--space-16); border-radius: var(--radius-8); font-weight: var(--font-weight-bold); color: var(--color-text-inverse); background: var(--color-brand-primary); }
+.skip-link:hover { color: var(--color-text-inverse); }
+.skip-link:not(:focus) { transform: translateY(-200%); }
+
+/* 아이콘 자리 — <svg class="icon"><use href="#i-file"/></svg> */
+.icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ─────────────── Logo ─────────────── */
+/* <a class="logo" href="/" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon">…</svg></span><span>Biz <b>SMS</b></span></a> */
+.logo { display: inline-flex; align-items: center; gap: var(--space-8); flex: none; font-size: 18px; line-height: 26px; font-weight: var(--font-weight-bold); color: var(--color-brand-navy); white-space: nowrap; }
+.logo:hover { color: var(--color-brand-navy); }
+.logo b { font-weight: inherit; color: var(--color-brand-primary); }
+.logo-mark { display: grid; place-content: center; width: 32px; height: 32px; border-radius: 10px; color: var(--color-text-inverse); background: var(--color-brand-primary); }
+.logo-mark .icon { width: 18px; height: 18px; }
+.logo--l { gap: var(--space-10); font-size: 24px; line-height: 1.2; }
+.logo--l, .logo--l:hover { color: var(--color-text-primary); }
+.logo--l .logo-mark { width: 36px; height: 36px; border-radius: 11px; }
+.logo--l .logo-mark .icon { width: 20px; height: 20px; }
+
+/* ─────────────── Header (데스크톱) ─────────────── */
+.header {
+  position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: var(--space-40); height: 84px; padding: 0 68px;
+  background: var(--color-surface-base); border-bottom: 1px solid var(--color-border-default);
+}
+.header .logo { font-size: 14px; line-height: 22px; }
+.header .logo-mark { border-radius: var(--radius-12); }
+.gnb { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-32); font-size: 14px; line-height: 22px; font-weight: var(--font-weight-bold); }
+.gnb a { width: 88px; border-radius: 4px; text-align: center; color: var(--color-surface-dark-line); white-space: nowrap; }
+.gnb a:is(:hover, [aria-current]) { color: var(--color-brand-primary); }
+.header-actions { flex: none; display: flex; align-items: center; gap: var(--space-4); }
+.header-login { padding: 9px var(--space-12); border-radius: var(--radius-8); font-size: 14px; line-height: 22px; font-weight: var(--font-weight-bold); color: var(--color-text-primary); white-space: nowrap; }
+.header-actions .btn { --btn-r: 20px; font-size: 14px; line-height: 22px; font-weight: var(--font-weight-bold); }
+
+.header--member { height: 72px; padding: 0 var(--space-48); }
+.header--member .logo { font-size: 18px; line-height: 26px; }
+.header--member .logo-mark { border-radius: 10px; }
+.header--member .gnb { font-weight: var(--font-weight-medium); }
+.header--member .gnb a { width: auto; }
+.header--member .gnb a:not(:hover, [aria-current]) { color: var(--color-text-primary); }
+.header--member .header-actions { gap: var(--space-16); font-size: 14px; line-height: 22px; font-weight: var(--font-weight-medium); white-space: nowrap; }
+
+/* 1280px보다 좁은 PC 창 — 메뉴 사이를 줄여 한 줄을 지킨다 */
+@media (max-width: 1280px) {
+  .header { gap: var(--space-24); padding: 0 var(--layout-gutter); }
+  .gnb { gap: var(--space-20); }
+  .gnb a { width: auto; }
+}
+@media (max-width: 1024px) { .header, .sidebar { display: none; } }
+
+/* ─────────────── Topbar (태블릿·모바일) ─────────────── */
+.topbar { display: none; }
+@media (max-width: 1024px) {
+  .topbar {
+    position: sticky; top: 0; z-index: 40; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-10); min-height: 72px; padding: 0 var(--layout-gutter);
+    background: var(--color-surface-base); border-bottom: 1px solid var(--color-border-default);
+  }
+}
+.topbar .logo { margin: 17.5px auto 17.5px 0; } /* 검색칸이 열려도 첫 줄 높이 72를 지킨다 */
+.round-btn {
+  display: grid; place-content: center; flex: none; width: 44px; height: 44px; margin: 0; padding: 0; border: 1px solid var(--color-border-default); border-radius: 50%;
+  color: var(--color-text-strong); background: var(--color-surface-base); cursor: pointer;
+}
+.round-btn .icon { width: 18px; height: 18px; }
+.round-btn--menu { position: relative; width: 40px; height: 40px; border: 0; box-shadow: 0 4px 12px -2px rgba(0, 0, 0, .12); }
+.round-btn--menu::after { content: ""; position: absolute; inset: -2px; } /* 보이는 크기 40, 누르는 크기 44 */
+.round-btn:focus-visible { box-shadow: var(--focus-ring); }
+@media (hover: hover) { .round-btn:hover { background: var(--color-surface-subtle); } }
+
+/* 검색 버튼을 누르면 상단바 아래에 열리는 칸 (열린 모습은 Figma에 없어 원본 사이트의 동작과 사이드바 검색칸 모양을 따름) */
+.topbar-search { flex-basis: 100%; padding-bottom: var(--space-12); }
+.topbar-search[hidden] { display: none; }
+
+.topbar--landing { min-height: 84px; flex-wrap: nowrap; column-gap: var(--space-8); }
+.topbar-login { font-size: 13px; line-height: 1.2; font-weight: var(--font-weight-bold); color: var(--color-text-primary); padding: var(--space-14) 0; margin-right: var(--space-8); white-space: nowrap; }
+.topbar--landing .btn { --btn-r: 24px; margin-right: var(--space-8); }
+@media (max-width: 389px) { /* 390px보다 좁은 휴대폰 */
+  .topbar-login, .topbar--landing .btn { margin-right: 0; }
+  .topbar--landing .btn { --btn-h: 40px; --btn-px: 14px; font-size: 13px; }
+  .topbar--landing .logo { font-size: 20px; gap: var(--space-6); }
+}
+@media (max-width: 339px) { .topbar-login { display: none; } } /* 로그인은 메뉴 안에도 있음 */
+
+/* ─────────────── Sidebar ─────────────── */
+/* 화면을 내려도 제자리에 있고, 메뉴가 길면 사이드바 안에서만 스크롤된다 */
+.sidebar {
+  position: sticky; top: 0; align-self: flex-start; flex: none; flex-direction: column; width: 260px; height: 100vh; height: 100dvh;
+  overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--color-border-medium) transparent;
+  background: var(--color-surface-base); border-right: 1px solid var(--color-border-default);
+}
+@media (min-width: 1025px) { .sidebar { display: flex; } }
+.sidebar > * { flex: none; }
+.sidebar-top { display: flex; padding: var(--space-16) var(--space-20); }
+
+.side-menu { display: grid; gap: var(--space-4); padding: 0 var(--space-20); }
+.side-item {
+  display: flex; align-items: center; gap: var(--space-10); height: 44px; padding: 0 var(--space-12) 0 var(--space-14); border-radius: var(--radius-12);
+  font-size: 14px; line-height: 22px; font-weight: var(--font-weight-medium); color: var(--color-text-primary); cursor: pointer; list-style: none;
+}
+.side-item::-webkit-details-marker { display: none; }
+.side-item > .icon { color: var(--color-text-slate); }
+.side-item > span:not(.side-count) { flex: 1; min-width: 0; }
+.side-item.is-active { color: var(--color-brand-primary); background: var(--color-brand-soft); }
+.side-count { display: grid; place-content: center; min-width: 20px; height: 20px; padding: 0 var(--space-4); border-radius: 10px; font-size: 12px; line-height: 1.2; font-weight: var(--font-weight-regular); color: var(--color-text-inverse); background: var(--color-brand-primary); }
+/* 아래 화살표 — 하위 메뉴가 있는 항목에만. 열리면 위로 */
+summary.side-item::after, .drawer-group > summary::after {
+  content: ""; flex: none; width: 12px; height: 12px; background: var(--color-text-muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+details[open] > summary.side-item::after, .drawer-group[open] > summary::after { transform: rotate(180deg); }
+
+.side-sub { display: grid; gap: var(--space-2); margin: var(--space-4) 0 0; padding: var(--space-2) var(--space-6) var(--space-4) 13px; list-style: none; }
+.side-sub a { display: flex; align-items: center; height: 33px; padding: 0 9px; border-radius: var(--radius-8); font-size: 13px; line-height: 1.2; color: var(--color-text-body); }
+.side-sub a[aria-current="page"] { color: var(--color-brand-primary); background: var(--color-brand-soft); }
+@media (hover: hover) {
+  .side-item:not(.is-active):hover, .side-sub a:not([aria-current="page"]):hover { background: var(--color-surface-subtle); }
+  .side-links a:hover { color: var(--color-brand-primary); }
+}
+
+/* 검색칸 — 사이드바·상단바 공통 */
+.pill-search { position: relative; display: block; }
+.pill-search .icon { position: absolute; top: calc(50% - 7px); left: var(--space-14); width: 14px; height: 14px; color: var(--color-text-tertiary); pointer-events: none; --icon-w: 2; }
+.pill-search input {
+  display: block; width: 100%; height: 40px; margin: 0; padding: 0 13px 0 35px; border: 1px solid transparent; border-radius: 20px; outline: none; -webkit-appearance: none; appearance: none;
+  font-family: var(--font-sans); font-size: 13px; line-height: 1.4; color: var(--color-text-ink); background: var(--color-surface-fill);
+}
+.pill-search input::placeholder { color: var(--color-text-tertiary); opacity: 1; }
+.pill-search input:focus { background: var(--color-surface-base); border-color: var(--color-brand-primary); box-shadow: var(--focus-ring); }
+@media (max-width: 768px) { .pill-search input { height: 48px; border-radius: 24px; font-size: 14px; } } /* 모바일 입력칸 48px 규칙 */
+.sidebar .pill-search { padding: 0; margin: var(--space-14) var(--space-20); }
+
+.side-links { display: grid; justify-items: start; gap: var(--space-8); margin-top: var(--space-32); padding: var(--space-16) var(--space-20); border-top: 1px solid var(--color-border-default); }
+.side-links a { font-size: 14px; line-height: 22px; border-radius: 4px; color: var(--color-text-secondary); }
+.side-label { font-size: 12px; line-height: 18px; color: var(--color-text-muted); }
+.sidebar--public .side-links { margin-top: auto; }
+.sidebar--public .side-menu { padding-bottom: var(--space-32); }
+.side-contact { display: grid; gap: var(--space-2); padding: var(--space-16) var(--space-20) var(--space-20); border-top: 1px solid var(--color-border-default); }
+.side-contact strong { font-size: 18px; line-height: 26px; color: var(--color-text-primary); }
+
+/* ─────────────── Sidebar User Card ─────────────── */
+.user-card { display: grid; gap: var(--space-12); padding: var(--space-16); }
+.profile { display: flex; align-items: center; gap: var(--space-10); min-width: 0; }
+.profile-initial { display: grid; place-content: center; flex: none; width: 32px; height: 32px; border-radius: 50%; font-size: 13px; line-height: 1.2; font-weight: var(--font-weight-bold); color: var(--color-brand-primary); background: var(--color-brand-soft); }
+.profile-text { min-width: 0; font-size: 12px; line-height: 1.2; color: var(--color-text-tertiary); }
+.profile-text > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-text strong { font-size: 13px; color: var(--color-text-primary); }
+.user-info { display: grid; gap: var(--space-6); margin: 0; font-size: 12px; line-height: 1.2; }
+.user-info > div { display: flex; justify-content: space-between; gap: var(--space-8); }
+.user-info dt { flex: none; color: var(--color-text-tertiary); }
+.user-info dd { min-width: 0; margin: 0; font-weight: var(--font-weight-medium); color: var(--color-text-strong); text-align: right; overflow-wrap: anywhere; }
+.user-balance { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); padding: var(--space-10) var(--space-12); border-radius: var(--radius-12); background: var(--color-surface-subtle); }
+.user-balance p { min-width: 0; font-size: 12px; line-height: 1.2; color: var(--color-text-tertiary); }
+.user-balance strong { margin: 0 var(--space-2); font-size: 20px; color: var(--color-text-primary); }
+.user-balance .btn { --btn-h: 26px; font-weight: var(--font-weight-bold); }
+.user-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); }
+.user-actions .btn { --btn-px: 0; --btn-line: var(--color-border-medium); }
+
+/* ─────────────── Mobile Drawer ─────────────── */
+/* <dialog class="drawer" id="drawer" aria-label="전체 메뉴">. Esc 닫기·포커스 가두기·뒤 화면 막기는 브라우저가 해 준다 */
+.drawer {
+  position: fixed; inset: 0 0 0 auto; width: 320px; max-width: calc(100% - 40px); height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden;
+  color: var(--color-text-primary); background: var(--color-surface-base); box-shadow: -20px 0 40px -10px rgba(15, 23, 41, .25);
+}
+.drawer[open] { display: flex; flex-direction: column; animation: drawer-in .2s ease-out; }
+.drawer::backdrop { background: rgba(17, 24, 39, .5); } /* Figma 뒤 배경: text/ink 50% */
+@keyframes drawer-in { from { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .drawer[open] { animation: none; } }
+html:has(.drawer[open]) { overflow: hidden; }
+.drawer-head { flex: none; display: flex; align-items: center; justify-content: space-between; height: 65px; padding: 0 var(--space-20); border-bottom: 1px solid var(--color-border-default); }
+.drawer-close { position: relative; display: grid; place-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; color: var(--color-text-strong); background: var(--color-surface-fill); cursor: pointer; }
+.drawer-close::after { content: ""; position: absolute; inset: -4px; } /* 누르는 크기 44 */
+.drawer-menu { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.drawer-group { padding: var(--space-6) 0; border-bottom: 1px solid var(--color-border-default); }
+.drawer-group > summary { display: flex; align-items: center; justify-content: space-between; padding: var(--space-14) var(--space-20); font-size: 15px; line-height: 1.2; font-weight: var(--font-weight-bold); cursor: pointer; list-style: none; }
+.drawer-group > summary::-webkit-details-marker { display: none; }
+.drawer-group > summary::after { background: var(--color-text-tertiary); }
+.drawer-group ul { margin: 0; padding: 0; list-style: none; }
+.drawer-group a { display: block; padding: 11px 26px; font-size: 14px; line-height: 1.2; color: var(--color-text-body); }
+.drawer-group a:is(:hover, [aria-current="page"]) { color: var(--color-brand-primary); }
+.drawer-group a[aria-current="page"] { font-weight: var(--font-weight-medium); }
+.drawer :is(summary, a):focus-visible { box-shadow: inset 0 0 0 2px var(--color-brand-primary); } /* 바깥이 잘리므로 안쪽에 그림 */
+.drawer .btn:focus-visible { box-shadow: var(--focus-ring); }
+.drawer-foot { flex: none; display: grid; gap: var(--space-10); padding: var(--space-20); border-top: 1px solid var(--color-border-default); }
+.drawer-foot .profile { gap: var(--space-12); padding: var(--space-12); border-radius: var(--radius-14); background: var(--color-brand-soft); }
+.drawer-foot .profile-initial { width: 40px; height: 40px; font-size: 14px; color: var(--color-text-inverse); background: var(--color-brand-primary); }
+.drawer-foot .profile-text strong { margin-bottom: var(--space-2); font-size: 14px; }
+@media (max-height: 560px) { .drawer[open] { display: block; overflow-y: auto; } } /* 휴대폰을 눕혔을 때는 통째로 스크롤 */
+
+/* ─────────────── Footer ─────────────── */
+/* 푸터 자신의 폭으로 모양을 정한다 — 사이드바가 있는 화면은 창 폭보다 푸터가 좁기 때문 */
+.footer { container-type: inline-size; font-size: 12px; line-height: 18px; color: var(--color-text-muted); background: var(--color-surface-dark); }
+.footer ul { margin: 0; padding: 0; list-style: none; }
+.footer a:not(.logo) { color: inherit; border-radius: 2px; }
+.footer a:not(.logo):hover { color: var(--color-text-inverse); }
+.footer .logo--l { color: var(--color-text-inverse); }
+.footer-inner { padding: 56px var(--space-48) var(--space-40); }
+.footer-main { display: flex; gap: var(--space-64); }
+.footer-brand { flex: none; width: 260px; }
+.footer-brand > p { margin-top: var(--space-14); font-size: 13px; line-height: 1.6; }
+.footer-hotline { display: flex; align-items: center; gap: var(--space-12); margin-top: 22px; line-height: 1.4; }
+.footer-hotline .icon { width: 26px; height: 26px; color: var(--color-text-inverse); }
+.footer-hotline strong { display: block; font-size: 24px; line-height: 1.2; color: var(--color-text-inverse); }
+.footer-brand > .footer-hours { margin-top: var(--space-6); font-size: 12px; line-height: 1.4; color: var(--color-text-slate); }
+.footer-social { display: flex; gap: var(--space-12); margin-top: var(--space-16); }
+.footer .footer-social a { display: grid; place-content: center; width: 36px; height: 36px; border-radius: 50%; color: var(--color-border-strong); background: var(--color-surface-dark-line); }
+.footer-links { flex: 1; min-width: 0; display: flex; justify-content: space-between; gap: var(--space-24); }
+.footer-links h2 { margin-bottom: var(--space-10); font-size: 14px; line-height: 22px; font-weight: var(--font-weight-medium); color: var(--color-text-inverse); white-space: nowrap; }
+.footer-links ul { display: grid; justify-items: start; gap: var(--space-10); white-space: nowrap; }
+.footer-bottom { margin-top: 64px; border-top: 1px solid var(--color-surface-dark-line); padding-top: var(--space-14); }
+.footer-policy { display: flex; flex-wrap: wrap; gap: var(--space-8) var(--space-20); font-size: 13px; line-height: 18px; font-weight: var(--font-weight-medium); color: var(--color-border-strong); }
+.footer-company { display: grid; gap: var(--space-4); margin-top: var(--space-14); font-style: normal; line-height: 1.4; }
+/* 세로줄은 항목마다 앞에 두고, 줄 맨 앞의 것은 왼쪽으로 밀어 가린다 → 줄이 바뀌어도 세로줄이 앞에 남지 않는다 */
+.footer-company { overflow: hidden; }
+.footer-company ul { display: flex; flex-wrap: wrap; margin-left: -18px; }
+.footer-company li { position: relative; padding-left: 18px; }
+.footer-company li::before { content: "|"; position: absolute; left: 0; width: 18px; text-align: center; }
+.footer-company b { color: var(--color-text-inverse); }
+.footer-company small { font-size: 12px; color: var(--color-text-slate); }
+
+@container (max-width: 1019px) { /* Figma Size=Tablet */
+  .footer-inner { padding-inline: var(--space-24); }
+  .footer-main { flex-direction: column; gap: var(--space-40); }
+  .footer-brand { width: auto; }
+  .footer-hotline { margin-top: 26px; }
+  .footer-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-32) var(--space-24); }
+  .footer-links h2 { margin-bottom: var(--space-8); line-height: 23px; }
+  .footer-links ul { gap: var(--space-8); }
+}
+@media (max-width: 768px) { /* Figma Size=Mobile */
+  .footer-inner { padding: 56px var(--space-16) 42px; }
+  .footer-hotline { margin-top: var(--space-18); }
+  .footer-links { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-24); }
+  .footer-bottom { padding-top: var(--space-16); }
+  .footer-company { margin-top: var(--space-16); }
+}

@@ -55,10 +55,39 @@ src/
 - Figma 부품 이름과 클래스의 대응표는 각 CSS 파일 맨 위에 있다.
 - 확인: Figma에서 읽은 크기·색·글자·상태 값과 브라우저에서 잰 값 854개를 비교해 모두 같음(글자 폭·줄 높이의 1~3px 이내 차이는 같은 것으로 봄). 1440 · 1000 · 390 · 320 폭에서 오류·가로 넘침 없음.
 - 줄 높이 바로잡음: Figma 「Auto」는 글자 크기의 약 1.2배인데 1단계 `tokens.css`에는 `normal`(Noto Sans KR에서 약 1.45배)로 나가 있었다. `1.2`로 고침(글자 클래스 54개).
-- 아직 만들지 않은 부품: Header · Sidebar · Footer · Mobile Drawer(다음 단계 「화면 틀」), Table Card(모바일 표) · Date Picker · File Upload · Payment Method Card · Filter Bar · Form Field · Form Card · Summary Row(쓰는 화면을 만들 때).
+- 아직 만들지 않은 부품: Table Card(모바일 표) · Date Picker · File Upload · Payment Method Card · Filter Bar · Form Field · Form Card · Summary Row(쓰는 화면을 만들 때).
 
 ### ASP.NET Web Forms에서 쓸 때
 - `asp:TextBox` · `asp:DropDownList` · `asp:Button` · `asp:LinkButton`은 `CssClass`에 클래스를 그대로 넣는다.
 - `asp:Button`은 `<input type="submit">`으로 나가서 아이콘과 도는 원을 넣을 수 없다. 필요한 곳은 `asp:LinkButton`이나 `<button runat="server">`를 쓴다.
 - `asp:CheckBox` · `asp:RadioButton`은 `CssClass`가 바깥 `<span>`에 붙는다. `InputAttributes.Add("class", "checkbox")`로 입력 칸에 직접 넣는다.
 - 모달은 `<dialog class="modal">`을 `<form runat="server">` 안에 두고 `showModal()`로 연다. 안의 서버 버튼도 그대로 동작한다. 닫기 버튼은 `type="button"`으로 둔다.
+
+## 3단계 완료: 화면 틀 (2026-12-30)
+| 파일 | 내용 |
+|---|---|
+| `src/styles/components/layout.css` | Header(랜딩·회원) · 상단바(태블릿·모바일) · Sidebar(로그인 전·후) · 회원 카드 · Mobile Drawer · Footer · Logo |
+| `src/scripts/layout.js` | 모바일 메뉴 열기·닫기, 상단바 검색칸 열기. `</body>` 바로 앞에서 불러온다 |
+| `src/layouts/dashboard.html` | 로그인 후 화면 틀. 그대로 복사해 본문 자리(`<main>`)만 채운다 |
+| `src/layouts/public.html` | 로그인 전 화면 틀(회원 카드·검색 없음, 고객센터 있음) |
+| `src/layouts/landing.html` | 랜딩 화면 틀(가로 메뉴 헤더). 회원용 헤더 모양도 함께 보여 준다 |
+
+- 불러오는 순서: `navigation.css` 다음에 `layout.css`.
+- 폭: 1025px부터 사이드바, 1024px 이하는 상단바 + 오른쪽에서 열리는 메뉴. 푸터는 창 폭이 아니라 푸터 자신의 폭(1019px 이하이면 태블릿 모양)으로 바뀐다 — 사이드바가 있으면 푸터가 창보다 좁기 때문.
+- 지금 메뉴 표시: 큰 메뉴 `.side-item`에 `is-active` + 그 `<details>`에 `open`, 하위 메뉴 링크에 `aria-current="page"`. 세 가지를 서버에서 화면마다 넣는다.
+- ASP.NET: `<body>` 안 전체를 마스터 페이지로, `<main>` 안을 `ContentPlaceHolder`로. 메뉴 `<dialog>`는 `<form runat="server">` 안에 둔다(로그아웃 버튼이 서버 버튼이 될 수 있게). 이름·잔액 같은 값은 예시이고, 링크 `#`는 실제 `.aspx` 주소가 확인되면 넣는다.
+- 브라우저: `:has()`와 컨테이너 쿼리를 쓴다(Chrome 105 · Edge 105 · Safari 16 · Firefox 121 이상).
+- 확인: Figma에서 읽은 위치·크기 356개와 브라우저에서 잰 값을 비교해 351개가 2px 안에서 같음. 나머지 5개는 글자 상자를 재는 방식·글자 폭 차이(최대 3px, 상자 폭은 18px)로 모양은 같음. 1920~320px 11개 폭에서 가로 넘침·오류 없음. 메뉴 열기·닫기(Esc·바깥·X), 포커스 되돌리기, 끝까지 스크롤을 자동으로 시험함.
+
+### Figma와 일부러 다르게 한 곳
+| 곳 | Figma | CSS | 까닭 |
+|---|---|---|---|
+| 상단바 검색 버튼 | 부품 38px, 화면 44px | 44px | 실제 화면 쪽을 따름(누르기 쉬움) |
+| 랜딩 「회원가입」 | 태블릿 96px·13px 글자, 모바일 104px·15px 글자 | 둘 다 104px·15 Bold | L 버튼 하나로 통일 |
+| 회원 카드 버튼 4개 | 폭 104px 고정, 오른쪽이 11px 빔 | 두 칸으로 꽉 채움 | 위 잔액 상자와 오른쪽 끝을 맞춤 |
+| 「대시보드」 화살표 | 있음 | 없음 | 하위 메뉴가 없음(원본 사이트와 같음) |
+| 열린 메뉴의 화살표 | 아래 | 위 | 열림·닫힘을 구분(원본 사이트와 같음) |
+
+### Figma에 아직 없는 모습
+- 랜딩 가로 메뉴를 눌렀을 때 펼쳐지는 큰 메뉴(원본 사이트에는 있음) — 지금은 누르면 바로 이동하는 링크.
+- 메뉴 검색 결과 목록(원본 사이트에는 있음) — 지금은 입력칸만 있음.
