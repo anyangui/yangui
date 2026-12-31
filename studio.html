@@ -940,6 +940,11 @@
   .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
   @keyframes bounce { 0%,60%,100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-3px); opacity: 1; } }
 
+  .chat-ai-mode { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 16px 0; }
+  .chat-ai-toggle { border: 1px solid var(--border-strong); background: transparent; color: var(--text-dim); border-radius: 999px; padding: 5px 12px; font-size: 12.5px; cursor: pointer; font-family: inherit; }
+  .chat-ai-toggle.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .chat-ai-note { font-size: 11.5px; color: var(--text-dim); line-height: 1.5; flex: 1 1 220px; }
+  .chat-ai-note a { color: var(--accent); }
   .chat-quick-chips {
     flex: 0 0 auto;
     display: flex;
@@ -5244,7 +5249,8 @@ function ChatPanel({
   messages,
   onSend,
   isTyping,
-  onUndo
+  onUndo,
+  ai
 }) {
   const [input, setInput] = useState('');
   const [listening, setListening] = useState(false);
@@ -5379,7 +5385,20 @@ function ChatPanel({
     key: chip,
     className: "quick-chip",
     onClick: () => onSend(chip)
-  }, chip))), voiceNote.text && React.createElement("div", {
+  }, chip))), ai && ai.available && React.createElement("div", {
+    className: "chat-ai-mode"
+  }, !ai.loggedIn ? React.createElement("span", {
+    className: "chat-ai-note"
+  }, "Claude AI \uC5D4\uC9C0\uB2C8\uC5B4\uB294 \uB85C\uADF8\uC778\uD558\uBA74 \uC4F8 \uC218 \uC788\uC5B4\uC694. ", React.createElement("a", {
+    href: 'login.html?next=' + encodeURIComponent('studio.html')
+  }, "\uB85C\uADF8\uC778"), " \xB7 \uC9C0\uAE08\uC740 \uAE30\uBCF8 \uBAA8\uB4DC\uC608\uC694.") : React.createElement(React.Fragment, null, React.createElement("button", {
+    type: "button",
+    className: 'chat-ai-toggle' + (ai.enabled ? ' on' : ''),
+    "aria-pressed": ai.enabled,
+    onClick: ai.onToggle
+  }, ai.enabled ? 'Claude AI 사용 중 · 끄기' : 'Claude AI 엔지니어 켜기'), React.createElement("span", {
+    className: "chat-ai-note"
+  }, ai.enabled ? '대화 글과 믹서 수치가 Anthropic(Claude)으로 전송돼요. 음원은 전송되지 않아요.' : '켜면 자유로운 말로 요청할 수 있어요. 대화 글과 믹서 수치가 Anthropic(Claude)으로 전송되고 음원은 전송되지 않아요.'))), voiceNote.text && React.createElement("div", {
     className: 'chat-voice-note' + (voiceNote.error ? ' err' : ''),
     role: "status"
   }, voiceNote.text), React.createElement("div", {
@@ -5564,6 +5583,20 @@ function App() {
   const [serverInfo, setServerInfo] = useState(null);
   const [serverUser, setServerUser] = useState(null);
   const [isSharing, setIsSharing] = useState(false);
+  const [aiOn, setAiOn] = useState(() => {
+    try {
+      return window.localStorage.getItem('mixdeck_ai_on_v1') === '1';
+    } catch (e) {
+      return false;
+    }
+  });
+  const toggleAi = () => setAiOn(v => {
+    const n = !v;
+    try {
+      window.localStorage.setItem('mixdeck_ai_on_v1', n ? '1' : '0');
+    } catch (e) {}
+    return n;
+  });
   const [masterSig, setMasterSig] = useState(null);
   const [projectNote, setProjectNote] = useState('');
   const [sepRetention, setSepRetention] = useState('once');
@@ -6602,9 +6635,92 @@ function App() {
       undone: true
     } : m));
   };
+  const aiActionsToChat = raw => {
+    const out = [];
+    (raw || []).slice(0, 8).forEach(a => {
+      if (!a || typeof a !== 'object') return;
+      if (a.target === 'master') {
+        if (a.param === 'loudness_preset' && LOUDNESS_ORDER.includes(a.preset)) {
+          if (a.preset !== loudnessTarget) out.push({
+            kind: 'loudnessPreset',
+            param: 'loudnessTarget',
+            before: loudnessTarget,
+            after: a.preset,
+            label: '라우드니스 프리셋 → ' + TARGET_PRESETS[a.preset].label
+          });
+          return;
+        }
+        if (['comp', 'drive', 'width', 'limit'].includes(a.param) && typeof a.value === 'number') {
+          out.push(chatMasterKnobAction(a.param, masterKnobs[a.param], clamp(a.value, 0, 100) - masterKnobs[a.param]));
+          return;
+        }
+        if (a.param === 'master_volume_db' && typeof a.value === 'number') out.push(chatMasterVolumeAction(masterVolume, clamp(a.value, -6, 6) * 100 / 66));
+        return;
+      }
+      const t = TRACKS.find(x => x.id === a.target);
+      if (!t || !buffers[t.id] || typeof a.value !== 'number') return;
+      const st = tracksState[t.id];
+      if (a.param === 'volume_db') out.push(chatVolumeActionDb(t, st.volume, clamp(a.value, -12, 12)));else if (a.param === 'eq_low_db') out.push(chatEqActionDb(t, 'eqLow', st.knobs.eqLow, clamp(a.value, -9, 9)));else if (a.param === 'eq_mid_db') out.push(chatEqActionDb(t, 'eqMid', st.knobs.eqMid, clamp(a.value, -9, 9)));else if (a.param === 'eq_high_db') out.push(chatEqActionDb(t, 'eqHigh', st.knobs.eqHigh, clamp(a.value, -9, 9)));else if (a.param === 'pan') out.push(chatPanAction(t, st.pan, clamp(a.value, -100, 100) - st.pan));else if (a.param === 'mute' || a.param === 'solo') {
+        const on = a.value >= 0.5;
+        out.push(chatBoolAction(t, a.param, st[a.param], on, (a.param === 'mute' ? 'Mute ' : 'Solo ') + (on ? 'ON' : 'OFF')));
+      } else if (a.param === 'humanize') {
+        const v = clamp(Math.round(a.value), 0, 100);
+        out.push({
+          kind: 'track',
+          trackId: t.id,
+          param: 'humanize',
+          before: st.humanize,
+          after: v,
+          label: chatLabel(t) + ' HUMANIZE ' + v + '%'
+        });
+      }
+    });
+    return out.filter(a => a.before !== a.after);
+  };
+  const buildAiState = () => ({
+    tracks: TRACKS.map(t => {
+      const st = tracksState[t.id];
+      return {
+        id: t.id,
+        name: t.name,
+        hasAudio: !!buffers[t.id],
+        vocal: !!t.vocalFocus,
+        volumeDb: (st.volume - 91) * 0.66,
+        pan: st.pan,
+        mute: !!st.mute,
+        solo: !!st.solo,
+        eqLowDb: (st.knobs.eqLow - 50) * 0.3,
+        eqMidDb: (st.knobs.eqMid - 50) * 0.3,
+        eqHighDb: (st.knobs.eqHigh - 50) * 0.3,
+        humanize: st.humanize
+      };
+    }),
+    master: {
+      ...masterKnobs,
+      volumeDb: (masterVolume - 91) * 0.66,
+      loudnessPreset: loudnessTarget,
+      hasAudio: !!buffers.master
+    },
+    report: masterReport ? {
+      lufsBefore: masterReport.before.lufs,
+      lufsAfter: masterReport.after.lufs,
+      targetLufs: masterReport.targetLufs,
+      truePeakAfter: masterReport.after.tp,
+      lraBefore: masterReport.lraBefore,
+      lraAfter: masterReport.lraAfter,
+      hfSpreadBefore: masterReport.hfSpreadBefore,
+      hfSpreadAfter: masterReport.hfSpreadAfter,
+      stale: mixChangedAfterMaster
+    } : null,
+    selectedTrackId: selectedTrackId || null
+  });
   const handleSend = text => {
     const now = new Date();
     const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    const history = messages.slice(-6).map(m => ({
+      role: m.role === 'ai' ? 'assistant' : 'user',
+      text: m.text
+    }));
     setMessages(prev => [...prev, {
       id: prev.length + 1,
       role: 'user',
@@ -6612,6 +6728,34 @@ function App() {
       time
     }]);
     setIsTyping(true);
+    const useClaude = aiOn && serverUser && serverInfo && serverInfo.assistant && serverInfo.assistant.available && window.MD;
+    if (useClaude) {
+      window.MD.api('POST', '/api/assistant', {
+        json: {
+          message: text,
+          state: buildAiState(),
+          history
+        }
+      }).then(res => {
+        const actions = aiActionsToChat(res.actions);
+        actions.forEach(applyChatAction);
+        setMessages(prev => [...prev, {
+          id: prev.length + 1,
+          role: 'ai',
+          text: res.reply,
+          time,
+          actions: actions.length ? actions : undefined
+        }]);
+      }).catch(err => {
+        setMessages(prev => [...prev, {
+          id: prev.length + 1,
+          role: 'ai',
+          text: (err && err.message ? err.message : 'AI 엔지니어에 연결하지 못했어요.') + ' (Claude AI를 끄면 기본 모드로 바로 쓸 수 있어요.)',
+          time
+        }]);
+      }).finally(() => setIsTyping(false));
+      return;
+    }
     setTimeout(() => {
       const actions = parseChatIntent(text, tracksState, masterKnobs, masterVolume, selectedTrackId, loudnessTarget);
       if (actions.length > 0) {
@@ -7338,7 +7482,7 @@ function App() {
     className: "ai-status"
   }, React.createElement("span", {
     className: "status-dot"
-  }), "\uC628\uB77C\uC778 \xB7 Suno \uD2B8\uB799 \uBBF9\uC2F1 \uC5B4\uC2DC\uC2A4\uD134\uD2B8"))), React.createElement("div", {
+  }), aiOn && serverUser && serverInfo && serverInfo.assistant && serverInfo.assistant.available ? 'Claude AI 연결됨 · 믹싱 어시스턴트' : '온라인 · Suno 트랙 믹싱 어시스턴트'))), React.createElement("div", {
     className: "master-card",
     id: "step-master"
   }, React.createElement("div", {
@@ -7546,7 +7690,13 @@ function App() {
     messages: messages,
     onSend: handleSend,
     isTyping: isTyping,
-    onUndo: handleUndoMessage
+    onUndo: handleUndoMessage,
+    ai: {
+      available: !!(serverInfo && serverInfo.assistant && serverInfo.assistant.available),
+      loggedIn: !!serverUser,
+      enabled: aiOn,
+      onToggle: toggleAi
+    }
   }))), showStemModal && (() => {
     const busy = separation.phase === 'uploading' || separation.phase === 'processing' || separation.phase === 'downloading';
     const closeModal = () => {

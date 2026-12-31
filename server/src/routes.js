@@ -4,6 +4,7 @@ const path = require('path');
 const { execFile } = require('child_process');
 const config = require('./config');
 const { createTracks } = require('./tracks');
+const { createAssistant } = require('./assistant');
 const { HttpError, sendJson, readJson, rateLimit, newId } = require('./http-util');
 
 const AUDIO_EXT = new Set(['wav', 'mp3', 'flac', 'm4a', 'aac', 'ogg', 'oga', 'aif', 'aiff']);
@@ -96,12 +97,13 @@ function createRoutes({ db, auth, storage, jobs, mailer, usage }) {
     const eng = await jobs.checkEngine();
     return { status: 200, body: {
       ok: true, version: '0.2.0', auth: true,
-      mail: { available: mailer.available() }, requireVerifiedEmail: config.requireVerifiedEmail,
+      mail: { available: mailer.available() }, assistant: assistant.status(), requireVerifiedEmail: config.requireVerifiedEmail,
       separation: { available: !!eng.ok, engine: eng.engine, note: eng.note },
       limits: { maxUploadMB: Math.round(config.maxUploadBytes / 1048576), maxDurationSec: config.maxDurationSec, maxJobsPerDay: config.maxJobsPerDay, retentionHours: Math.round(config.maxRetentionMs / 3600000), maxTrackMB: Math.round(config.maxTrackBytes / 1048576) },
     } };
   });
 
+  const assistant = createAssistant({ db, usage });
   const tracks = createTracks({ db, storage, mailer, usage, add, helpers: { receiveUpload, probeDuration, needUser, needAdmin, sanitizeName } });
 
   // ---- accounts ----
@@ -237,6 +239,10 @@ function createRoutes({ db, auth, storage, jobs, mailer, usage }) {
     const ym = /^\d{4}-\d{2}$/.test(new URL(ctx.req.url, 'http://x').searchParams.get('month') || '') ? new URL(ctx.req.url, 'http://x').searchParams.get('month') : usage.monthKey();
     return { body: { usage: usage.month(ym), series: usage.series(30) } };
   });
+  add('POST', '/api/assistant', async (ctx) => {
+    const u = needUser(ctx);
+    return { body: await assistant.ask(u, ctx.body, ctx.ip) };
+  }, { json: true });
   add('GET', '/api/admin/users', async (ctx) => { needAdmin(ctx); return { body: { users: qUsers.list.all().map((u) => ({ id: u.id, email: u.email, name: u.name, role: u.role, createdAt: u.created_at, lastLoginAt: u.last_login_at })) } }; });
   add('GET', '/api/admin/jobs', async (ctx) => { needAdmin(ctx); return { body: { jobs: jobs.adminList().map((j) => ({ id: j.id, email: j.email, status: j.status, progress: j.progress, error: j.error, engine: j.engine, retention: j.retention, createdAt: j.created_at, finishedAt: j.finished_at })) } }; });
   add('GET', '/api/admin/inquiries', async (ctx) => { needAdmin(ctx); return { body: { inquiries: qInq.list.all().map((i) => ({ id: i.id, email: i.email, name: i.name, category: i.category, message: i.message, status: i.status, createdAt: i.created_at })) } }; });

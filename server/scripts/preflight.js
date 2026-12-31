@@ -35,6 +35,14 @@ function run(env) {
     (await have('ffmpeg', ['-version'])) ? pass('ffmpeg') : fail('ffmpeg', '스템 분리 결과 인코딩에 필요해요');
     (await have('ffprobe', ['-version'])) ? pass('ffprobe') : warn('ffprobe', '없으면 업로드 길이 검사를 건너뛰어요 (차트 곡 10초~10분 제한이 약해져요)');
 
+    // AI engineer
+    if (config.anthropicConfigured) {
+      pass('AI 엔지니어(Claude)', config.assistantModel);
+      if (!config.costPerMtokInKrw && !config.costPerMtokOutKrw) warn('AI 엔지니어 단가', 'COST_PER_MTOK_INPUT_KRW / OUTPUT_KRW가 없어서 관리자 비용 탭에 AI 비용이 0원으로 나와요');
+      if (!config.monthlyBudgetKrw) warn('AI 엔지니어 비용 상한', 'MONTHLY_BUDGET_KRW가 없으면 호출 횟수 제한(사용자당 하루 ' + config.assistantPerDay + '회)만 비용을 막아요');
+      warn('AI 엔지니어 실검증', '실제 API 키로 메시지를 몇 개 보내 답과 변경 적용을 확인하세요 (자동 점검은 모의 서버로만 했어요). 개인정보처리방침의 [제공업체 보관 정책] 빈칸도 채우세요.');
+    } else warn('AI 엔지니어(Claude)', 'ANTHROPIC_API_KEY가 없어요. 스튜디오는 기본(규칙 기반) 채팅만 써요. 의도한 것이라면 무시하세요.');
+
     // separation engine
     if (config.separator === 'stub') fail('스템 분리 엔진', 'MIXDECK_SEPARATOR=stub은 테스트용이에요. 운영에서는 demucs로 두거나, 분리 기능을 쓰지 않으려면 demucs가 없는 상태로 두세요(화면에 준비 중으로 표시돼요).');
     else if (await have(config.pythonBin, ['-c', 'import demucs, torch'])) {

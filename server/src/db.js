@@ -129,6 +129,12 @@ function openDb() {
       value INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (day, metric)
     );
+    CREATE TABLE IF NOT EXISTS assistant_daily (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      day TEXT NOT NULL,
+      n INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (user_id, day)
+    );
     -- proof that a deletion happened (user-requested, expiry, or after-download)
     CREATE TABLE IF NOT EXISTS audit (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

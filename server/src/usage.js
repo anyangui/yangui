@@ -49,8 +49,9 @@ function createUsage(db) {
       transfer: Math.round(transferBytes / GB * config.costPerGbTransferKrw),
       storage: Math.round(storageBytes / GB * config.costPerGbStorageMonthKrw),
       separation: Math.round(sep.s / 60 * config.costPerSepMinuteKrw),
+      assistant: Math.round(((totals.assistant_in_tokens || 0) / 1e6 * config.costPerMtokInKrw) + ((totals.assistant_out_tokens || 0) / 1e6 * config.costPerMtokOutKrw)),
     };
-    cost.total = cost.fixed + cost.transfer + cost.storage + cost.separation;
+    cost.total = cost.fixed + cost.transfer + cost.storage + cost.separation + cost.assistant;
     const budget = config.monthlyBudgetKrw;
     return {
       month: ym,
@@ -59,11 +60,12 @@ function createUsage(db) {
         downloadBytes: totals.download_bytes || 0, uploadBytes: totals.upload_bytes || 0, mailsSent: totals.mails_sent || 0,
         separationsDone: sep.n, separationsFailed: q.sepFailed.get(from, to).n, separationMinutes: Math.round(sep.s / 6) / 10,
         newUsers: q.newUsers.get(from, to).n,
+        assistantCalls: totals.assistant_calls || 0, assistantInTokens: totals.assistant_in_tokens || 0, assistantOutTokens: totals.assistant_out_tokens || 0, assistantCacheReadTokens: totals.assistant_cache_read_tokens || 0,
       },
       now: { users: q.users.get().n, filesBytes: files.bytes, files: files.n, tracksBytes: tracks.bytes, tracks: tracks.n },
       estimate: cost,
       budget: { monthlyKrw: budget, usedPct: budget ? Math.round(cost.total / budget * 1000) / 10 : null, exceeded: !!budget && cost.total >= budget },
-      pricesSet: !!(config.fixedMonthlyKrw || config.costPerGbTransferKrw || config.costPerGbStorageMonthKrw || config.costPerSepMinuteKrw),
+      pricesSet: !!(config.fixedMonthlyKrw || config.costPerGbTransferKrw || config.costPerGbStorageMonthKrw || config.costPerSepMinuteKrw || config.costPerMtokInKrw || config.costPerMtokOutKrw),
     };
   }
 

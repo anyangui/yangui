@@ -20,10 +20,11 @@ ENV NODE_ENV=production \
     PORT=8080
 
 WORKDIR /app
-COPY server/package.json server/package.json
+COPY server/package.json server/package-lock.json server/
+RUN cd server && npm ci --omit=dev
 COPY server/src server/src
 COPY server/separator server/separator
-COPY index.html studio.html admin.html login.html signup.html account.html contact.html privacy.html terms.html abtest.html styles.css md-client.js md-dsp.js ./
+COPY *.html styles.css md-client.js md-dsp.js ./
 
 RUN mkdir -p /data && chown -R node:node /data /app
 USER node

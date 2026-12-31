@@ -50,5 +50,15 @@ module.exports = {
   costPerGbStorageMonthKrw: Number(env.COST_PER_GB_STORAGE_MONTH_KRW) || 0,
   costPerSepMinuteKrw: Number(env.COST_PER_SEP_MINUTE_KRW) || 0,
   monthlyBudgetKrw: Number(env.MONTHLY_BUDGET_KRW) || 0, // 0 = no budget guard
+  // In-app AI assistant (Claude). Server-side only; the key never reaches the browser.
+  anthropicConfigured: !!(env.ANTHROPIC_API_KEY || env.ANTHROPIC_AUTH_TOKEN),
+  anthropicBaseUrl: env.ANTHROPIC_BASE_URL || '', // for tests / a gateway
+  assistantModel: env.ASSISTANT_MODEL || 'claude-opus-5-6',
+  assistantEffort: ['low', 'medium', 'high'].includes(env.ASSISTANT_EFFORT) ? env.ASSISTANT_EFFORT : 'low',
+  assistantPerDay: num(env.ASSISTANT_PER_DAY, 30),
+  assistantMaxOutputTokens: num(env.ASSISTANT_MAX_OUTPUT_TOKENS, 2000),
+  assistantRefusalFallback: env.ASSISTANT_REFUSAL_FALLBACK !== '0',
+  costPerMtokInKrw: Number(env.COST_PER_MTOK_INPUT_KRW) || 0,
+  costPerMtokOutKrw: Number(env.COST_PER_MTOK_OUTPUT_KRW) || 0,
   requireVerifiedEmail: env.REQUIRE_VERIFIED_EMAIL === '1',
 };
