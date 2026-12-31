@@ -37,9 +37,14 @@
       <button class="tab" data-v="new" type="button">신곡</button>
     </div>
     <select class="select" id="genre" aria-label="장르"><option value="">전체 장르</option></select>
+    <select class="select" id="country" aria-label="국가"><option value="">전체 국가</option></select>
     <input class="input" id="q" type="search" placeholder="곡 · 아티스트 검색" aria-label="검색">
     <a class="btn btn-primary btn-sm" href="publish.html">내 곡 올리기</a>
   </div>
+  <section id="discoverBox" class="card" hidden style="margin-bottom:16px">
+    <div class="row space"><div><h2 style="margin:0">새로 올라온 곡 · 공정 노출</h2><p class="card-sub" style="margin:4px 0 0">최근 3일 안에 올라온 곡 중 <b>아직 덜 들린 곡부터</b>, 순서는 매번 무작위로 보여줘요. 순위와 상관없이 모든 신곡이 먼저 들려질 기회를 가져요.</p></div><button class="btn btn-ghost btn-sm" id="reshuffle" type="button">다시 섞기</button></div>
+    <ul class="chart-list" id="discoverList" style="margin-top:12px"></ul>
+  </section>
   <ul class="chart-list" id="list"></ul>
   <p class="muted" id="empty" hidden style="text-align:center;margin:30px 0">아직 곡이 없어요. 첫 번째로 올려보세요!</p>
   <div class="player-bar" id="bar" aria-live="polite">
@@ -57,12 +62,15 @@
 <script src="md-client.js"></script>
 <script>
 (async function () {
+  var COUNTRIES = { KR: '한국', US: '미국', JP: '일본', CN: '중국', GB: '영국', DE: '독일', FR: '프랑스', ES: '스페인', BR: '브라질', IN: '인도', ID: '인도네시아', TH: '태국', VN: '베트남', PH: '필리핀', AU: '호주', CA: '캐나다', MX: '멕시코', OTHER: '기타' };
   var GENRES = { pop: '팝', rock: '록', hiphop: '힙합', rnb: 'R&B', ballad: '발라드', edm: '일렉트로닉', jazz: '재즈', classical: '클래식', folk: '포크', ost: 'OST', ambient: '앰비언트', other: '기타' };
-  var ORIGIN = { ai: 'AI', human: '사람', mixed: '혼합' };
+  var ORIGIN = { ai: 'AI', human: '사람', mixed: 'AI+사람' };
   var nav = await MD.mountNav();
   var box = document.getElementById('box'), app = document.getElementById('app');
   if (!nav.health) { MD.noServerNotice(box); return; }
   app.hidden = false;
+  var countrySel = document.getElementById('country');
+  Object.keys(COUNTRIES).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = COUNTRIES[k]; countrySel.appendChild(o); });
   var genreSel = document.getElementById('genre');
   Object.keys(GENRES).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = GENRES[k]; genreSel.appendChild(o); });
 
@@ -75,21 +83,37 @@
     return '<li class="chart-row' + (current === t.id ? ' playing' : '') + '" data-id="' + t.id + '">' +
       '<div class="chart-rank">' + (view === 'new' ? '' : i + 1) + '</div>' +
       '<button class="chart-play" type="button" aria-label="재생 ' + MD.esc(t.title) + '" data-act="play"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>' +
-      '<div class="chart-info"><div class="chart-title">' + MD.esc(t.title) + '</div><div class="chart-meta"><span>' + MD.esc(t.artist) + '</span><span>' + (GENRES[t.genre] || '') + '</span><span>' + fmt(t.duration) + '</span>' +
+      '<div class="chart-info"><div class="chart-title">' + MD.esc(t.title) + '</div><div class="chart-meta"><span>' + MD.esc(t.artist) + '</span><span>' + (GENRES[t.genre] || '') + '</span>' + (t.country ? '<span>' + (COUNTRIES[t.country] || '') + '</span>' : '') + '<span>' + fmt(t.duration) + '</span>' +
       chip('보컬', t.vocal) + chip('작사', t.lyrics) + chip('작곡', t.composition) + (t.tool ? '<span class="chip">' + MD.esc(t.tool) + '</span>' : '') + '</div></div>' +
       '<div class="chart-actions"><button class="icon-btn' + (t.liked ? ' on' : '') + '" data-act="like" type="button" aria-pressed="' + t.liked + '">♥ ' + t.likes + '</button>' +
       '<span class="faint" style="font-size:12.5px" title="끝까지 들은 서로 다른 청취자">▶ ' + t.plays + '</span>' +
-      '<button class="icon-btn" data-act="share" type="button">공유</button><button class="icon-btn" data-act="report" type="button">신고</button></div></li>';
+      '<button class="icon-btn" data-act="share" type="button" aria-expanded="false">공유</button><button class="icon-btn" data-act="report" type="button">신고</button></div>' +
+      '<div class="chart-share-menu" hidden><button class="icon-btn" data-act="copylink" type="button">링크 복사</button><button class="icon-btn" data-act="card" type="button">카드 이미지 저장</button><button class="icon-btn" data-act="embed" type="button">임베드 코드 복사</button></div></li>';
   }
   async function load() {
     var p = new URLSearchParams();
     p.set('sort', view === 'new' ? 'new' : 'chart'); if (view !== 'new') p.set('period', view);
     if (genreSel.value) p.set('genre', genreSel.value);
+    if (countrySel.value) p.set('country', countrySel.value);
     var q = document.getElementById('q').value.trim(); if (q) p.set('q', q);
     try { tracks = (await MD.api('GET', '/api/tracks?' + p)).tracks; } catch (e) { MD.toast(e.message); return; }
     document.getElementById('list').innerHTML = tracks.map(rowHtml).join('');
     document.getElementById('empty').hidden = tracks.length > 0;
+    loadDiscover();
   }
+  var discover = [];
+  async function loadDiscover() {
+    var box = document.getElementById('discoverBox');
+    if (view === 'new') { box.hidden = true; return; } // the new-songs tab already lists everything newest first
+    var p = new URLSearchParams({ sort: 'discover', limit: '6' });
+    if (genreSel.value) p.set('genre', genreSel.value);
+    if (countrySel.value) p.set('country', countrySel.value);
+    try { discover = (await MD.api('GET', '/api/tracks?' + p)).tracks; } catch (e) { discover = []; }
+    box.hidden = !discover.length;
+    document.getElementById('discoverList').innerHTML = discover.map(function (t) { return rowHtml(t, 0).replace('<div class="chart-rank">1</div>', '<div class="chart-rank">NEW</div>'); }).join('');
+  }
+  document.getElementById('reshuffle').addEventListener('click', loadDiscover);
+  countrySel.addEventListener('change', load);
   document.getElementById('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('.tab'); if (!b) return;
     view = b.dataset.v; [].forEach.call(this.children, function (c) { c.classList.toggle('active', c === b); }); load();
@@ -110,7 +134,7 @@
   }
   // a play is reported once the listener has actually heard enough (counted from real playback time)
   audio.addEventListener('timeupdate', function () {
-    var t = tracks.find(function (x) { return x.id === current; });
+    var t = tracks.concat(discover).find(function (x) { return x.id === current; });
     document.getElementById('seekFill').style.width = (audio.duration ? audio.currentTime / audio.duration * 100 : 0) + '%';
     if (!t || counted || !token) return;
     var dt = audio.currentTime - lastT; lastT = audio.currentTime;
@@ -129,19 +153,52 @@
   document.getElementById('npToggle').addEventListener('click', function () { audio.paused ? audio.play() : audio.pause(); });
   document.getElementById('seek').addEventListener('click', function (e) { var r = this.getBoundingClientRect(); if (audio.duration) audio.currentTime = (e.clientX - r.left) / r.width * audio.duration; });
 
-  document.getElementById('list').addEventListener('click', async function (e) {
+  async function copyText(text, msg) {
+    try { await navigator.clipboard.writeText(text); MD.toast(msg); } catch (ex) { prompt('복사하세요', text); }
+  }
+  // 1080x1080 share card drawn in the browser (nothing is uploaded) for stories/posts
+  function makeCard(t) {
+    var c = document.createElement('canvas'); c.width = 1080; c.height = 1080;
+    var x = c.getContext('2d'), FONT = '"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+    var g = x.createLinearGradient(0, 0, 1080, 1080); g.addColorStop(0, '#0e1016'); g.addColorStop(1, '#1b2030'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1080);
+    var glow = x.createRadialGradient(860, 220, 20, 860, 220, 520); glow.addColorStop(0, 'rgba(57,230,192,.30)'); glow.addColorStop(1, 'rgba(57,230,192,0)'); x.fillStyle = glow; x.fillRect(0, 0, 1080, 1080);
+    x.fillStyle = '#39e6c0'; x.font = '700 40px ' + FONT; x.fillText('MixDeck AI 차트', 80, 120);
+    function wrap(text, maxW, font, maxLines) {
+      x.font = font; var lines = [], line = '';
+      Array.from(text).forEach(function (ch) { if (x.measureText(line + ch).width > maxW) { lines.push(line); line = ch; } else line += ch; });
+      if (line) lines.push(line);
+      if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + '…'; }
+      return lines;
+    }
+    x.fillStyle = '#e9ebef'; var ty = 430;
+    wrap(t.title, 920, '800 84px ' + FONT, 3).forEach(function (l) { x.fillText(l, 80, ty); ty += 104; });
+    x.fillStyle = '#8d94a3'; x.font = '500 46px ' + FONT; x.fillText(t.artist.slice(0, 28), 80, ty + 20);
+    var tags = ['보컬 ' + ORIGIN[t.vocal], '작사 ' + ORIGIN[t.lyrics], '작곡 ' + ORIGIN[t.composition]], tx = 80, tyy = 860;
+    x.font = '600 34px ' + FONT;
+    tags.forEach(function (tag) { var w = x.measureText(tag).width + 44; x.strokeStyle = tag.indexOf('AI') >= 0 && tag.indexOf('사람') < 0 ? '#8c7bff' : '#39e6c0'; x.lineWidth = 3; x.beginPath(); x.roundRect(tx, tyy - 40, w, 62, 31); x.stroke(); x.fillStyle = x.strokeStyle; x.fillText(tag, tx + 22, tyy + 4); tx += w + 16; });
+    x.fillStyle = '#565e6d'; x.font = '500 32px ' + FONT;
+    x.fillText((GENRES[t.genre] || '') + (t.country ? ' · ' + (COUNTRIES[t.country] || '') : '') + '  |  ' + location.host + '/t/' + t.id, 80, 980);
+    c.toBlob(function (blob) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mixdeck-' + t.id.slice(0, 8) + '.png';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      MD.toast('카드 이미지를 저장했어요.');
+    }, 'image/png');
+  }
+  document.getElementById('list').addEventListener('click', onRowClick);
+  document.getElementById('discoverList').addEventListener('click', onRowClick);
+  async function onRowClick(e) {
     var btn = e.target.closest('[data-act]'); if (!btn) return;
-    var row = btn.closest('.chart-row'), t = tracks.find(function (x) { return x.id === row.dataset.id; });
+    var row = btn.closest('.chart-row'), t = tracks.concat(discover).find(function (x) { return x.id === row.dataset.id; });
     var act = btn.dataset.act;
     if (act === 'play') return play(t);
     if (act === 'like') {
       if (!nav.user) { location.href = 'login.html?next=chart.html'; return; }
       try { await MD.api(t.liked ? 'DELETE' : 'POST', '/api/tracks/' + t.id + '/like'); t.liked = !t.liked; t.likes += t.liked ? 1 : -1; row.outerHTML = rowHtml(t, tracks.indexOf(t)); } catch (ex) { MD.toast(ex.message); }
     }
-    if (act === 'share') {
-      var url = location.origin + '/chart.html#t=' + t.id;
-      try { await navigator.clipboard.writeText(url); MD.toast('링크를 복사했어요.'); } catch (ex) { prompt('링크를 복사하세요', url); }
-    }
+    if (act === 'share') { var m = row.querySelector('.chart-share-menu'); m.hidden = !m.hidden; btn.setAttribute('aria-expanded', String(!m.hidden)); }
+    if (act === 'copylink') copyText(location.origin + '/t/' + t.id, '링크를 복사했어요. 붙여넣으면 곡 미리보기가 나와요.');
+    if (act === 'embed') copyText('<iframe src="' + location.origin + '/embed.html?t=' + t.id + '" width="100%" height="84" style="border:0;max-width:560px" allow="autoplay" loading="lazy" title="' + t.title.replace(/"/g, '&quot;') + '"></iframe>', '임베드 코드를 복사했어요. 블로그나 사이트에 붙여넣으세요.');
+    if (act === 'card') makeCard(t);
     if (act === 'report') {
       var reasons = { '1': ['copyright', '저작권 침해 / 내 곡이에요'], '2': ['impersonation', '다른 사람(가수) 목소리 도용'], '3': ['spam', '스팸 · 도배'], '4': ['inappropriate', '부적절한 내용'], '5': ['other', '기타'] };
       var pick = prompt('신고 사유 번호를 입력하세요.\n1 저작권 침해  2 목소리 도용  3 스팸  4 부적절  5 기타');
@@ -149,7 +206,7 @@
       var msg = prompt('자세한 내용을 적어주세요. (선택)') || '';
       try { await MD.api('POST', '/api/tracks/' + t.id + '/report', { json: { reason: reasons[pick.trim()][0], message: msg } }); MD.toast('신고가 접수됐어요. 확인 후 조치할게요.'); } catch (ex) { MD.toast(ex.message); }
     }
-  });
+  }
   await load();
   var m = /^#t=([0-9a-f]+)$/.exec(location.hash);
   if (m) { try { var one = (await MD.api('GET', '/api/tracks/' + m[1])).track; if (!tracks.some(function (x) { return x.id === one.id; })) { tracks.unshift(one); document.getElementById('list').insertAdjacentHTML('afterbegin', rowHtml(one, 0)); } document.getElementById('empty').hidden = true; } catch (e) { MD.toast('공유된 곡을 찾을 수 없어요.'); } }

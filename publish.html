@@ -33,6 +33,7 @@
     <div class="field"><label for="title">곡 제목</label><input class="input" id="title" maxlength="100"></div>
     <div class="field"><label for="artist">아티스트 이름</label><input class="input" id="artist" maxlength="60"></div>
     <div class="field"><label for="genre">장르</label><select class="select input" id="genre"></select></div>
+    <div class="field"><label for="country">아티스트 국가 (선택 · 국가별 차트에 쓰여요)</label><select class="select input" id="country"><option value="">선택 안 함</option></select></div>
     <div class="field"><label for="mood">분위기 (선택)</label><input class="input" id="mood" maxlength="30" placeholder="예: 밝음, 새벽 감성"></div>
     <div class="field"><label>AI 사용 표시 (필수 · 사실대로 선택해주세요)</label>
       <div class="origin-grid">
@@ -62,6 +63,7 @@
 (async function () {
   var GENRES = { pop: '팝', rock: '록', hiphop: '힙합', rnb: 'R&B', ballad: '발라드', edm: '일렉트로닉', jazz: '재즈', classical: '클래식', folk: '포크', ost: 'OST', ambient: '앰비언트', other: '기타' };
   var ORIGIN = { '': '선택해주세요', ai: 'AI가 만들었어요', human: '사람이 했어요', mixed: '둘 다 (AI + 사람)' };
+  var COUNTRIES = { KR: '한국', US: '미국', JP: '일본', CN: '중국', GB: '영국', DE: '독일', FR: '프랑스', ES: '스페인', BR: '브라질', IN: '인도', ID: '인도네시아', TH: '태국', VN: '베트남', PH: '필리핀', AU: '호주', CA: '캐나다', MX: '멕시코', OTHER: '기타' };
   var STATUS = { published: '공개 중', hidden: '신고로 비공개 (확인 중)' };
   var nav = await MD.mountNav();
   var box = document.getElementById('box'), app = document.getElementById('app');
@@ -75,6 +77,7 @@
   document.getElementById('maxMb').textContent = nav.health.limits.maxTrackMB || 60;
   var g = document.getElementById('genre'); g.innerHTML = '<option value="">선택해주세요</option>';
   Object.keys(GENRES).forEach(function (k) { g.insertAdjacentHTML('beforeend', '<option value="' + k + '">' + GENRES[k] + '</option>'); });
+  Object.keys(COUNTRIES).forEach(function (k) { document.getElementById('country').insertAdjacentHTML('beforeend', '<option value="' + k + '">' + COUNTRIES[k] + '</option>'); });
   ['vocal', 'lyrics', 'composition'].forEach(function (id) { var s = document.getElementById(id); Object.keys(ORIGIN).forEach(function (k) { s.insertAdjacentHTML('beforeend', '<option value="' + k + '">' + ORIGIN[k] + '</option>'); }); });
   document.getElementById('artist').value = nav.user.name || '';
   document.getElementById('file').addEventListener('change', function () { var f = this.files[0]; if (f && !document.getElementById('title').value) document.getElementById('title').value = f.name.replace(/\.[^.]+$/, ''); });
@@ -136,7 +139,7 @@
     if (!document.getElementById('rights').checked) { err.textContent = '권리 확인에 동의해주세요.'; return; }
     btn.disabled = true; btn.textContent = '올리는 중…';
     try {
-      var meta = { title: v('title'), artist: v('artist'), genre: v('genre'), mood: v('mood'), vocal: v('vocal'), lyrics: v('lyrics'), composition: v('composition'), tool: v('tool'), plan: v('plan'), rights: true };
+      var meta = { title: v('title'), artist: v('artist'), genre: v('genre'), country: v('country'), mood: v('mood'), vocal: v('vocal'), lyrics: v('lyrics'), composition: v('composition'), tool: v('tool'), plan: v('plan'), rights: true };
       await MD.api('POST', '/api/tracks', { headers: { 'X-Filename': encodeURIComponent(f.name), 'X-Meta': encodeURIComponent(JSON.stringify(meta)) }, body: f });
       ok.textContent = '차트에 올렸어요!'; this.reset(); document.getElementById('artist').value = nav.user.name || ''; loadMine();
     } catch (ex) { err.textContent = ex.message; }

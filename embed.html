@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MixDeck AI 플레이어</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  html, body { margin: 0; background: transparent; }
+  body { font-family: var(--font-body, system-ui, sans-serif); color: var(--text); }
+  .emb { display: flex; gap: 12px; align-items: center; padding: 12px; background: var(--bg-panel, #12151c); border: 1px solid var(--border, #242933); border-radius: 12px; min-height: 76px; box-sizing: border-box; }
+  .emb button { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--accent, #39e6c0); background: transparent; color: var(--accent, #39e6c0); cursor: pointer; flex: 0 0 auto; display: grid; place-items: center; }
+  .emb-main { min-width: 0; flex: 1; }
+  .emb-title { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .emb-meta { font-size: 12px; color: var(--text-dim, #8d94a3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .emb-bar { height: 5px; border-radius: 3px; background: var(--bg-raised, #1c2029); margin-top: 8px; cursor: pointer; overflow: hidden; }
+  .emb-bar i { display: block; height: 100%; width: 0; background: var(--accent, #39e6c0); }
+  .emb a { color: var(--text-dim, #8d94a3); font-size: 11.5px; text-decoration: none; flex: 0 0 auto; }
+  .emb-msg { padding: 14px; font-size: 13px; color: var(--text-dim, #8d94a3); }
+</style>
+</head>
+<body>
+<div id="root"><div class="emb-msg">불러오는 중…</div></div>
+<audio id="audio" preload="none"></audio>
+<script>
+(function () {
+  var ORIGIN = { ai: 'AI', human: '사람', mixed: 'AI+사람' };
+  var id = (/[?&]t=([0-9a-f]+)/.exec(location.search) || [])[1];
+  var root = document.getElementById('root'), audio = document.getElementById('audio');
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function api(method, path, body) {
+    return fetch(path, { method: method, headers: Object.assign({ 'X-MixDeck': '1' }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.message || 'error'); return j; }); });
+  }
+  if (!id) { root.innerHTML = '<div class="emb-msg">곡 정보가 없어요.</div>'; return; }
+  api('GET', '/api/tracks/' + id).then(function (d) {
+    var t = d.track, token = null, min = 30, listened = 0, last = 0, counted = false;
+    root.innerHTML = '<div class="emb"><button id="pb" type="button" aria-label="재생"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path id="ic" d="M8 5v14l11-7z"/></svg></button>' +
+      '<div class="emb-main"><div class="emb-title">' + esc(t.title) + '</div><div class="emb-meta">' + esc(t.artist) + ' · 보컬 ' + ORIGIN[t.vocal] + ' · 작사 ' + ORIGIN[t.lyrics] + ' · 작곡 ' + ORIGIN[t.composition] + '</div><div class="emb-bar" id="bar"><i id="fill"></i></div></div>' +
+      '<a href="/chart.html#t=' + esc(t.id) + '" target="_blank" rel="noopener">MixDeck AI ↗</a></div>';
+    var pb = document.getElementById('pb'), ic = document.getElementById('ic'), fill = document.getElementById('fill');
+    pb.addEventListener('click', function () {
+      if (!audio.src) {
+        audio.src = '/api/tracks/' + t.id + '/stream';
+        audio.play().then(function () { return api('POST', '/api/tracks/' + t.id + '/play-start'); }).then(function (s) { token = s.token; min = s.minSeconds; }).catch(function () {});
+      } else if (audio.paused) audio.play(); else audio.pause();
+    });
+    audio.addEventListener('play', function () { ic.setAttribute('d', 'M6 5h4v14H6zm8 0h4v14h-4z'); });
+    audio.addEventListener('pause', function () { ic.setAttribute('d', 'M8 5v14l11-7z'); });
+    audio.addEventListener('timeupdate', function () {
+      fill.style.width = (audio.duration ? audio.currentTime / audio.duration * 100 : 0) + '%';
+      var dt = audio.currentTime - last; last = audio.currentTime;
+      if (dt > 0 && dt < 1.5) listened += dt;
+      if (!counted && token && listened >= min) { counted = true; api('POST', '/api/tracks/' + t.id + '/play', { token: token }).catch(function () { counted = false; }); }
+    });
+    document.getElementById('bar').addEventListener('click', function (e) { var r = this.getBoundingClientRect(); if (audio.duration) audio.currentTime = (e.clientX - r.left) / r.width * audio.duration; });
+  }).catch(function () { root.innerHTML = '<div class="emb-msg">이 곡을 찾을 수 없어요. (삭제됐거나 비공개일 수 있어요)</div>'; });
+})();
+</script>
+</body>
+</html>

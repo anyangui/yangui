@@ -320,3 +320,6 @@ details.faq p { color: var(--text-dim); font-size: 14px; line-height: 1.7; margi
 .player-bar .bar > i { display: block; height: 100%; width: 0; background: var(--accent); }
 @media (max-width: 560px) { .chart-row { grid-template-columns: 26px 40px 1fr; } .chart-actions { grid-column: 2 / -1; } }
 .origin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+
+.chart-share-menu { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; border-top: 1px dashed var(--border); }
+.chart-share-menu[hidden] { display: none; }

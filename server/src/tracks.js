@@ -9,6 +9,8 @@ const { HttpError, newId, sha256, rateLimit } = require('./http-util');
 // stays until its owner (or an admin, after a report) removes it. No money is handled here.
 const AUDIO = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', oga: 'audio/ogg', wav: 'audio/wav', flac: 'audio/flac' };
 const GENRES = ['pop', 'rock', 'hiphop', 'rnb', 'ballad', 'edm', 'jazz', 'classical', 'folk', 'ost', 'ambient', 'other'];
+const COUNTRIES = ['KR', 'US', 'JP', 'CN', 'GB', 'DE', 'FR', 'ES', 'BR', 'IN', 'ID', 'TH', 'VN', 'PH', 'AU', 'CA', 'MX', 'OTHER']; // where the artist is from, as declared by the uploader
+const DISCOVER_WINDOW_MS = 72 * 3600 * 1000;
 const ORIGINS = ['ai', 'human', 'mixed'];
 const PLANS = ['paid_plan', 'human_made', 'licensed']; // 'free_tier' is refused: non-commercial terms
 const REPORT_REASONS = ['copyright', 'impersonation', 'spam', 'inappropriate', 'other'];
@@ -28,7 +30,7 @@ function createTracks({ db, storage, helpers, add, usage }) {
   setInterval(() => { const now = Date.now(); for (const [k, t] of usedNonces) if (now - t > 86400000) usedNonces.delete(k); }, 3600 * 1000).unref();
 
   const q = {
-    insert: db.prepare('INSERT INTO tracks (id,user_id,title,artist,genre,mood,vocal,lyrics,composition,tool,plan,status,path,mime,size,duration,created_at,rights_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'),
+    insert: db.prepare('INSERT INTO tracks (id,user_id,title,artist,genre,mood,vocal,lyrics,composition,tool,country,plan,status,path,mime,size,duration,created_at,rights_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'),
     byId: db.prepare('SELECT t.*, u.name AS owner_name FROM tracks t JOIN users u ON u.id = t.user_id WHERE t.id = ?'),
     byUser: db.prepare("SELECT * FROM tracks WHERE user_id = ? AND status != 'removed' ORDER BY created_at DESC"),
     countUser: db.prepare("SELECT COUNT(*) AS n FROM tracks WHERE user_id = ?"),
@@ -55,8 +57,10 @@ function createTracks({ db, storage, helpers, add, usage }) {
     FROM tracks t JOIN users u ON u.id = t.user_id
     WHERE t.status = 'published' ${where}
     ORDER BY ${order} LIMIT @limit OFFSET @offset`);
-  const qChart = ranked('AND (@genre = \'\' OR t.genre = @genre) AND (@q = \'\' OR t.title LIKE @like OR t.artist LIKE @like)', '(pc + ' + LIKE_WEIGHT + ' * lc) DESC, t.created_at DESC');
-  const qNew = ranked('AND (@genre = \'\' OR t.genre = @genre) AND (@q = \'\' OR t.title LIKE @like OR t.artist LIKE @like)', 't.created_at DESC');
+  const qChart = ranked('AND (@genre = \'\' OR t.genre = @genre) AND (@country = \'\' OR t.country = @country) AND (@q = \'\' OR t.title LIKE @like OR t.artist LIKE @like)', '(pc + ' + LIKE_WEIGHT + ' * lc) DESC, t.created_at DESC');
+  // fair exposure for new uploads: only the last 72 h, least-heard first, ties broken at random (not by who uploaded first)
+  const qDiscover = ranked('AND t.created_at > @recent '+'AND (@genre = \'\' OR t.genre = @genre) AND (@country = \'\' OR t.country = @country) AND (@q = \'\' OR t.title LIKE @like OR t.artist LIKE @like)', 'plays_all ASC, RANDOM()');
+  const qNew = ranked('AND (@genre = \'\' OR t.genre = @genre) AND (@country = \'\' OR t.country = @country) AND (@q = \'\' OR t.title LIKE @like OR t.artist LIKE @like)', 't.created_at DESC');
   const qMine = db.prepare(`
     SELECT t.*, u.name AS owner_name,
       (SELECT COUNT(DISTINCT viewer) FROM track_plays p WHERE p.track_id = t.id) AS plays_all,
@@ -66,7 +70,7 @@ function createTracks({ db, storage, helpers, add, usage }) {
   const dto = (t, ctx, liked, extra) => ({
     id: t.id, title: t.title, artist: t.artist, genre: t.genre, mood: t.mood,
     vocal: t.vocal, lyrics: t.lyrics, composition: t.composition, tool: t.tool,
-    duration: t.duration, createdAt: t.created_at,
+    duration: t.duration, createdAt: t.created_at, country: t.country || '',
     plays: t.plays_all || 0, likes: t.likes_all || 0,
     score: extra && extra.score != null ? extra.score : undefined,
     liked: liked ? liked.has(t.id) : false,
@@ -116,6 +120,7 @@ function createTracks({ db, storage, helpers, add, usage }) {
     if (artist.length < 1) throw new HttpError(400, 'bad_artist', '아티스트 이름을 입력해주세요.');
     if (!GENRES.includes(meta.genre)) throw new HttpError(400, 'bad_genre', '장르를 선택해주세요.');
     for (const k of ['vocal', 'lyrics', 'composition']) if (!ORIGINS.includes(meta[k])) throw new HttpError(400, 'bad_origin', '보컬·작사·작곡이 AI인지 사람인지 모두 표시해주세요.');
+    if (meta.country != null && meta.country !== '' && !COUNTRIES.includes(meta.country)) throw new HttpError(400, 'bad_country', '국가를 다시 선택해주세요.');
     if (meta.plan === 'free_tier') throw new HttpError(400, 'free_tier', '무료 요금제로 만든 곡은 상업적 이용이 제한돼 공개 차트에 등록할 수 없어요. 유료 요금제로 만든 곡이거나 직접 만든 곡이어야 해요.');
     if (!PLANS.includes(meta.plan)) throw new HttpError(400, 'bad_plan', '곡의 권리 상태를 선택해주세요.');
     if (meta.rights !== true) throw new HttpError(400, 'rights_required', '이 곡을 공개할 권리가 있다는 것에 동의해주세요.');
@@ -138,7 +143,7 @@ function createTracks({ db, storage, helpers, add, usage }) {
     if (dur !== null && dur < 10) reject(400, 'too_short', '10초보다 짧은 곡은 등록할 수 없어요.');
     if (dur !== null && dur > config.maxTrackSec) reject(413, 'too_long', '곡이 너무 길어요. (최대 ' + Math.round(config.maxTrackSec / 60) + '분)');
     const now = Date.now();
-    q.insert.run(id, u.id, title, artist, meta.genre, clampText(meta.mood, 30), meta.vocal, meta.lyrics, meta.composition, clampText(meta.tool, 60), meta.plan, 'published', abs, AUDIO[ext], fs.statSync(abs).size, dur, now, now);
+    q.insert.run(id, u.id, title, artist, meta.genre, clampText(meta.mood, 30), meta.vocal, meta.lyrics, meta.composition, clampText(meta.tool, 60), meta.country || '', meta.plan, 'published', abs, AUDIO[ext], fs.statSync(abs).size, dur, now, now);
     storage.audit(u.id, 'track_published', title + ' (' + id + ')', ctx.ip);
     return { status: 201, body: { track: dto(qMine.get(id), ctx) } };
   }, { raw: true });
@@ -158,14 +163,18 @@ function createTracks({ db, storage, helpers, add, usage }) {
   // ---- browsing ----
   add('GET', '/api/tracks', async (ctx) => {
     const url = new URL(ctx.req.url, 'http://x');
-    const sort = url.searchParams.get('sort') === 'new' ? 'new' : 'chart';
+    const sortParam = url.searchParams.get('sort');
+    const sort = sortParam === 'new' ? 'new' : sortParam === 'discover' ? 'discover' : 'chart';
+    const country = COUNTRIES.includes(url.searchParams.get('country')) ? url.searchParams.get('country') : '';
     const period = PERIODS[url.searchParams.get('period')] !== undefined ? url.searchParams.get('period') : 'week';
     const genre = GENRES.includes(url.searchParams.get('genre')) ? url.searchParams.get('genre') : '';
     const text = clampText(url.searchParams.get('q'), 60).replace(/[%_\\]/g, ' ').trim();
     const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 50));
     const offset = Math.max(0, Number(url.searchParams.get('offset')) || 0);
     const since = PERIODS[period] ? Date.now() - PERIODS[period] : 0;
-    const rows = (sort === 'new' ? qNew : qChart).all({ since, genre, q: text, like: '%' + text + '%', limit, offset });
+    const params = { since, genre, country, q: text, like: '%' + text + '%', limit, offset };
+    const rows = sort === 'discover' ? qDiscover.all({ ...params, since: 0, recent: Date.now() - DISCOVER_WINDOW_MS })
+      : (sort === 'new' ? qNew : qChart).all(params);
     const liked = ctx.user ? new Set(q.likedBy.all(ctx.user.id).map((r) => r.track_id)) : null;
     return { body: { sort, period, tracks: rows.map((t) => dto(t, ctx, liked, { score: t.pc + LIKE_WEIGHT * t.lc })) } };
   });
@@ -268,8 +277,13 @@ function createTracks({ db, storage, helpers, add, usage }) {
       return rows.length;
     },
     newReports: () => db.prepare("SELECT COUNT(DISTINCT track_id) AS n FROM track_reports WHERE status = 'new'").get().n,
+    // minimal public facts for the share page (no file path, no owner)
+    publicInfo(id) {
+      const t = q.byId.get(String(id));
+      return t && t.status === 'published' ? { id: t.id, title: t.title, artist: t.artist, genre: t.genre, vocal: t.vocal, lyrics: t.lyrics, composition: t.composition, country: t.country || '' } : null;
+    },
     stats: () => db.prepare("SELECT COUNT(*) AS n FROM tracks WHERE status = 'published'").get().n,
   };
 }
 
-module.exports = { createTracks, GENRES };
+module.exports = { createTracks, GENRES, COUNTRIES };

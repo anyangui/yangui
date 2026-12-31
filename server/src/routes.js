@@ -258,6 +258,7 @@ function createRoutes({ db, auth, storage, jobs, mailer, usage }) {
       return null;
     },
     hasPath(pathname) { return routes.some((r) => r.re.test(pathname)); },
+    trackInfo: (id) => tracks.publicInfo(id),
     readBody: (req) => readJson(req),
   };
 }

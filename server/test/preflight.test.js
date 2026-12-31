@@ -10,7 +10,7 @@ const script = path.join(__dirname, '..', 'scripts', 'preflight.js');
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mixdeck-pre-'));
 test.after(() => fs.rmSync(root, { recursive: true, force: true }));
 
-const PAGES = ['index.html', 'studio.html', 'login.html', 'signup.html', 'account.html', 'forgot.html', 'reset.html', 'verify.html', 'contact.html', 'privacy.html', 'terms.html', 'chart.html', 'publish.html', 'admin.html', 'styles.css', 'md-client.js', 'md-dsp.js'];
+const PAGES = ['index.html', 'studio.html', 'login.html', 'signup.html', 'account.html', 'forgot.html', 'reset.html', 'verify.html', 'contact.html', 'privacy.html', 'terms.html', 'chart.html', 'publish.html', 'embed.html', 'admin.html', 'styles.css', 'md-client.js', 'md-dsp.js'];
 function site(legal) {
   const dir = fs.mkdtempSync(path.join(root, 'site-'));
   PAGES.forEach((p) => fs.writeFileSync(path.join(dir, p), '<html></html>'));

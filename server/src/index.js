@@ -50,13 +50,36 @@ function createApp() {
     fs.createReadStream(file).pipe(res);
   }
 
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ORIGIN_KO = { ai: 'AI', human: '사람', mixed: 'AI+사람' };
+  // Link-preview page: crawlers read the Open Graph tags, people are sent on to the chart player.
+  function serveSharePage(req, res, id) {
+    const t = router.trackInfo(id);
+    if (!t) throw new HttpError(404, 'not_found', '찾을 수 없어요.');
+    const title = t.title + ' — ' + t.artist;
+    const desc = '보컬 ' + ORIGIN_KO[t.vocal] + ' · 작사 ' + ORIGIN_KO[t.lyrics] + ' · 작곡 ' + ORIGIN_KO[t.composition] + ' · MixDeck AI 차트에서 들어보세요';
+    const target = '/chart.html#t=' + t.id;
+    const url = config.publicUrl ? config.publicUrl + '/t/' + t.id : '';
+    const html = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<title>' + esc(title) + ' · MixDeck AI</title><meta name="description" content="' + esc(desc) + '">' +
+      '<meta property="og:type" content="music.song"><meta property="og:site_name" content="MixDeck AI"><meta property="og:title" content="' + esc(title) + '"><meta property="og:description" content="' + esc(desc) + '">' +
+      (url ? '<meta property="og:url" content="' + esc(url) + '">' : '') + '<meta name="twitter:card" content="summary"><meta name="twitter:title" content="' + esc(title) + '"><meta name="twitter:description" content="' + esc(desc) + '">' +
+      '<script>location.replace(' + JSON.stringify(target) + ')</script></head><body style="font-family:sans-serif;background:#0e1016;color:#e9ebef;padding:32px"><p><b>' + esc(title) + '</b></p><p>' + esc(desc) + '</p><p><a style="color:#39e6c0" href="' + target + '">차트에서 듣기</a></p></body></html>';
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+    res.end(req.method === 'HEAD' ? undefined : html);
+  }
+
   const server = http.createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'same-origin');
-    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     try {
       const url = new URL(req.url, 'http://x');
       const pathname = url.pathname;
+      // only the embeddable player may be framed by other sites
+      if (pathname === '/embed.html') res.setHeader('Content-Security-Policy', 'frame-ancestors *');
+      else res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+      const share = /^\/t\/([0-9a-f]{10,32})$/.exec(pathname);
+      if (share && (req.method === 'GET' || req.method === 'HEAD')) return serveSharePage(req, res, share[1]);
       if (!pathname.startsWith('/api/')) {
         if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'method', 'Method not allowed');
         return serveStatic(req, res, pathname);

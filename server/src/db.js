@@ -86,6 +86,7 @@ function openDb() {
       lyrics TEXT NOT NULL,
       composition TEXT NOT NULL,
       tool TEXT NOT NULL DEFAULT '',
+      country TEXT NOT NULL DEFAULT '',
       plan TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'published',
       path TEXT NOT NULL,
@@ -139,6 +140,8 @@ function openDb() {
   // additive migrations for databases created by earlier versions
   const cols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
   if (!cols.includes('email_verified_at')) db.exec('ALTER TABLE users ADD COLUMN email_verified_at INTEGER');
+  const tcols = db.prepare('PRAGMA table_info(tracks)').all().map((c) => c.name);
+  if (!tcols.includes('country')) db.exec("ALTER TABLE tracks ADD COLUMN country TEXT NOT NULL DEFAULT ''");
   return db;
 }
 
