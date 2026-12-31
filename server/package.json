@@ -11,7 +11,8 @@
     "test": "node --test --test-concurrency=1 test/*.test.js",
     "backup": "node scripts/backup.js",
     "restore": "node scripts/restore.js",
-    "preflight": "node scripts/preflight.js"
+    "preflight": "node scripts/preflight.js",
+    "check:assistant": "node scripts/assistant-check.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0"
