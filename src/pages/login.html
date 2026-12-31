@@ -18,6 +18,7 @@
 </head>
 <body>
 <!-- 화면 B-1 로그인. 빈 칸으로 누르면 S-1(입력 비어 있음) 모양이 된다.
+     화면끼리 이어 둔 .html 주소는 미리보기용입니다.
      href="#"는 자리표시입니다. 실제 .aspx 주소는 확인된 뒤에 넣습니다. -->
 <!-- 아이콘 모음 — 마스터 페이지에 한 번만 넣는다 -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -73,7 +74,7 @@
       <div class="topbar-search" id="topbar-search" hidden><div class="menu-search"><label class="pill-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">메뉴 검색</span><input type="search" placeholder="검색어를 입력하세요" autocomplete="off" data-menu-search></label></div></div>
     </header>
     <main class="app-content app-content--auth" id="content" tabindex="-1">
-      <div class="auth">
+      <div class="auth auth--login">
         <a class="auth-back" href="#"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.75 10.5L5.25 7l3.5-3.5"/></svg>홈페이지로 돌아가기</a>
         <h1 class="auth-title"><a href="#" title="홈페이지로 이동">비즈문자</a></h1>
         <p class="auth-sub">비즈니스를 위한 전문 문자발송 서비스</p>
@@ -86,15 +87,15 @@
             <label class="sr-only" for="login-pw">비밀번호</label>
             <span class="field-wrap field-wrap--password"><input type="password" id="login-pw" class="input input--l" placeholder="비밀번호" autocomplete="current-password" data-required="login-pw-error"></span>
             <p class="field-msg field-msg--error" id="login-pw-error" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="5"/><path d="M6 6v2M6 4h0"/></svg>비밀번호를 입력해 주세요.</p>
-            <!-- 서버 오류 문구 자리(S-2). 비어 있으면 안 보이고, 글자가 들어오면 오류 모양이 된다 (asp:Label 가능) -->
+            <!-- 서버 오류 문구 자리. 비어 있으면 안 보이고, 글자가 들어오면 오류 모양이 된다 (asp:Label 가능) -->
             <p class="auth-error" data-server-error></p>
             <div class="auth-options">
               <label class="choice"><input type="checkbox" class="checkbox checkbox--s">로그인 상태 유지</label>
-              <a href="#">비밀번호를 잊으셨나요?</a>
+              <a href="find-pw.html">비밀번호를 잊으셨나요?</a>
             </div>
             <button type="submit" class="btn btn--navy btn--l btn--block" data-auth-submit>로그인 하기</button>
             <p class="auth-or">또는</p>
-            <a class="btn btn--outline btn--l btn--block" href="#">회원가입</a>
+            <a class="btn btn--outline btn--l btn--block" href="signup-1-type.html">회원가입</a>
           </div>
         </form>
       </div>

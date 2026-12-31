@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>비밀번호 찾기 — 비즈문자</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles/tokens.css">
+<link rel="stylesheet" href="../styles/base.css">
+<link rel="stylesheet" href="../styles/components/forms.css">
+<link rel="stylesheet" href="../styles/components/display.css">
+<link rel="stylesheet" href="../styles/components/navigation.css">
+<link rel="stylesheet" href="../styles/components/patterns.css">
+<link rel="stylesheet" href="../styles/components/layout.css">
+<link rel="stylesheet" href="../styles/pages/auth.css">
+</head>
+<body>
+<!-- 화면 B-5 비밀번호 찾기 — 발송 완료.
+     화면끼리 이어 둔 .html 주소는 미리보기용입니다.
+     href="#"는 자리표시입니다. 실제 .aspx 주소는 확인된 뒤에 넣습니다. -->
+<!-- 아이콘 모음 — 마스터 페이지에 한 번만 넣는다 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chat" viewBox="0 0 18 18" stroke-width="1.5"><path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5v6a1.5 1.5 0 0 1-1.5 1.5H8l-3 2.5V12h-.5A1.5 1.5 0 0 1 3 10.5z"/></symbol>
+  <symbol id="i-chat-round" viewBox="0 0 20 20" stroke-width="1.667"><path d="M17.5 10a7.5 7.5 0 0 1-9.667 5.917l-4.5.75.834-3.833A7.5 7.5 0 1 1 17.5 10z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 16 16" stroke-width="1.333"><path d="M9.333 1.333H4a1.333 1.333 0 0 0-1.333 1.334v10.666A1.333 1.333 0 0 0 4 14.667h8a1.333 1.333 0 0 0 1.333-1.334v-8zM9.333 1.333v4h4"/></symbol>
+  <symbol id="i-send" viewBox="0 0 16 16" stroke-width="1.333"><path d="M14.667 1.333L7.333 8.667M7.333 8.667l-6-2.667 13.334-4.667L10 14.667z"/></symbol>
+  <symbol id="i-card" viewBox="0 0 16 16" stroke-width="1.333"><path d="M1.333 3.333h13.334v9.334H1.333zM1.333 6.667h13.334"/></symbol>
+  <symbol id="i-users" viewBox="0 0 16 16" stroke-width="1.333"><path d="M10.667 14v-1.333A2.667 2.667 0 0 0 8 10H4a2.667 2.667 0 0 0-2.667 2.667V14M8.667 4.667a2.667 2.667 0 1 1-5.334 0 2.667 2.667 0 0 1 5.334 0zM14.667 14v-1.334a2.667 2.667 0 0 0-2-2.58M10.667 2.086a2.667 2.667 0 0 1 0 5.167"/></symbol>
+  <symbol id="i-bar" viewBox="0 0 16 16" stroke-width="1.333"><path d="M2 2v12h12M6 11.333V6M9.333 11.333v-8M12.667 11.333V8.667"/></symbol>
+  <symbol id="i-headset" viewBox="0 0 16 16" stroke-width="1.333"><path d="M2 12V8a6 6 0 1 1 12 0v4M14 12.667A1.333 1.333 0 0 1 12.667 14H12V9.333h2zM2 12.667A1.333 1.333 0 0 0 3.333 14H4V9.333H2z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 16 16" stroke-width="1.333"><path d="M13.333 14v-1.333A2.667 2.667 0 0 0 10.667 10H5.333a2.667 2.667 0 0 0-2.666 2.667V14M10.667 4.667a2.667 2.667 0 1 1-5.334 0 2.667 2.667 0 0 1 5.334 0z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 14 14" style="stroke-width:var(--icon-w, 1.167)"><path d="M10.5 6.417a4.083 4.083 0 1 1-8.167 0 4.083 4.083 0 0 1 8.167 0zM12.25 12.25L9.712 9.712"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 18 18" stroke-width="1.8"><path d="M3.5 5h11M3.5 9h11M3.5 13h11"/></symbol>
+  <symbol id="i-close" viewBox="0 0 16 16" stroke-width="1.5"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></symbol>
+  <symbol id="i-phone-support" viewBox="0 0 26 26" stroke-width="1.95"><path d="M4.333 15.165V13a8.667 8.667 0 1 1 17.334 0v2.165M4.875 15.168h1.083a1.625 1.625 0 0 1 1.625 1.625v3.25a1.625 1.625 0 0 1-1.625 1.625H4.875a1.625 1.625 0 0 1-1.625-1.625v-3.25a1.625 1.625 0 0 1 1.625-1.625zM20.042 15.168h1.083a1.625 1.625 0 0 1 1.625 1.625v3.25a1.625 1.625 0 0 1-1.625 1.625h-1.083a1.625 1.625 0 0 1-1.625-1.625v-3.25a1.625 1.625 0 0 1 1.625-1.625z"/></symbol>
+  <symbol id="i-instagram" viewBox="0 0 16 16" stroke-width="1.8"><path d="M5.333 2.668h5.334a2.667 2.667 0 0 1 2.666 2.667v5.333a2.667 2.667 0 0 1-2.666 2.667H5.333a2.667 2.667 0 0 1-2.666-2.667V5.335a2.667 2.667 0 0 1 2.666-2.667zM10.333 8.001a2.333 2.333 0 1 1-4.666 0 2.333 2.333 0 0 1 4.666 0zM11.333 4.665h.01"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.37 1.9.72 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.59 2.81.72A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" stroke-width="2.2"><path d="M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-youtube" viewBox="0 0 16 16" stroke-width="1.8"><path d="M4 4h8a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 6.332v3.333l2.667-1.666z"/></symbol>
+</svg>
+
+<a class="skip-link" href="#content">본문으로 바로가기</a>
+<div class="app">
+  <aside class="sidebar sidebar--public">
+    <div class="sidebar-top"><a class="logo" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></span><span>Biz <b>SMS</b></span></a></div>
+    <nav class="side-menu" aria-label="주 메뉴">
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>서비스 안내</span></summary>
+        <ul class="side-sub"><li><a href="#">서비스 안내</a></li><li><a href="#">이용가이드</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg><span>문자 발송</span></summary>
+        <ul class="side-sub"><li><a href="#">일반 문자</a></li><li><a href="#">광고 문자</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg><span>요금 충전</span></summary>
+        <ul class="side-sub"><li><a href="#">요금 충전</a></li><li><a href="#">계산서 안내</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg><span>주소록</span></summary>
+        <ul class="side-sub"><li><a href="#">주소록 관리</a></li><li><a href="#">주소록 등록</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-bar"/></svg><span>전송 결과</span></summary>
+        <ul class="side-sub"><li><a href="#">예약 관리</a></li><li><a href="#">문자 전송 결과</a></li><li><a href="#">알림톡</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-headset"/></svg><span>고객 센터</span></summary>
+        <ul class="side-sub"><li><a href="#">자주 찾는 질문</a></li><li><a href="#">1:1 상담</a></li><li><a href="#">공지사항</a></li><li><a href="#">이벤트</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg><span>마이페이지</span></summary>
+        <ul class="side-sub"><li><a href="#">서비스 관리</a></li><li><a href="#">발신번호 등록</a></li><li><a href="#">나의 정보 관리</a></li><li><a href="#">비밀번호 변경</a></li><li><a href="#">사용요금 내역</a></li><li><a href="#">서비스 탈퇴</a></li></ul></details>
+    </nav>
+    <nav class="side-links" aria-label="바로가기"><span class="side-label">바로가기</span><a href="#">이용가이드</a><a href="#">주소록 등록대행</a><a href="#">엑셀 가이드</a><a href="#">원격지원</a><a href="#">발신번호 등록</a></nav>
+    <div class="side-contact"><span class="side-label">고객센터</span><strong>1599-8898</strong><span class="side-label">평일 09:00 ~ 18:00</span></div>
+  </aside>
+  <div class="app-main">
+    <header class="topbar">
+      <a class="logo logo--l" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat-round"/></svg></span><span>Biz <b>SMS</b></span></a>
+      <button type="button" class="round-btn" aria-label="검색" aria-expanded="false" aria-controls="topbar-search" data-search-toggle><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <button type="button" class="round-btn round-btn--menu" aria-label="전체 메뉴 열기" data-drawer-open><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <div class="topbar-search" id="topbar-search" hidden><div class="menu-search"><label class="pill-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">메뉴 검색</span><input type="search" placeholder="검색어를 입력하세요" autocomplete="off" data-menu-search></label></div></div>
+    </header>
+    <main class="app-content app-content--auth" id="content" tabindex="-1">
+      <div class="auth auth--find">
+        <a class="auth-back" href="login.html"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.75 10.5L5.25 7l3.5-3.5"/></svg>로그인으로 돌아가기</a>
+        <h1 class="auth-title"><a href="#" title="홈페이지로 이동">비즈문자</a></h1>
+        <p class="auth-sub">아이디 · 비밀번호 찾기</p>
+        <div class="auth-card auth-card--find" data-auth-form>
+          <nav class="tab-row auth-tabs" aria-label="찾기 종류"><a class="tab tab--segment" href="find-id.html">아이디 찾기</a><a class="tab tab--segment" href="find-pw.html" aria-current="page">비밀번호 찾기</a></nav>
+          <div class="auth-result" role="status">
+            <span class="auth-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span>
+            <p>비밀번호 재설정 링크를 발송했습니다.</p>
+            <strong>biz@company.com</strong>
+          </div>
+          <a class="btn btn--navy btn--l btn--block" href="login.html">로그인 하기</a>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<dialog class="drawer" id="drawer" aria-label="전체 메뉴">
+  <div class="drawer-head"><a class="logo logo--l" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat-round"/></svg></span><span>Biz <b>SMS</b></span></a><button type="button" class="drawer-close" aria-label="메뉴 닫기" data-drawer-close><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <nav class="drawer-menu" aria-label="전체 메뉴">
+    <details class="drawer-group" open><summary>서비스 안내</summary><ul><li><a href="#">서비스 안내</a></li><li><a href="#">이용가이드</a></li></ul></details>
+    <details class="drawer-group" open><summary>문자 발송</summary><ul><li><a href="#">일반 문자</a></li><li><a href="#">광고 문자</a></li></ul></details>
+    <details class="drawer-group" open><summary>요금 충전</summary><ul><li><a href="#">요금 충전</a></li><li><a href="#">계산서 안내</a></li></ul></details>
+    <details class="drawer-group" open><summary>주소록</summary><ul><li><a href="#">주소록 관리</a></li><li><a href="#">주소록 등록</a></li><li><a href="#">주소록 등록대행</a></li></ul></details>
+    <details class="drawer-group" open><summary>전송 결과</summary><ul><li><a href="#">예약 관리</a></li><li><a href="#">문자 전송 결과</a></li><li><a href="#">알림톡</a></li></ul></details>
+    <details class="drawer-group" open><summary>고객 센터</summary><ul><li><a href="#">자주 찾는 질문</a></li><li><a href="#">1:1 상담</a></li><li><a href="#">공지사항</a></li><li><a href="#">이벤트</a></li></ul></details>
+    <details class="drawer-group" open><summary>마이페이지</summary><ul><li><a href="#">서비스 관리</a></li><li><a href="#">발신번호 등록</a></li><li><a href="#">나의 정보 관리</a></li><li><a href="#">비밀번호 변경</a></li><li><a href="#">사용요금 내역</a></li><li><a href="#">서비스 탈퇴</a></li></ul></details>
+  </nav>
+  <div class="drawer-foot"><a class="btn btn--primary btn--l" href="#">로그인</a><a class="btn btn--secondary btn--l" href="#">회원가입</a></div>
+</dialog>
+
+<script src="../scripts/layout.js"></script>
+<script src="../scripts/auth.js"></script>
+</body>
+</html>

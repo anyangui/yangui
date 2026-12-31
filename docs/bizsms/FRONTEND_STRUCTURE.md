@@ -113,8 +113,14 @@ src/
 |---|---|---|
 | B-1 로그인, S-1 입력 비어 있음 | `src/pages/login.html` | `src/styles/pages/auth.css`, `src/scripts/auth.js` |
 | S-2 비밀번호 오류 | `src/pages/login-error.html` (login.html에 서버 오류 문구만 채운 확인용) | 위와 같음 |
+| B-2 · B-3 아이디 찾기 | `find-id.html` · `find-id-result.html` | 위와 같음 |
+| B-4 · B-5 비밀번호 찾기 | `find-pw.html` · `find-pw-result.html` | 위와 같음 |
+| B-6 회원구분, B-7 대리점 안내 창 | `signup-1-type.html` | 위 + `src/scripts/modal.js` |
+| B-8 인증코드 (입력 전 · 확인됨), S-3 오류 | `signup-2-code.html` · `signup-2-code-ok.html` · `signup-2-code-error.html`(확인용) | 위와 같음 |
+| B-9 약관동의 | `signup-3-terms.html` | 위와 같음 |
+| B-10 회원정보 · B-11 완료 | `signup-4-form.html` · `signup-5-done.html` | 위와 같음 |
 
-`auth.css`와 `auth.js`는 아이디·비밀번호 찾기와 회원가입에서도 함께 쓴다. `auth.css`는 `layout.css` 다음에, `auth.js`는 `layout.js` 다음에 넣는다.
+로그인·찾기·회원가입은 `auth.css`와 `auth.js`를 함께 쓴다. `auth.css`는 `layout.css` 다음에, `auth.js`는 `layout.js` 다음에 넣는다.
 
 ### 로그인
 - 빈 칸 확인: `data-auth-form` 안의 `data-required="안내 id"` 칸이 비었으면 보내지 않고 안내를 보여 준 뒤 첫 빈 칸으로 이동한다. 맞는 아이디인지는 확인하지 않는다(서버가 판단).
@@ -128,3 +134,15 @@ src/
 - 로그인 버튼은 `<button type="submit">` 또는 `asp:Button`을 권한다. `asp:LinkButton`이면 두 번 누름 막기와 취소 처리를 다시 확인한다.
 - 확인 필요: 로그인 상태 유지 기능의 유무, 로그인 뒤 돌아갈 주소, 실패 문구(OPS-10), 돌아가기·찾기·회원가입 링크 주소.
 - 시안의 「데모 로그인」은 운영에 없으므로 만들지 않았다.
+
+### 찾기 · 회원가입
+- 화면끼리 이어 둔 `.html` 주소(링크, `<form action>`, 「확인」의 `formaction`)는 미리보기용이다. 실제로 넣을 때 기존 주소로 바꾸거나 뺀다. 주소는 `scripts/build-pages.py`의 `P` 한 곳에 모여 있다.
+- 칸 옆 버튼(인증요청·중복확인·인증번호 발송·확인): `data-needs="칸 id"`를 주면 그 칸이 비었을 때 진행하지 않고 안내한다. 실제 요청은 기존 기능을 연결한다. 기존 코드가 버튼의 `onclick`에 있으면 빈 칸 확인보다 먼저 실행되므로 `addEventListener`로 `auth.js` 뒤에 연결한다.
+- 여러 칸이 안내 하나를 함께 쓰는 줄(이메일, 휴대전화번호)은 `data-required`에 같은 안내 id를 준다. 비밀번호 재입력은 `data-same`으로 서로 같은지만 본다.
+- 형식(8자 이상 등)·중복·인증 여부는 확인하지 않는다. 기존 서버 검사를 그대로 쓴다. 필수 칸은 Figma의 「(필수)」 묶음 기준(OPS-07).
+- 인증코드: 확인 전에는 「다음단계」가 `disabled`. 확인되면 서버가 `signup-2-code-ok.html` 모양으로, 틀리면 `data-server-error`에 글자를 넣어 돌려준다. **다음 단계로 갈 때 서버도 확인 여부를 다시 검사해야 한다**(화면의 잠금은 안내일 뿐이다).
+- 약관: `data-agree` 세 개를 모두 골라야 「다음단계」가 열린다. `data-agree-all`은 한 번에 고르기. 동의 여부도 서버가 다시 검사한다.
+- 약관 글을 바꿀 때: `bizsms-legal.jsx`를 고치고 `node scripts/build-legal.js` → `python3 scripts/build-pages.py`. 이용약관 화면(H-8)에서도 `src/partials/`를 쓴다. v3.0 같은 버전·시행일 글자는 `build-pages.py`의 `signup3()`에 있다.
+- 딜러 회원: 같은 화면에서 이름과 그림만 바뀐다(`TYPES`). 미리보기는 개인·사업자 회원이다.
+- 창: `<button data-modal-open="창 id">`, `<dialog class="modal" id="창 id">`, 닫는 버튼은 `data-modal-close`. 바깥·Esc로도 닫힌다.
+- 확인 필요: 인증번호를 넣는 칸(찾기·회원가입 모두 Figma에 없음, OPS-04), 비밀번호 재설정 방식(OPS-05), 필수 항목과 생년월일 칸(OPS-07).
