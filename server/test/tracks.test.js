@@ -44,7 +44,12 @@ function client() {
   };
   return { call };
 }
-const mk = async (email) => { const c = client(); const r = await c.call('POST', '/api/auth/signup', { json: { email, password: 'password123', name: email.split('@')[0], agree: true } }); assert.equal(r.status, 201); return c; };
+const mk = async (email, { fresh = false } = {}) => {
+  const c = client(); const r = await c.call('POST', '/api/auth/signup', { json: { email, password: 'password123', name: email.split('@')[0], agree: true } }); assert.equal(r.status, 201);
+  // accounts younger than 24 h do not count toward rankings; make test accounts "established" unless a test wants a fresh one
+  if (!fresh) app.db.prepare('UPDATE users SET created_at = ? WHERE email = ?').run(Date.now() - 3 * 86400000, email);
+  return c;
+};
 const META = { title: '첫 곡', artist: '테스트 아티스트', genre: 'pop', mood: '밝음', vocal: 'ai', lyrics: 'human', composition: 'mixed', tool: 'Suno', plan: 'paid_plan', rights: true };
 const upload = (c, file, meta = {}, name = 'song.mp3') => c.call('POST', '/api/tracks', {
   headers: { 'X-Filename': encodeURIComponent(name), 'X-Meta': encodeURIComponent(JSON.stringify(Object.assign({}, META, meta))) },

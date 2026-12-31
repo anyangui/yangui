@@ -101,7 +101,9 @@ function openDb() {
     CREATE TABLE IF NOT EXISTS track_plays (
       track_id TEXT NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
       viewer TEXT NOT NULL,
-      created_at INTEGER NOT NULL
+      created_at INTEGER NOT NULL,
+      weight REAL NOT NULL DEFAULT 1,
+      ip_hash TEXT NOT NULL DEFAULT ''
     );
     CREATE INDEX IF NOT EXISTS idx_plays ON track_plays(track_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_plays_viewer ON track_plays(track_id, viewer, created_at);
@@ -140,6 +142,9 @@ function openDb() {
   // additive migrations for databases created by earlier versions
   const cols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
   if (!cols.includes('email_verified_at')) db.exec('ALTER TABLE users ADD COLUMN email_verified_at INTEGER');
+  const pcols = db.prepare('PRAGMA table_info(track_plays)').all().map((c) => c.name);
+  if (!pcols.includes('weight')) db.exec('ALTER TABLE track_plays ADD COLUMN weight REAL NOT NULL DEFAULT 1');
+  if (!pcols.includes('ip_hash')) db.exec("ALTER TABLE track_plays ADD COLUMN ip_hash TEXT NOT NULL DEFAULT ''");
   const tcols = db.prepare('PRAGMA table_info(tracks)').all().map((c) => c.name);
   if (!tcols.includes('country')) db.exec("ALTER TABLE tracks ADD COLUMN country TEXT NOT NULL DEFAULT ''");
   return db;

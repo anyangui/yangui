@@ -109,10 +109,14 @@
         '</div><p class="faint" style="margin:8px 0 0;font-size:12.5px">막대 위에 마우스를 올리면(모바일은 길게 누르면) 날짜와 전송량이 보여요.</p></div>';
     } else if (tab === 'reports') {
       var rp = (await MD.api('GET', '/api/admin/reports')).reports;
-      panel.innerHTML = rp.length ? '<div class="card table-wrap"><table class="table"><thead><tr><th>시각</th><th>곡</th><th>사유</th><th>내용</th><th>곡 상태</th><th>조치</th></tr></thead><tbody>' + rp.map(function (r) {
+      var sus = (await MD.api('GET', '/api/admin/suspicious')).tracks;
+      var susHtml = '<div class="card"><h2>의심 재생 패턴 (최근 24시간)</h2><p class="card-sub">순위에는 이미 반영 비중이 낮게 들어가요. 확인이 필요하면 비공개로 돌리거나 삭제하세요. 판단은 사람이 해주세요 — 자동으로 지우지 않아요.</p>' + (sus.length ? '<div class="table-wrap"><table class="table"><thead><tr><th>곡</th><th>청취자</th><th>신뢰 낮은 비율</th><th>서로 다른 접속 주소</th><th>상태</th><th>조치</th></tr></thead><tbody>' + sus.map(function (x) {
+        return '<tr><td>' + MD.esc(x.title) + '<div class="faint">' + MD.esc(x.artist) + '</div></td><td>' + x.viewers + '</td><td>' + Math.round(x.lowTrustShare * 100) + '%</td><td>' + x.distinctAddresses + ' (' + Math.round(x.addressRatio * 100) + '%)</td><td>' + (TSTATUS[x.status] || x.status) + '</td><td><div class="row"><button class="btn btn-ghost btn-sm" data-trk="' + MD.esc(x.trackId) + '" data-set="published" type="button">이상 없음</button><button class="btn btn-ghost btn-sm" data-trk="' + MD.esc(x.trackId) + '" data-set="hidden" type="button">비공개</button><button class="btn btn-danger btn-sm" data-trk="' + MD.esc(x.trackId) + '" data-set="removed" type="button">삭제</button></div></td></tr>';
+      }).join('') + '</tbody></table></div>' : '<p class="muted" style="margin:0">지금 의심되는 곡은 없어요.</p>') + '</div>';
+      panel.innerHTML = susHtml + (rp.length ? '<div class="card table-wrap"><table class="table"><thead><tr><th>시각</th><th>곡</th><th>사유</th><th>내용</th><th>곡 상태</th><th>조치</th></tr></thead><tbody>' + rp.map(function (r) {
         return '<tr><td class="mono">' + MD.fmtDate(r.createdAt) + '</td><td><a style="color:var(--accent)" href="chart.html#t=' + MD.esc(r.trackId) + '" target="_blank" rel="noopener">' + MD.esc(r.title) + '</a><div class="faint">' + MD.esc(r.artist) + '</div></td><td>' + (REASON[r.reason] || r.reason) + (r.status === 'new' ? ' <span class="badge warn">새 신고</span>' : '') + '</td><td class="muted" style="max-width:260px">' + MD.esc(r.message) + '</td><td>' + (TSTATUS[r.trackStatus] || r.trackStatus) + '</td><td>' +
           (r.trackStatus === 'removed' ? '' : '<div class="row"><button class="btn btn-ghost btn-sm" data-trk="' + MD.esc(r.trackId) + '" data-set="published" type="button">공개 유지</button><button class="btn btn-ghost btn-sm" data-trk="' + MD.esc(r.trackId) + '" data-set="hidden" type="button">비공개</button><button class="btn btn-danger btn-sm" data-trk="' + MD.esc(r.trackId) + '" data-set="removed" type="button">삭제</button></div>') + '</td></tr>';
-      }).join('') + '</tbody></table></div>' : '<p class="muted">접수된 신고가 없어요.</p>';
+      }).join('') + '</tbody></table></div>' : '<p class="muted">접수된 신고가 없어요.</p>');
     } else {
       var j = (await MD.api('GET', '/api/admin/jobs')).jobs;
       panel.innerHTML = '<div class="card table-wrap"><table class="table"><thead><tr><th>시각</th><th>사용자</th><th>상태</th><th>엔진</th><th>보관</th><th>오류</th></tr></thead><tbody>' + j.map(function (x) {

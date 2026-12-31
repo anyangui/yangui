@@ -17,8 +17,16 @@ const REPORT_REASONS = ['copyright', 'impersonation', 'spam', 'inappropriate', '
 const PERIODS = { week: 7 * 86400000, month: 30 * 86400000, all: 0 };
 const PLAY_DEDUPE_MS = 6 * 3600 * 1000;
 const LIKE_WEIGHT = 3;
+// Manipulation resistance. A play is always recorded, but how much it counts toward the chart depends on who played it:
+const WEIGHT_ANON = 0.5;            // not logged in
+const WEIGHT_UNVERIFIED = 0.5;      // logged in, but never confirmed the email address (only when mail is configured)
+const NEW_ACCOUNT_MS = 24 * 3600 * 1000; // accounts (and likes from accounts) younger than this count for nothing
+const IP_TRACK_CAP = 3;             // counted plays of one track from one network address per 24 h
+const IP_DAILY_CAP = 150;           // counted plays from one network address per 24 h, all tracks
+// Admin "suspicious pattern" thresholds (last 24 h, per track)
+const SUSPECT_MIN_VIEWERS = 15, SUSPECT_LOW_SHARE = 0.6, SUSPECT_IP_RATIO = 0.4;
 
-function createTracks({ db, storage, helpers, add, usage }) {
+function createTracks({ db, storage, helpers, add, usage, mailer }) {
   const { receiveUpload, probeDuration, needUser, needAdmin, sanitizeName } = helpers;
   const dir = path.join(config.dataDir, 'tracks');
   fs.mkdirSync(dir, { recursive: true });
@@ -38,7 +46,12 @@ function createTracks({ db, storage, helpers, add, usage }) {
     del: db.prepare('DELETE FROM tracks WHERE id = ?'),
     setStatus: db.prepare('UPDATE tracks SET status = ? WHERE id = ?'),
     playRecent: db.prepare('SELECT 1 FROM track_plays WHERE track_id = ? AND viewer = ? AND created_at > ? LIMIT 1'),
-    playInsert: db.prepare('INSERT INTO track_plays (track_id, viewer, created_at) VALUES (?,?,?)'),
+    playInsert: db.prepare('INSERT INTO track_plays (track_id, viewer, created_at, weight, ip_hash) VALUES (?,?,?,?,?)'),
+    ipTrackCount: db.prepare('SELECT COUNT(*) AS n FROM track_plays WHERE track_id = ? AND ip_hash = ? AND weight > 0 AND created_at > ?'),
+    ipDayCount: db.prepare('SELECT COUNT(*) AS n FROM track_plays WHERE ip_hash = ? AND weight > 0 AND created_at > ?'),
+    userMeta: db.prepare('SELECT created_at, email_verified_at FROM users WHERE id = ?'),
+    suspects: db.prepare(`SELECT p.track_id, COUNT(DISTINCT p.viewer) AS viewers, COUNT(DISTINCT CASE WHEN p.weight < 1 THEN p.viewer END) AS low, COUNT(DISTINCT p.ip_hash) AS ips,
+      t.title, t.artist, t.status FROM track_plays p JOIN tracks t ON t.id = p.track_id WHERE p.created_at > ? AND t.status != 'removed' GROUP BY p.track_id HAVING viewers >= ${SUSPECT_MIN_VIEWERS}`),
     likeInsert: db.prepare('INSERT OR IGNORE INTO track_likes (track_id, user_id, created_at) VALUES (?,?,?)'),
     likeDelete: db.prepare('DELETE FROM track_likes WHERE track_id = ? AND user_id = ?'),
     likedBy: db.prepare('SELECT track_id FROM track_likes WHERE user_id = ?'),
@@ -50,9 +63,9 @@ function createTracks({ db, storage, helpers, add, usage }) {
 
   const ranked = (where, order) => db.prepare(`
     SELECT t.*, u.name AS owner_name,
-      (SELECT COUNT(DISTINCT viewer) FROM track_plays p WHERE p.track_id = t.id AND p.created_at >= @since) AS pc,
-      (SELECT COUNT(*) FROM track_likes l WHERE l.track_id = t.id AND l.created_at >= @since) AS lc,
-      (SELECT COUNT(DISTINCT viewer) FROM track_plays p WHERE p.track_id = t.id) AS plays_all,
+      (SELECT COALESCE(SUM(w), 0) FROM (SELECT MAX(weight) AS w FROM track_plays p WHERE p.track_id = t.id AND p.created_at >= @since GROUP BY viewer)) AS pc,
+      (SELECT COUNT(*) FROM track_likes l JOIN users lu ON lu.id = l.user_id WHERE l.track_id = t.id AND l.created_at >= @since AND lu.created_at <= l.created_at - ${NEW_ACCOUNT_MS}) AS lc,
+      (SELECT COUNT(DISTINCT CASE WHEN weight > 0 THEN viewer END) FROM track_plays p WHERE p.track_id = t.id) AS plays_all,
       (SELECT COUNT(*) FROM track_likes l WHERE l.track_id = t.id) AS likes_all
     FROM tracks t JOIN users u ON u.id = t.user_id
     WHERE t.status = 'published' ${where}
@@ -63,7 +76,7 @@ function createTracks({ db, storage, helpers, add, usage }) {
   const qNew = ranked('AND (@genre = \'\' OR t.genre = @genre) AND (@country = \'\' OR t.country = @country) AND (@q = \'\' OR t.title LIKE @like OR t.artist LIKE @like)', 't.created_at DESC');
   const qMine = db.prepare(`
     SELECT t.*, u.name AS owner_name,
-      (SELECT COUNT(DISTINCT viewer) FROM track_plays p WHERE p.track_id = t.id) AS plays_all,
+      (SELECT COUNT(DISTINCT CASE WHEN weight > 0 THEN viewer END) FROM track_plays p WHERE p.track_id = t.id) AS plays_all,
       (SELECT COUNT(*) FROM track_likes l WHERE l.track_id = t.id) AS likes_all
     FROM tracks t JOIN users u ON u.id = t.user_id WHERE t.id = ?`);
 
@@ -225,8 +238,17 @@ function createTracks({ db, storage, helpers, add, usage }) {
     usedNonces.set(nonce, Date.now());
     const own = ctx.user && ctx.user.id === row.user_id;
     if (own || q.playRecent.get(row.id, viewer, Date.now() - PLAY_DEDUPE_MS)) return { body: { ok: true, counted: false } };
-    q.playInsert.run(row.id, viewer, Date.now());
-    return { body: { ok: true, counted: true } };
+    // how much this play is worth: always recorded, but new/anonymous/same-address plays count for less or nothing
+    const now = Date.now();
+    const ipHash = sha256(ctx.ip).slice(0, 16);
+    let weight = WEIGHT_ANON;
+    if (ctx.user) {
+      const um = q.userMeta.get(ctx.user.id);
+      weight = now - um.created_at < NEW_ACCOUNT_MS ? 0 : (!um.email_verified_at && mailer && mailer.available() ? WEIGHT_UNVERIFIED : 1);
+    }
+    if (q.ipTrackCount.get(row.id, ipHash, now - 86400000).n >= IP_TRACK_CAP || q.ipDayCount.get(ipHash, now - 86400000).n >= IP_DAILY_CAP) weight = 0;
+    q.playInsert.run(row.id, viewer, now, weight, ipHash);
+    return { body: { ok: true, counted: weight > 0 } };
   }, { json: true });
 
   // ---- likes & reports ----
@@ -257,6 +279,12 @@ function createTracks({ db, storage, helpers, add, usage }) {
   add('GET', '/api/admin/reports', async (ctx) => {
     needAdmin(ctx);
     return { body: { reports: q.reportsAll.all().map((r) => ({ id: r.id, trackId: r.track_id, title: r.title, artist: r.artist, trackStatus: r.track_status, reason: r.reason, message: r.message, status: r.status, createdAt: r.created_at })) } };
+  });
+  add('GET', '/api/admin/suspicious', async (ctx) => {
+    needAdmin(ctx);
+    const rows = q.suspects.all(Date.now() - 86400000).map((r) => ({ trackId: r.track_id, title: r.title, artist: r.artist, status: r.status, viewers: r.viewers, lowTrustShare: Math.round(r.low / r.viewers * 100) / 100, distinctAddresses: r.ips, addressRatio: Math.round(r.ips / r.viewers * 100) / 100 }));
+    const flagged = rows.filter((r) => r.lowTrustShare >= SUSPECT_LOW_SHARE || r.addressRatio <= SUSPECT_IP_RATIO);
+    return { body: { windowHours: 24, thresholds: { minViewers: SUSPECT_MIN_VIEWERS, lowTrustShare: SUSPECT_LOW_SHARE, addressRatio: SUSPECT_IP_RATIO }, tracks: flagged } };
   });
   add('PATCH', '/api/admin/tracks/:id', async (ctx) => {
     needAdmin(ctx);
