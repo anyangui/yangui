@@ -1,0 +1,54 @@
+/* 로그인 · 아이디/비밀번호 찾기 · 회원가입 화면 공통. 값은 Figma 「화면」 B-1, S-1, S-2에서 옮김.
+ * 컴포넌트 CSS와 layout.css 다음에 불러온다. 동작은 scripts/auth.js. */
+
+.app-content--auth { display: flex; justify-content: center; align-items: flex-start; padding-top: 148px; }
+.auth { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 440px; }
+.auth > form { width: 100%; }
+
+.auth-back { position: relative; display: inline-flex; align-items: center; gap: var(--space-6); margin-bottom: 22px; font-size: 13px; line-height: 18px; color: var(--color-text-secondary); }
+.auth-back::after { content: ""; position: absolute; inset: -11px -8px; } /* 누르는 영역 40 */
+.auth-back svg { width: 14px; height: 14px; }
+.auth-title { font-size: 32px; line-height: 45px; font-weight: var(--font-weight-bold); }
+.auth-title a { color: var(--color-text-ink); }
+.auth-sub { margin: var(--space-8) 0 var(--space-28); font-size: 14px; line-height: 20px; color: var(--color-text-slate); text-align: center; }
+@media (hover: hover) { .auth-back:hover { color: var(--color-text-primary); } .auth-title a:hover { opacity: .8; } }
+
+.auth-card {
+  display: flex; flex-direction: column; gap: var(--space-16); padding: var(--space-28);
+  border-radius: var(--radius-16); background: var(--color-surface-base); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, .2);
+}
+.auth-options { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-8); min-height: 22px; font-size: 13px; line-height: 18px; }
+.auth-options .choice { font-size: inherit; line-height: inherit; color: var(--color-text-slate-dark); }
+.auth-options > a { font-weight: var(--font-weight-medium); text-align: right; }
+.auth-or { display: flex; align-items: center; gap: var(--space-12); height: 12px; font-size: 12px; line-height: 17px; color: var(--color-text-muted); }
+.auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--color-surface-fill); }
+
+/* 서버 오류 문구 — 모양은 .field-msg--error와 같다. 글자만 넣어도 아이콘이 붙는다 */
+.auth-error { display: flex; align-items: flex-start; gap: var(--space-4); font-size: 12px; line-height: 18px; color: var(--color-status-danger); }
+.auth-error:empty { display: none; }
+.auth-error::before {
+  content: ""; flex: none; width: 12px; height: 12px; margin: 3px 1px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='.9' stroke-linecap='round'%3E%3Ccircle cx='6' cy='6' r='5'/%3E%3Cpath d='M6 6v2M6 4h0'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='.9' stroke-linecap='round'%3E%3Ccircle cx='6' cy='6' r='5'/%3E%3Cpath d='M6 6v2M6 4h0'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* 태블릿·모바일 — 상단바 아래 세로 가운데 */
+@media (max-width: 1024px) {
+  .app-content--auth { padding-top: var(--space-32); padding-bottom: var(--space-32); }
+  .auth { margin: auto 0; }
+  .auth-back { margin-bottom: var(--space-14); line-height: 16px; font-weight: var(--font-weight-medium); }
+  .auth-title { line-height: 42px; }
+  .auth-title a { color: var(--color-text-primary); }
+  .auth-sub { margin: var(--space-6) 0 22px; color: var(--color-text-secondary); }
+  .auth-card { padding: var(--space-32); border-radius: 28px; }
+  .auth-options { min-height: 16px; font-size: 12px; line-height: 16px; }
+  .auth-options .choice { color: var(--color-text-strong); }
+  .auth-options > a { font-weight: var(--font-weight-bold); }
+  .auth-or { justify-content: center; height: 14px; line-height: 14px; color: var(--color-text-tertiary); }
+  .auth-or::before, .auth-or::after { flex: 0 0 60px; background: var(--color-border-default); }
+}
+@media (max-width: 768px) {
+  .auth-title { font-size: 26px; line-height: 34px; }
+  .auth-card { padding: var(--space-28); }
+}
+@media (max-width: 359px) { .auth-card { padding: var(--space-20); } }

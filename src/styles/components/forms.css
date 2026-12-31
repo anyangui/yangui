@@ -154,6 +154,14 @@
 }
 .field-wrap.is-loading > .input, .field-wrap.is-loading > .select { padding-right: calc(var(--wrap-px) + 16px + var(--space-8)); }
 
+/* 비밀번호 칸 — 눈 버튼은 scripts/auth.js가 넣는다.  <span class="field-wrap field-wrap--password"><input type="password" class="input input--l"></span> */
+.field-wrap--password > .input { padding-right: calc(var(--wrap-px) + 16px + var(--space-8)); }
+.field-wrap--password > .input::-ms-reveal { display: none; } /* 엣지 기본 눈 버튼과 겹치지 않게 */
+.password-eye { position: absolute; top: calc(50% - 8px); right: var(--wrap-px); width: 16px; height: 16px; padding: 0; border: 0; border-radius: 3px; background: none; color: var(--color-text-muted); cursor: pointer; }
+.password-eye::after { content: ""; position: absolute; inset: -12px; } /* 누르는 영역 40 */
+.password-eye svg { width: 16px; height: 16px; }
+.password-eye[aria-pressed="false"] .slash { display: none; }
+
 /* ─────────────── Textarea ─────────────── */
 .textarea {
   display: block; width: 100%; height: 120px; min-height: 80px; margin: 0; resize: vertical;
@@ -192,6 +200,8 @@
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.5l2.2 2.2 4.8-4.9'/%3E%3C/svg%3E") center / contain no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.5l2.2 2.2 4.8-4.9'/%3E%3C/svg%3E") center / contain no-repeat;
 }
+.checkbox--s { width: 16px; height: 16px; border-radius: 4px; border-color: var(--color-text-tertiary); } /* 로그인·가입 화면 */
+.checkbox--s::after { width: 10px; height: 10px; }
 .checkbox:checked { background: var(--color-brand-primary); border-color: var(--color-brand-primary); }
 .checkbox:checked::after { opacity: 1; }
 .checkbox:disabled { background: var(--color-surface-fill); }

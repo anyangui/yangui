@@ -414,3 +414,7 @@
    - 3번 부품 목록에 빠져 있던 부품 두 줄 추가(Field Message·Dropdown List·Date Picker·File Upload·File Item / Table Card·Mobile Drawer·Mega Menu·Menu Search Results). 디자인 시스템 ⑤에 새 부품 타일 5개, 「아이콘 107종 → 109종」 「부품 44개 → 49개」.
    - Table Card·Data Table Block 설명의 「태블릿·모바일」 → 「모바일(768 이하)」. 실제 화면은 태블릿에서 모두 표를 씀.
    - 남은 부품 CSS: `src/styles/components/patterns.css`, `src/scripts/date-picker.js`, `src/scripts/file-upload.js`. 쓰는 법은 FRONTEND_STRUCTURE.md 「묶음 부품 쓰는 법」.
+135) 프론트엔드 3단계 시작 — 로그인 화면(B-1, S-1, S-2) HTML/CSS (2026-12-31). Figma는 읽기만 했고 바꾼 것 없음.
+   - 파일: `src/pages/login.html`, `src/pages/login-error.html`(S-2 확인용), `src/styles/pages/auth.css`, `src/scripts/auth.js`. 쓰는 법은 FRONTEND_STRUCTURE.md 「화면 → 로그인」.
+   - Figma와 비교 148곳(1440·834·390): 카드·입력·버튼의 위치와 크기 일치. 다른 5곳은 「홈페이지로 돌아가기」 화살표를 모든 크기에서 같은 아이콘으로 쓴 것(4)과 글자 폭 3px(1).
+   - Figma 안에서 서로 다르게 그려진 것(코드에서는 부품 기준으로 통일, Figma는 아직 그대로): ① B-1 태블릿·모바일 상단바에 검색 버튼이 없음(S-1·S-2에는 있음) ② S-1·S-2의 비밀번호 칸 오류가 회색 바탕 + 1.5 테두리(아이디 칸은 Input Error 부품) ③ S-1 오류 문장이 아이콘 없는 13 Medium(S-2는 Field Message) ④ 태블릿·모바일 눈 표시가 「◉」 글자, 비밀번호 칸 모서리 16 ⑤ 명세 글의 남색 버튼 그림자와 「2px 테두리」는 실제 그림에 없음.
