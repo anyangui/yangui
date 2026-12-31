@@ -193,6 +193,20 @@
   /* ---------- Mobile tabs (phone width only — see the `mobileTab` React
      state comment). Both .mobile-tabbar and .mobile-hidden are no-ops above
      this breakpoint, so the desktop side-by-side layout is untouched. ---------- */
+  .workflow-steps { flex: 0 0 auto; display: flex; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--bg-panel); overflow-x: auto; }
+  .wf-step { flex: 1 1 0; min-width: 150px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border); background: transparent; color: var(--text-dim); cursor: pointer; text-align: left; font-family: inherit; }
+  .wf-step:hover { border-color: var(--border-strong); color: var(--text); }
+  .wf-step.current { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+  .wf-step.done { color: var(--text-dim); }
+  .wf-step.stale { border-color: var(--warn); }
+  .wf-num { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; border: 1px solid var(--border-strong); }
+  .wf-step.current .wf-num { background: var(--accent); border-color: var(--accent); color: #05060a; }
+  .wf-step.done .wf-num { border-color: var(--accent); color: var(--accent); }
+  .wf-text { display: flex; flex-direction: column; min-width: 0; }
+  .wf-text b { font-size: 14px; }
+  .wf-text small { font-size: 12px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wf-step.stale .wf-text small { color: var(--warn); }
+  .project-note { font-size: 12px; color: var(--text-dim); line-height: 1.5; margin: 6px 2px 0; }
   .mobile-tabbar { display: none; }
   .mobile-tip { display: none; }
   @media (max-width: 860px) {
@@ -5487,6 +5501,22 @@ function saveMixToStorage(data) {
     if (window.localStorage) window.localStorage.setItem(MIX_STORAGE_KEY, JSON.stringify(data));
   } catch (e) {}
 }
+function sanitizeLike(base, val, key) {
+  if (typeof base === 'number') {
+    if (typeof val !== 'number' || !isFinite(val)) return base;
+    return key === 'pan' ? Math.max(-100, Math.min(100, val)) : Math.max(0, Math.min(100, val));
+  }
+  if (typeof base === 'boolean') return typeof val === 'boolean' ? val : base;
+  if (base && typeof base === 'object') {
+    const out = {};
+    Object.keys(base).forEach(k => {
+      out[k] = sanitizeLike(base[k], val && typeof val === 'object' ? val[k] : undefined, k);
+    });
+    return out;
+  }
+  return typeof val === typeof base ? val : base;
+}
+const PROJECT_MAX_BYTES = 512 * 1024;
 const PRESETS_STORAGE_KEY = 'mixdeck_presets_v1';
 function loadSavedPresets() {
   try {
@@ -5534,6 +5564,8 @@ function App() {
   const [serverInfo, setServerInfo] = useState(null);
   const [serverUser, setServerUser] = useState(null);
   const [isSharing, setIsSharing] = useState(false);
+  const [masterSig, setMasterSig] = useState(null);
+  const [projectNote, setProjectNote] = useState('');
   const [sepRetention, setSepRetention] = useState('once');
   const [separation, setSeparation] = useState({
     phase: 'idle',
@@ -6119,6 +6151,78 @@ function App() {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   };
+  const mixSig = useMemo(() => JSON.stringify([tracksState, groupState]), [tracksState, groupState]);
+  const mixSigRef = useRef(mixSig);
+  mixSigRef.current = mixSig;
+  const mixChangedAfterMaster = !!masterReport && masterSig !== mixSig;
+  const workflowStep = !hasAnyAudio ? 0 : masteringStatus === 'running' ? 2 : !masterReport ? 1 : mixChangedAfterMaster ? 2 : 3;
+  const goToStep = n => {
+    const target = n === 1 ? 'step-mix' : n === 2 ? 'step-master' : 'step-export';
+    if (n === 1) setMobileTab('mixer');else setMobileTab('chat');
+    setTimeout(() => {
+      const el = document.getElementById(target);
+      if (el && el.scrollIntoView) el.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest'
+      });
+    }, 60);
+  };
+  const exportProject = () => {
+    const data = {
+      app: 'mixdeck-ai',
+      kind: 'project',
+      version: 1,
+      savedAt: new Date().toISOString(),
+      mix: {
+        tracksState,
+        groupState,
+        masterKnobs,
+        masterVolume,
+        loudnessTarget
+      },
+      audioFiles: Object.fromEntries(Object.entries(fileNames).filter(([, v]) => v)),
+      note: '오디오 파일은 들어 있지 않아요. 같은 파일을 채널에 다시 올리면 이 설정으로 이어서 작업할 수 있어요.'
+    };
+    saveBlobAs(new Blob([JSON.stringify(data, null, 2)], {
+      type: 'application/json'
+    }), 'mixdeck-project-' + new Date().toISOString().slice(0, 10) + '.mixdeck.json');
+    window.showToast && window.showToast('프로젝트 파일을 저장했어요 (설정만 들어 있고 오디오는 포함되지 않아요)');
+  };
+  const importProject = async file => {
+    setProjectNote('');
+    try {
+      if (!file) return;
+      if (file.size > PROJECT_MAX_BYTES) throw new Error('size');
+      const data = JSON.parse(await file.text());
+      if (!data || data.app !== 'mixdeck-ai' || data.kind !== 'project' || data.version !== 1 || !data.mix || typeof data.mix !== 'object') throw new Error('format');
+      const m = data.mix;
+      const baseTracks = buildInitialTracksState(null),
+        baseGroups = buildInitialGroupState(null);
+      const nextTracks = {};
+      Object.keys(baseTracks).forEach(id => {
+        nextTracks[id] = sanitizeLike(baseTracks[id], m.tracksState && m.tracksState[id]);
+      });
+      const nextGroups = {};
+      Object.keys(baseGroups).forEach(id => {
+        nextGroups[id] = sanitizeLike(baseGroups[id], m.groupState && m.groupState[id]);
+      });
+      setTracksState(nextTracks);
+      setGroupState(nextGroups);
+      setMasterKnobs(sanitizeLike({
+        comp: 30,
+        drive: 20,
+        width: 50,
+        limit: 40
+      }, m.masterKnobs));
+      setMasterVolume(typeof m.masterVolume === 'number' && isFinite(m.masterVolume) ? Math.max(0, Math.min(100, m.masterVolume)) : 88);
+      if (typeof m.loudnessTarget === 'string' && Object.keys(TARGET_PRESETS).includes(m.loudnessTarget)) setLoudnessTarget(m.loudnessTarget);
+      const names = data.audioFiles && typeof data.audioFiles === 'object' ? Object.values(data.audioFiles).filter(v => typeof v === 'string').slice(0, 20).map(v => v.slice(0, 80)) : [];
+      setProjectNote('프로젝트 설정을 불러왔어요.' + (names.length ? ' 이 프로젝트에서 쓰던 파일: ' + names.join(', ') + ' — 같은 파일을 채널에 올리면 이어서 작업할 수 있어요.' : ''));
+      window.showToast && window.showToast('프로젝트 설정을 불러왔어요');
+    } catch (err) {
+      window.showToast && window.showToast(err && err.message === 'size' ? '프로젝트 파일이 너무 커요.' : 'MixDeck 프로젝트 파일이 아니에요.');
+    }
+  };
   const downloadMastered = async format => {
     if (!hasAnyAudio || isDownloading) return;
     setIsDownloading(true);
@@ -6680,6 +6784,7 @@ function App() {
   }, []);
   const startMastering = async () => {
     if (!hasAnyAudio || masteringStatus === 'running') return;
+    const sigAtStart = mixSigRef.current;
     setMasteringStatus('running');
     setMasteringProgress(0);
     setMasterReport(null);
@@ -6806,6 +6911,7 @@ function App() {
         shapeAfter: specAfter ? spectrumShape(specAfter) : null
       };
       setMasterReport(report);
+      setMasterSig(sigAtStart);
       setMasteringStatus('done');
       const now = new Date();
       const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
@@ -6908,7 +7014,35 @@ function App() {
   }), React.createElement("div", {
     className: "timeline-readout",
     title: "\uD30C\uD615 \uC704\uB97C \uB4DC\uB798\uADF8\uD558\uBA74 \uADF8 \uAD6C\uAC04\uC744 \uBC18\uBCF5 \uC7AC\uC0DD\uD574\uC694"
-  }, loopStart != null && loopEnd != null ? formatTime(loopStart) + ' – ' + formatTime(loopEnd) : '반복 구간 없음')), React.createElement("div", {
+  }, loopStart != null && loopEnd != null ? formatTime(loopStart) + ' – ' + formatTime(loopEnd) : '반복 구간 없음')), React.createElement("nav", {
+    className: "workflow-steps",
+    "aria-label": "\uC791\uC5C5 \uB2E8\uACC4"
+  }, [{
+    n: 1,
+    label: '믹스',
+    hint: workflowStep === 0 ? '파일을 올려 시작하세요' : '채널 볼륨·EQ·팬을 맞춰요'
+  }, {
+    n: 2,
+    label: '마스터링',
+    hint: mixChangedAfterMaster ? '믹스가 바뀌었어요 · 다시 실행' : masteringStatus === 'running' ? '측정하고 맞추는 중…' : '목표를 고르고 측정·마스터링'
+  }, {
+    n: 3,
+    label: '내보내기',
+    hint: 'WAV·MP3 저장 · 차트 등록'
+  }].map(st => {
+    const state = workflowStep === st.n || workflowStep === 0 && st.n === 1 ? 'current' : workflowStep > st.n ? 'done' : 'todo';
+    return React.createElement("button", {
+      key: st.n,
+      type: "button",
+      className: 'wf-step ' + state + (st.n === 2 && mixChangedAfterMaster ? ' stale' : ''),
+      "aria-current": state === 'current' ? 'step' : undefined,
+      onClick: () => goToStep(st.n)
+    }, React.createElement("span", {
+      className: "wf-num"
+    }, state === 'done' ? '✓' : st.n), React.createElement("span", {
+      className: "wf-text"
+    }, React.createElement("b", null, st.label), React.createElement("small", null, st.hint)));
+  })), React.createElement("div", {
     className: "mobile-tabbar"
   }, React.createElement("button", {
     type: "button",
@@ -6923,6 +7057,7 @@ function App() {
   }, "\uC190\uAC00\uB77D\uC73C\uB85C \uB178\uBE0C \uB3CC\uB9AC\uAE30 \uC5B4\uB824\uC6B0\uBA74, \"AI \uC5B4\uC2DC\uC2A4\uD134\uD2B8\" \uD0ED\uC5D0\uC11C \uB9D0\uB85C \uC9C0\uC2DC\uD558\uAC70\uB098 \uCD94\uCC9C \uBC84\uD2BC\uC744 \uD0ED \uD558\uC138\uC694"), React.createElement("div", {
     className: "workspace"
   }, React.createElement("section", {
+    id: "step-mix",
     className: 'mixer-pane' + (mobileTab !== 'mixer' ? ' mobile-hidden' : '')
   }, React.createElement("div", {
     className: "mixer-head"
@@ -7204,7 +7339,8 @@ function App() {
   }, React.createElement("span", {
     className: "status-dot"
   }), "\uC628\uB77C\uC778 \xB7 Suno \uD2B8\uB799 \uBBF9\uC2F1 \uC5B4\uC2DC\uC2A4\uD134\uD2B8"))), React.createElement("div", {
-    className: "master-card"
+    className: "master-card",
+    id: "step-master"
   }, React.createElement("div", {
     className: "master-card-head"
   }, React.createElement(IconSpark, {
@@ -7292,7 +7428,8 @@ function App() {
   }, masteringStep)), masteringStatus !== 'running' && React.createElement(MasteringReport, {
     report: masterReport
   }), React.createElement("div", {
-    className: "export-row"
+    className: "export-row",
+    id: "step-export"
   }, React.createElement("label", null, "WAV \uD615\uC2DD", React.createElement("select", {
     value: exportBits,
     onChange: e => setExportBits(e.target.value),
@@ -7341,6 +7478,38 @@ function App() {
     className: "preset-section"
   }, React.createElement("span", {
     className: "gr-label"
+  }, "\uD504\uB85C\uC81D\uD2B8 \uD30C\uC77C"), React.createElement("div", {
+    className: "preset-save-row"
+  }, React.createElement("button", {
+    type: "button",
+    className: "gr-btn",
+    onClick: exportProject,
+    disabled: !hasAnyAudio && !masterReport,
+    title: "\uBBF9\uC2A4\xB7\uB9C8\uC2A4\uD130 \uC124\uC815\uC744 \uD30C\uC77C\uB85C \uC800\uC7A5\uD574\uC694 (\uC624\uB514\uC624\uB294 \uD3EC\uD568\uB418\uC9C0 \uC54A\uC544\uC694)"
+  }, "\uC124\uC815 \uD30C\uC77C\uB85C \uC800\uC7A5"), React.createElement("label", {
+    className: "gr-btn",
+    style: {
+      cursor: 'pointer',
+      textAlign: 'center'
+    }
+  }, "\uC124\uC815 \uD30C\uC77C \uC5F4\uAE30", React.createElement("input", {
+    type: "file",
+    accept: ".json,application/json",
+    style: {
+      display: 'none'
+    },
+    onChange: e => {
+      importProject(e.target.files[0]);
+      e.target.value = '';
+    }
+  }))), projectNote && React.createElement("p", {
+    className: "project-note",
+    role: "status"
+  }, projectNote), React.createElement("span", {
+    className: "gr-label",
+    style: {
+      marginTop: 10
+    }
   }, "\uB0B4 \uBBF9\uC2A4 \uD504\uB9AC\uC14B"), React.createElement("div", {
     className: "preset-save-row"
   }, React.createElement("input", {
