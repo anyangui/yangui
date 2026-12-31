@@ -66,7 +66,8 @@
   var nav = await MD.mountNav();
   var box = document.getElementById('box'), app = document.getElementById('app');
   if (!nav.health) { MD.noServerNotice(box); return; }
-  if (!nav.user) { location.replace('login.html?next=publish.html'); return; }
+  var fromStudio = /(^|[?&])from=studio(&|$)/.test(location.search);
+  if (!nav.user) { location.replace('login.html?next=' + encodeURIComponent('publish.html' + (fromStudio ? '?from=studio' : ''))); return; }
   if (nav.health.requireVerifiedEmail && !nav.user.emailVerified) {
     box.innerHTML = '<div class="notice warn"><b>이메일 인증이 필요해요.</b> <a href="account.html">내 계정</a>에서 인증 메일을 받아 인증을 마치면 곡을 올릴 수 있어요.</div>';
   }
@@ -92,6 +93,34 @@
     try { await MD.api('DELETE', '/api/tracks/' + id); MD.toast('삭제했어요.'); loadMine(); } catch (ex) { MD.toast(ex.message); }
   });
   loadMine();
+
+  // A master sent from the studio waits in this browser's IndexedDB; take it out (and delete it) once.
+  async function takeHandoff() {
+    if (!window.indexedDB) return null;
+    return new Promise(function (resolve) {
+      var req = indexedDB.open('mixdeck-handoff', 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore('pending'); };
+      req.onerror = function () { resolve(null); };
+      req.onsuccess = function () {
+        var db = req.result, tx = db.transaction('pending', 'readwrite'), st = tx.objectStore('pending'), get = st.get('track');
+        get.onsuccess = function () { st.delete('track'); };
+        tx.oncomplete = function () { db.close(); resolve(get.result || null); };
+        tx.onerror = function () { db.close(); resolve(null); };
+      };
+    });
+  }
+  try {
+    var rec = fromStudio ? await takeHandoff() : null;
+    if (rec && rec.blob && Date.now() - rec.createdAt < 6 * 3600 * 1000) {
+      var file = new File([rec.blob], rec.name || 'mixdeck-mastered.mp3', { type: rec.blob.type || 'audio/mpeg' });
+      var dt = new DataTransfer(); dt.items.add(file);
+      document.getElementById('file').files = dt.files;
+      if (rec.title) document.getElementById('title').value = rec.title;
+      box.insertAdjacentHTML('beforeend', '<div class="notice" style="margin-bottom:14px"><b>스튜디오에서 마스터링한 곡이 첨부됐어요.</b> (' + MD.esc(file.name) + ' · ' + MD.fmtBytes(file.size) + ') 아래 정보를 채우고 올려주세요.</div>');
+    } else if (fromStudio) {
+      box.insertAdjacentHTML('beforeend', '<div class="notice warn" style="margin-bottom:14px"><b>스튜디오에서 보낸 곡을 찾지 못했어요.</b> 스튜디오와 같은 브라우저인지 확인하거나, 파일을 직접 선택해주세요.</div>');
+    }
+  } catch (e) { /* attaching is a convenience; the form still works */ }
 
   document.getElementById('form').addEventListener('submit', async function (e) {
     e.preventDefault();

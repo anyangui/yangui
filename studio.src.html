@@ -846,6 +846,9 @@
   }
   .download-btn:hover:not(:disabled) { background: var(--accent-soft); filter: none; }
   .download-row { display: flex; gap: 8px; margin-top: 8px; }
+  .chart-share-box { margin-top: 8px; }
+  .chart-share-box .download-btn { width: 100%; margin-top: 0; font-size: 13.5px; padding: 10px 6px; }
+  .chart-share-note { font-size: 12px; color: var(--text-dim); line-height: 1.5; margin: 6px 2px 0; }
   .download-row .download-btn { flex: 1; margin-top: 0; font-size: 13.5px; padding: 10px 6px; }
   .download-row .download-btn.secondary { color: var(--text-dim); border-color: var(--border-strong); }
   .download-row .download-btn.secondary:hover:not(:disabled) { background: var(--bg-raised); border-color: var(--text-dim); }
@@ -1717,6 +1720,23 @@ function audioBufferToWavBlob(buffer, opts) {
   const chans = [];
   for (let c = 0; c < buffer.numberOfChannels; c++) chans.push(buffer.getChannelData(c));
   return new Blob([encodeWavBytes(chans, buffer.sampleRate, bits, bits < 32 && !(opts && opts.dither === false))], { type: 'audio/wav' });
+}
+// Hands the rendered master to publish.html in another tab without a server round trip: the file waits in this
+// browser's IndexedDB until the publish page picks it up (and deletes it). Nothing is uploaded from here.
+function saveChartHandoff(blob, meta) {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) { reject(new Error('indexeddb unavailable')); return; }
+    const req = indexedDB.open('mixdeck-handoff', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('pending');
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction('pending', 'readwrite');
+      tx.objectStore('pending').put({ blob, name: meta.name, title: meta.title, createdAt: Date.now() }, 'track');
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => { db.close(); reject(tx.error); };
+    };
+  });
 }
 function audioBufferToMp3Blob(buffer, kbps) {
   const Lame = window.lamejs;
@@ -4191,6 +4211,7 @@ function App() {
   const [showStemModal, setShowStemModal] = useState(false);
   const [serverInfo, setServerInfo] = useState(null);
   const [serverUser, setServerUser] = useState(null);
+  const [isSharing, setIsSharing] = useState(false);
   const [sepRetention, setSepRetention] = useState('once');
   const [separation, setSeparation] = useState({ phase: 'idle', progress: 0, message: '' });
   const masterSourceRef = useRef(null);
@@ -4734,6 +4755,31 @@ function App() {
       window.showToast && window.showToast('다운로드에 실패했어요. 다시 시도해주세요.');
     } finally {
       setIsDownloading(false);
+    }
+  };
+
+  // Renders the same MP3 the "MP3 (공유용)" button saves and opens the publish page with it already attached.
+  // The tab is opened inside the click (popup blockers), then pointed at the page once the render is done.
+  const shareToChart = async () => {
+    if (!hasAnyAudio || isSharing || isDownloading) return;
+    setIsSharing(true);
+    const tab = window.open('', '_blank');
+    try {
+      const rendered = await renderMasteredBuffer({ buffers, tracksState, masterKnobs, masterVolume, duration, groupState, masterAuto: effectiveAuto });
+      if (!rendered) { if (tab) tab.close(); return; }
+      await new Promise((r) => setTimeout(r, 30));
+      const blob = audioBufferToMp3Blob(rendered, 192);
+      const firstName = [...TRACKS.map((t) => fileNames[t.id]), fileNames.master].filter(Boolean)[0] || '';
+      const title = firstName.replace(/\.[^.]+$/, '').replace(/^\d+\s*[-_.]?\s*/, '').slice(0, 100);
+      await saveChartHandoff(blob, { name: 'mixdeck-mastered-' + new Date().toISOString().slice(0, 10) + '.mp3', title });
+      const url = new URL('publish.html?from=studio', location.href).href;
+      if (tab) { tab.location.href = url; window.showToast && window.showToast('마스터링한 곡을 올리기 화면으로 보냈어요. AI 표기와 권리 확인을 마치면 차트에 올라가요.'); }
+      else window.showToast && window.showToast('팝업이 막혀서 새 탭을 못 열었어요. 주소창 오른쪽에서 팝업을 허용하고 다시 눌러주세요.');
+    } catch (err) {
+      if (tab) tab.close();
+      window.showToast && window.showToast('차트 올리기 준비에 실패했어요. 다시 시도해주세요.');
+    } finally {
+      setIsSharing(false);
     }
   };
 
@@ -5532,6 +5578,16 @@ function App() {
                 {isDownloading ? '렌더링 중...' : (<><IconDownload /> MP3 (공유용)</>)}
               </button>
             </div>
+
+            {serverInfo && (
+              <div className="chart-share-box">
+                <button type="button" className="master-btn download-btn secondary" onClick={shareToChart} disabled={!hasAnyAudio || isSharing || isDownloading}
+                  title={!hasAnyAudio ? '먼저 트랙이나 믹스 파일을 업로드해주세요' : '지금 설정대로 마스터링한 MP3(192kbps)를 공개 차트에 올리는 화면으로 보내요'}>
+                  {isSharing ? '준비 중...' : '공개 차트에 올리기'}
+                </button>
+                <p className="chart-share-note">다음 화면에서 AI 사용 표시와 권리 확인을 하고 올려요. 올린 곡은 공개되며 언제든 직접 삭제할 수 있어요.{!serverUser ? ' (올리려면 로그인이 필요해요)' : ''}</p>
+              </div>
+            )}
 
             <div className="preset-section">
               <span className="gr-label">내 믹스 프리셋</span>
