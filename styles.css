@@ -129,8 +129,10 @@ a { color: inherit; }
   border: none;
 }
 .nav-btn.primary:hover { filter: brightness(1.08); }
+.nav-btn-chart { display: none; }
 @media (max-width: 720px) {
   .site-nav-links { display: none; }
+  .nav-btn-chart { display: inline-block; }
 }
 @media (max-width: 480px) {
   .site-nav-inner { gap: 8px; }
@@ -138,7 +140,13 @@ a { color: inherit; }
   .site-logo svg { width: 17px; height: 17px; }
   .nav-btn { font-size: 13px; padding: 7px 10px; }
   .nav-user { display: none; }
-  .nav-btn-admin { display: none; }
+  /* three buttons fit; logout and admin live on the account page, signup is linked from the login page */
+  .nav-btn-admin, .nav-btn-logout, .nav-btn-signup { display: none; }
+}
+@media (max-width: 380px) {
+  .site-logo svg { display: none; }
+  .nav-btn { font-size: 12.5px; padding: 7px 8px; }
+  .site-nav-actions { gap: 6px; }
 }
 
 /* ---------- Toast (used for the "login coming soon" notice) ---------- */

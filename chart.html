@@ -25,7 +25,7 @@
 <main class="page">
 
 <h1 class="page-title">차트</h1>
-<p class="page-sub">AI로 만든 곡도, 직접 만든 곡도 있어요. 곡마다 보컬·작사·작곡이 AI인지 사람인지 표시돼 있어요. 순위는 <b>끝까지 들은 서로 다른 청취자 수 + 좋아요(×3)</b>로 계산하고, 곡당 한 사람은 6시간에 한 번만 세요. 조작을 막기 위해 가입 24시간 안의 계정, 이메일 미인증 계정, 로그인하지 않은 재생은 반영 비중이 낮거나 0이에요.</p>
+<p class="page-sub">AI로 만든 곡도, 직접 만든 곡도 있어요. 곡마다 보컬·작사·작곡이 AI인지 사람인지 표시돼 있어요. 순위는 <b>30초 이상 들은 서로 다른 청취자 수 + 좋아요(×3)</b>로 계산하고, 1분보다 짧은 곡은 절반 이상 들으면 세고, 같은 사람의 반복 재생은 순위를 올리지 않아요. 조작을 막기 위해 가입 24시간 안의 계정, 이메일 미인증 계정, 로그인하지 않은 재생은 반영 비중이 낮거나 0이에요.</p>
 <div class="notice" style="margin-bottom:16px"><b>지금은 베타예요.</b> 수익 분배 없이 곡을 공개하고 들려주는 단계이고, 수익 공유는 준비 중이에요. 확정되기 전에는 지급을 약속하지 않아요.</div>
 <div id="box"></div>
 <div id="app" hidden>
@@ -55,7 +55,7 @@
 <audio id="audio" preload="none"></audio>
 </main>
 <footer class="site-footer">
-  <div><a href="index.html">홈</a><a href="studio.html">스튜디오</a><a href="contact.html">문의하기</a><a href="privacy.html">개인정보 처리방침</a><a href="terms.html">이용약관</a></div>
+  <div><a href="index.html">홈</a><a href="studio.html">스튜디오</a><a href="chart.html">차트</a><a href="contact.html">문의하기</a><a href="privacy.html">개인정보 처리방침</a><a href="terms.html">이용약관</a></div>
   <div>MixDeck AI는 현재 베타 버전입니다.</div>
 </footer>
 <div id="toast-root"></div>
@@ -86,7 +86,7 @@
       '<div class="chart-info"><div class="chart-title">' + MD.esc(t.title) + '</div><div class="chart-meta"><span>' + MD.esc(t.artist) + '</span><span>' + (GENRES[t.genre] || '') + '</span>' + (t.country ? '<span>' + (COUNTRIES[t.country] || '') + '</span>' : '') + '<span>' + fmt(t.duration) + '</span>' +
       chip('보컬', t.vocal) + chip('작사', t.lyrics) + chip('작곡', t.composition) + (t.tool ? '<span class="chip">' + MD.esc(t.tool) + '</span>' : '') + '</div></div>' +
       '<div class="chart-actions"><button class="icon-btn' + (t.liked ? ' on' : '') + '" data-act="like" type="button" aria-pressed="' + t.liked + '">♥ ' + t.likes + '</button>' +
-      '<span class="faint" style="font-size:12.5px" title="끝까지 들은 서로 다른 청취자">▶ ' + t.plays + '</span>' +
+      '<span class="faint" style="font-size:12.5px" title="30초 이상(짧은 곡은 절반 이상) 들은 서로 다른 청취자">▶ ' + t.plays + '</span>' +
       '<button class="icon-btn" data-act="share" type="button" aria-expanded="false">공유</button><button class="icon-btn" data-act="report" type="button">신고</button></div>' +
       '<div class="chart-share-menu" hidden><button class="icon-btn" data-act="copylink" type="button">링크 복사</button><button class="icon-btn" data-act="card" type="button">카드 이미지 저장</button><button class="icon-btn" data-act="embed" type="button">임베드 코드 복사</button></div></li>';
   }

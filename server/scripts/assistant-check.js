@@ -2,7 +2,7 @@
 'use strict';
 // Sends a few sample messages through the same code path the studio uses and prints what Claude answered.
 //   ANTHROPIC_API_KEY=sk-ant-... node scripts/assistant-check.js            (npm run check:assistant)
-// It uses a throw-away database, sends a made-up mixer state (no audio, no real user data) and spends a few cents of tokens.
+// It uses a throw-away database, sends a made-up mixer state (no audio, no real user data) and spends roughly 5-15 US cents of tokens on the default model.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

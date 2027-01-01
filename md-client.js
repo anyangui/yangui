@@ -91,7 +91,7 @@
       add('span', 'nav-user', (user.name || user.email) + '님');
       add('a', 'nav-btn', '내 계정', { href: 'account.html' });
       if (user.role === 'admin') add('a', 'nav-btn nav-btn-admin', '관리자', { href: 'admin.html' });
-      var out = add('button', 'nav-btn', '로그아웃', { type: 'button' });
+      var out = add('button', 'nav-btn nav-btn-logout', '로그아웃', { type: 'button' });
       out.addEventListener('click', async function () {
         try { await MD.api('POST', '/api/auth/logout'); } catch (e) { /* ignore */ }
         location.href = opts.afterLogout || 'index.html';
@@ -99,8 +99,10 @@
     } else {
       var next = encodeURIComponent(location.pathname.replace(/^\//, '') + location.search);
       add('a', 'nav-btn', '로그인', { href: 'login.html?next=' + next });
-      add('a', 'nav-btn', '회원가입', { href: 'signup.html?next=' + next });
+      add('a', 'nav-btn nav-btn-signup', '회원가입', { href: 'signup.html?next=' + next });
     }
+    // the text links are hidden on phones, so the chart needs its own button there (CSS hides it on wide screens)
+    add('a', 'nav-btn nav-btn-chart', '차트', { href: 'chart.html' });
     if (opts.studioButton !== false) add('a', 'nav-btn primary', '스튜디오 열기', { href: 'studio.html' });
     return { health: health, user: user };
   };

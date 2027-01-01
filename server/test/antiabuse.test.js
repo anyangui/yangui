@@ -129,3 +129,25 @@ test('admin sees tracks whose recent plays look manufactured; others do not', as
   assert.equal(hit.lowTrustShare, 1); assert.ok(hit.addressRatio <= 0.4);
   assert.ok(!list.some((x) => x.trackId === fine.id));
 });
+
+test('throw-away accounts and visitors can report, but only established members can hide a track', async () => {
+  const owner = await mk('o5@example.com');
+  const t = await publish(owner, 'report-bombed');
+  const report = (c) => c('POST', '/api/tracks/' + t.id + '/report', { json: { reason: 'spam' } });
+  for (let i = 0; i < 4; i++) assert.equal((await report(await mk('bomb' + i + '@example.com', { age: 'new' }))).status, 201);
+  assert.equal((await report(client())).status, 201);
+  assert.equal((await client()('GET', '/api/tracks/' + t.id)).status, 200, 'five low-trust reports do not take it down');
+  for (let i = 0; i < 3; i++) await report(await mk('member' + i + '@example.com'));
+  assert.equal((await client()('GET', '/api/tracks/' + t.id)).status, 404, 'three established members do');
+});
+
+test('address pseudonyms are keyed (not a plain hash) and are erased after 48 h', async () => {
+  const crypto = require('crypto');
+  const rows = app.db.prepare("SELECT DISTINCT ip_hash FROM track_plays WHERE ip_hash NOT IN ('', 'sameip') AND ip_hash NOT LIKE 'ip%'").all().map((r) => r.ip_hash);
+  assert.ok(rows.length >= 1);
+  for (const ip of ['127.0.0.1', '::ffff:127.0.0.1']) assert.ok(!rows.includes(crypto.createHash('sha256').update(ip).digest('hex').slice(0, 16)));
+  app.db.prepare('UPDATE track_plays SET created_at = ? WHERE viewer = ?').run(Date.now() - 49 * 3600 * 1000, 'a:0');
+  app.housekeeping();
+  assert.equal(app.db.prepare("SELECT ip_hash FROM track_plays WHERE viewer = 'a:0'").get().ip_hash, '');
+  assert.equal(app.db.prepare("SELECT ip_hash FROM track_plays WHERE viewer = 'a:1'").get().ip_hash, 'sameip');
+});

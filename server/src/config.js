@@ -56,7 +56,7 @@ module.exports = {
   assistantModel: env.ASSISTANT_MODEL || 'claude-opus-5-6',
   assistantEffort: ['low', 'medium', 'high'].includes(env.ASSISTANT_EFFORT) ? env.ASSISTANT_EFFORT : 'low',
   assistantPerDay: num(env.ASSISTANT_PER_DAY, 30),
-  assistantMaxOutputTokens: num(env.ASSISTANT_MAX_OUTPUT_TOKENS, 2000),
+  assistantMaxOutputTokens: num(env.ASSISTANT_MAX_OUTPUT_TOKENS, 8000),
   assistantRefusalFallback: env.ASSISTANT_REFUSAL_FALLBACK !== '0',
   costPerMtokInKrw: Number(env.COST_PER_MTOK_INPUT_KRW) || 0,
   costPerMtokOutKrw: Number(env.COST_PER_MTOK_OUTPUT_KRW) || 0,

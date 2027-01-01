@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const config = require('./config');
-const { HttpError, newId, sha256, rateLimit } = require('./http-util');
+const { HttpError, newId, rateLimit } = require('./http-util');
 
 // Public chart. Deliberately separate from the 24 h mastering storage: a track here is public and
 // stays until its owner (or an admin, after a report) removes it. No money is handled here.
@@ -34,6 +34,8 @@ function createTracks({ db, storage, helpers, add, usage, mailer }) {
   const secretFile = path.join(config.dataDir, 'play-secret.key');
   let secret;
   try { secret = fs.readFileSync(secretFile); } catch (e) { secret = crypto.randomBytes(32); fs.writeFileSync(secretFile, secret, { mode: 0o600 }); }
+  // keyed hash: a plain hash of an IPv4 address can be reversed by trying all of them
+  const pseudonym = (v, len) => crypto.createHmac('sha256', secret).update('id|' + v).digest('hex').slice(0, len);
   const usedNonces = new Map();
   setInterval(() => { const now = Date.now(); for (const [k, t] of usedNonces) if (now - t > 86400000) usedNonces.delete(k); }, 3600 * 1000).unref();
 
@@ -56,7 +58,8 @@ function createTracks({ db, storage, helpers, add, usage, mailer }) {
     likeDelete: db.prepare('DELETE FROM track_likes WHERE track_id = ? AND user_id = ?'),
     likedBy: db.prepare('SELECT track_id FROM track_likes WHERE user_id = ?'),
     reportInsert: db.prepare('INSERT OR IGNORE INTO track_reports (track_id, reporter, reason, message, created_at) VALUES (?,?,?,?,?)'),
-    reportCount: db.prepare("SELECT COUNT(*) AS n FROM track_reports WHERE track_id = ? AND status = 'new'"),
+    reportCount: db.prepare(`SELECT COUNT(*) AS n FROM track_reports r JOIN users u ON r.reporter = 'u:' || u.id
+      WHERE r.track_id = ? AND r.status = 'new' AND u.created_at <= r.created_at - ${NEW_ACCOUNT_MS}`), // only established members can trigger the automatic hide; every report still reaches the admin
     reportsAll: db.prepare("SELECT r.*, t.title, t.artist, t.status AS track_status, t.user_id AS owner_id FROM track_reports r JOIN tracks t ON t.id = r.track_id ORDER BY r.status = 'new' DESC, r.created_at DESC LIMIT 200"),
     reportsDone: db.prepare("UPDATE track_reports SET status = 'done' WHERE track_id = ?"),
   };
@@ -92,7 +95,7 @@ function createTracks({ db, storage, helpers, add, usage, mailer }) {
   });
 
   function viewerKey(ctx) {
-    return ctx.user ? 'u:' + ctx.user.id : 'a:' + sha256(ctx.ip + '|' + String(ctx.req.headers['user-agent'] || '')).slice(0, 24);
+    return ctx.user ? 'u:' + ctx.user.id : 'a:' + pseudonym(ctx.ip + '|' + String(ctx.req.headers['user-agent'] || ''), 24);
   }
   const sign = (payload) => crypto.createHmac('sha256', secret).update(payload).digest('base64url');
   function makeToken(trackId, viewer) {
@@ -240,7 +243,7 @@ function createTracks({ db, storage, helpers, add, usage, mailer }) {
     if (own || q.playRecent.get(row.id, viewer, Date.now() - PLAY_DEDUPE_MS)) return { body: { ok: true, counted: false } };
     // how much this play is worth: always recorded, but new/anonymous/same-address plays count for less or nothing
     const now = Date.now();
-    const ipHash = sha256(ctx.ip).slice(0, 16);
+    const ipHash = pseudonym(ctx.ip, 16);
     let weight = WEIGHT_ANON;
     if (ctx.user) {
       const um = q.userMeta.get(ctx.user.id);
@@ -265,7 +268,7 @@ function createTracks({ db, storage, helpers, add, usage, mailer }) {
     if (!row || row.status === 'removed') throw new HttpError(404, 'not_found', '찾을 수 없어요.');
     const reason = String(ctx.body.reason || '');
     if (!REPORT_REASONS.includes(reason)) throw new HttpError(400, 'bad_reason', '신고 사유를 선택해주세요.');
-    const reporter = ctx.user ? 'u:' + ctx.user.id : 'a:' + sha256(ctx.ip).slice(0, 16);
+    const reporter = ctx.user ? 'u:' + ctx.user.id : 'a:' + pseudonym(ctx.ip, 16);
     q.reportInsert.run(row.id, reporter, reason, clampText(ctx.body.message, 1000), Date.now());
     let hidden = false;
     if (row.status === 'published' && q.reportCount.get(row.id).n >= config.reportsToHide) { q.setStatus.run('hidden', row.id); hidden = true; storage.audit(row.user_id, 'track_auto_hidden', row.title + ' (' + row.id + ')', ''); }
@@ -304,6 +307,7 @@ function createTracks({ db, storage, helpers, add, usage, mailer }) {
       rows.forEach((r) => removeTrack(r, reason, ip));
       return rows.length;
     },
+    forgetAddresses: () => db.prepare("UPDATE track_plays SET ip_hash = '' WHERE ip_hash != '' AND created_at < ?").run(Date.now() - 48 * 3600 * 1000).changes,
     newReports: () => db.prepare("SELECT COUNT(DISTINCT track_id) AS n FROM track_reports WHERE status = 'new'").get().n,
     // minimal public facts for the share page (no file path, no owner)
     publicInfo(id) {

@@ -29,7 +29,7 @@ function createApp() {
   const router = createRoutes({ db, auth, storage, jobs, mailer, usage });
 
   jobs.recover();
-  const housekeeping = () => { try { storage.purgeExpired(); auth.purgeSessions(); } catch (e) { console.error('housekeeping failed', e); } };
+  const housekeeping = () => { try { storage.purgeExpired(); auth.purgeSessions(); router.forgetAddresses(); } catch (e) { console.error('housekeeping failed', e); } };
   housekeeping();
   const timer = setInterval(housekeeping, 5 * 60 * 1000);
   timer.unref();
@@ -104,7 +104,7 @@ function createApp() {
   });
   server.requestTimeout = 0; // large uploads
   server.headersTimeout = 30000;
-  return { server, db, jobs, mailer, close() { clearInterval(timer); server.close(); try { db.close(); } catch (e) { /* closed */ } } };
+  return { server, db, jobs, mailer, housekeeping, close() { clearInterval(timer); server.close(); try { db.close(); } catch (e) { /* closed */ } } };
 }
 
 if (require.main === module) {
