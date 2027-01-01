@@ -119,6 +119,8 @@ src/
 | B-8 인증코드 (입력 전 · 확인됨), S-3 오류 | `signup-2-code.html` · `signup-2-code-ok.html` · `signup-2-code-error.html`(확인용) | 위와 같음 |
 | B-9 약관동의 | `signup-3-terms.html` | 위와 같음 |
 | B-10 회원정보 · B-11 완료 | `signup-4-form.html` · `signup-5-done.html` | 위와 같음 |
+| D-2 일반 문자, S-6 · S-8 · S-21 · S-25 | `send.html` | `src/styles/pages/send.css`, `src/scripts/send.js` |
+| D-3 광고 문자 (창은 D-2와 같음) | `send-ad.html` | 위와 같음 |
 
 로그인·찾기·회원가입은 `auth.css`와 `auth.js`를 함께 쓴다. `auth.css`는 `layout.css` 다음에, `auth.js`는 `layout.js` 다음에 넣는다.
 
@@ -146,3 +148,20 @@ src/
 - 딜러 회원: 같은 화면에서 이름과 그림만 바뀐다(`TYPES`). 미리보기는 개인·사업자 회원이다.
 - 창: `<button data-modal-open="창 id">`, `<dialog class="modal" id="창 id">`, 닫는 버튼은 `data-modal-close`. 바깥·Esc로도 닫힌다.
 - 확인 필요: 인증번호를 넣는 칸(찾기·회원가입 모두 Figma에 없음, OPS-04), 비밀번호 재설정 방식(OPS-05), 필수 항목과 생년월일 칸(OPS-07).
+
+### 문자 발송
+- 불러오는 순서: `layout.js` → `modal.js` → `date-picker.js` → `file-upload.js` → `send.js`.
+- **탭마다 바로 열어 보기**(미리보기용): `send.html` 뒤에 `#long` 장문 · `#multi` 멀티 · `#excel` 엑셀 · `#reserve` 예약 · `#saved` 저장문자 · `#sent` 보낸문자 · `#char` 특수문자 · `#emoji` 이모티콘 · `#var` 변수 · `#empty` S-6 · `#done` S-8. `send-ad.html`도 같다.
+- **서버에 붙일 때 `.send`의 `data-preview`를 지운다.** 그러면 검사를 통과한 「바로 발송」이 기존 폼 그대로 서버로 가고, S-8 창은 자동으로 열리지 않는다. 접수된 뒤 서버가 `id="send-done"` 창에 `data-modal-auto`를 붙여 돌려주면 열린 채로 나온다.
+- 서버로 가는 값: `data-send-value` 네 칸 — `phones`(쉼표로 이은 번호), `type`(SMS·LMS·MMS), `when`(now·reserve), `images`(문자함에서 가져온 그림 주소). 직접 올린 이미지는 `data-image-file`, 예약 날짜·시간은 `data-reserve-date`·`data-date-time`, 제목·내용은 각 입력 칸. 이 칸들에는 아직 `name`이 없다. 기존 이름을 확인해 붙인다. 서버가 `phones`에 값을 넣어 돌려주면 받는 사람 목록이 다시 그려진다.
+- 나머지 기능은 `.send`에서 이벤트로 받는다: `send:submit` `send:test` `send:check` `send:save` `send:update` `send:delete` `send:excel`. `preventDefault()`하면 화면의 기본 동작을 멈춘다. `data-preview`가 없으면 저장·수정·삭제가 목록에 자동으로 반영되지 않으므로 서버 응답으로 다시 그린다.
+- 문자 종류: 90byte를 넘으면 장문, 이미지를 넣으면 멀티로 자동으로 바뀐다. 탭을 직접 누르면 고정되고 「자동으로 전환」으로 푼다. 2,000byte에서 잘리고 안내가 나온다.
+- 문자함(테마·저장·보낸)은 같은 카드에 `data-box` `data-type` `data-cat`을 붙여 거른다. 저장문자는 카드를 누르면 왼쪽 편집 칸에 열린다.
+- 요금은 `data-rate-sms·lms·mms`에 고객별 단가를 서버가 넣는다. 지금 값은 예시.
+- **화면의 검사는 안내일 뿐이다.** 번호 형식, 수신거부 제외, 광고 표시와 080 번호, 야간 발송, 예약 시간, 이미지 형식·용량(OPS-16), 잔액은 서버가 다시 검사한다.
+- 견본 문자·연락처를 바꿀 때: `node scripts/build-samples.js` → `python3 scripts/build-pages.py`. 운영에서는 서버 목록으로 바꾼다.
+
+### 문자 발송을 만들며 바뀐 공통 부품
+- `display.css`: 가운데로 모인 창 `.modal--center`와 오른쪽 위 닫기 `.modal-x`(회원가입에서 옮겨 옴). 화면 제목은 태블릿 34/42, 모바일 26/34.
+- `forms.css`: 아이콘이 앞에 있는 입력 칸 `.field-wrap--icon`. `base.css`: `hidden`을 붙이면 항상 숨는다.
+- `date-picker.js`: 시간을 다른 칸에 나눠 넣기 `data-date-time`, 지금부터 몇 분 뒤부터 고를지 `data-min-minutes`, 날짜 모양의 `w`(요일). `modal.js`: `data-modal-auto`를 붙인 창은 열린 채로 시작한다.

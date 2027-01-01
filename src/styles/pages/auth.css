@@ -101,11 +101,7 @@
 .type-foot { padding-top: var(--space-16); font-size: 13px; line-height: 18px; text-align: center; color: var(--color-text-slate); }
 .type-foot a { font-weight: var(--font-weight-bold); }
 
-.agency-modal { width: 440px; padding: var(--space-32); border-radius: 24px; overflow-y: auto; text-align: center; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, .25); }
-.agency-modal[open] { align-items: center; }
-.agency-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-16); background: var(--color-surface-fill); color: var(--color-text-secondary); cursor: pointer; }
-.agency-close:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.agency-close .icon { width: 16px; height: 16px; }
+.agency-modal { width: 440px; }
 .agency-icon { display: grid; place-items: center; flex: none; width: 64px; height: 64px; margin-bottom: var(--space-14); border-radius: var(--radius-20); color: var(--color-brand-primary); background: var(--color-brand-soft); }
 .agency-icon .icon { width: 32px; height: 32px; }
 .agency-modal h2 { font-size: 20px; line-height: 24px; font-weight: var(--font-weight-bold); color: var(--color-text-navy-ink); }
@@ -115,7 +111,6 @@
 .agency-call:focus-visible { outline: 3px solid var(--color-brand-soft-border); outline-offset: 2px; }
 .agency-call .icon { width: 28px; height: 28px; }
 .agency-modal .agency-hours { margin: var(--space-16) 0 22px; font-size: 12px; line-height: 18px; color: var(--color-text-muted); }
-.agency-modal > .btn { flex: none; }
 
 /* ─────────────── 2단계 인증코드 (B-8 · S-3) ─────────────── */
 .auth-info { margin-bottom: var(--space-32); padding: var(--space-16); border: 1px solid var(--color-brand-tint); border-radius: var(--radius-12); background: var(--color-brand-soft); font-size: 12px; line-height: 18px; color: var(--color-text-slate-dark); }
@@ -208,8 +203,7 @@
   .auth-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
   .auth-row > label { line-height: 18px; }
   .auth-row .btn--m { --btn-h: 48px; }
-  .agency-modal { width: 100%; padding: var(--space-32) var(--space-20); border-radius: 24px 24px 0 0; }
-  .agency-modal::before { position: absolute; top: 10px; left: calc(50% - 18px); margin: 0; }
+  .agency-modal { width: 100%; }
   .agency-modal > .btn { --btn-h: 48px; font-size: 15px; font-weight: var(--font-weight-bold); }
 }
 /* 좁은 휴대폰 — 전화번호 세 칸 아래로 「인증번호 발송」을 내려 글자가 잘리지 않게 */

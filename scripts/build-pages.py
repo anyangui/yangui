@@ -1,7 +1,7 @@
 """화면 틀(src/layouts)과 화면(src/pages)의 HTML을 만든다.   실행: python3 scripts/build-pages.py
 메뉴·머리띠·푸터는 여기 한 곳에만 적혀 있다. 고친 뒤 다시 실행하면 모든 화면에 반영된다.
 만들어진 HTML을 손으로 고치면 다음 실행 때 사라진다."""
-import os
+import os,json,html
 SRC=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'src','')
 SYM={'chat':('18','1.5','M3 4.5A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5v6a1.5 1.5 0 0 1-1.5 1.5H8l-3 2.5V12h-.5A1.5 1.5 0 0 1 3 10.5z'),
 'chat-round':('20','1.667','M17.5 10a7.5 7.5 0 0 1-9.667 5.917l-4.5.75.834-3.833A7.5 7.5 0 1 1 17.5 10z'),
@@ -21,7 +21,19 @@ SYM={'chat':('18','1.5','M3 4.5A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5v6a1.5
 'phone':('24','2','M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.37 1.9.72 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.59 2.81.72A2 2 0 0 1 22 16.92z'),
 'bolt':('24','2','M13 2L3 14h9l-1 8 10-12h-9l1-8z'),
 'lock':('24','2.2','M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4'),
-'youtube':('16','1.8','M4 4h8a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 6.332v3.333l2.667-1.666z')}
+'youtube':('16','1.8','M4 4h8a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 6.332v3.333l2.667-1.666z'),
+'hash':('24','2','M4 9h16M4 15h16M10 3L8 21M16 3l-2 18'),
+'smile':('24','2','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01'),
+'image':('24','2','M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM21 15l-5-5L5 21'),
+'clock':('24','2','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2'),
+'save':('24','2','M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8'),
+'upload':('24','2','M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12'),
+'download':('24','2','M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3'),
+'trash':('24','2','M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6'),
+'chevron':('24','2','M6 9l6 6 6-6'),
+'check':('24','2.5','M20 6L9 17l-5-5'),
+'ban':('24','2','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM5 5l14 14'),
+'info':('24','2','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 16v-4M12 8h.01')}
 ic=lambda n:f'<svg class="icon" aria-hidden="true"><use href="#i-{n}"/></svg>'
 sprite='<!-- 아이콘 모음 — 마스터 페이지에 한 번만 넣는다 -->\n<svg width="0" height="0" style="position:absolute" aria-hidden="true">\n'+'\n'.join(f'  <symbol id="i-{k}" viewBox="0 0 {v} {v}" '+('style="stroke-width:var(--icon-w, 1.167)"' if k=='search' else f'stroke-width="{w}"')+f'><path d="{d}"/></symbol>' for k,(v,w,d) in SYM.items())+'\n</svg>\n'
 M=[('서비스 안내','file',['서비스 안내','이용가이드']),('문자 발송','send',['일반 문자','광고 문자']),('요금 충전','card',['요금 충전','계산서 안내']),('주소록','users',['주소록 관리','주소록 등록']),('전송 결과','bar',['예약 관리','문자 전송 결과','알림톡']),('고객 센터','headset',['자주 찾는 질문','1:1 상담','공지사항','이벤트']),('마이페이지','user',['서비스 관리','발신번호 등록','나의 정보 관리','비밀번호 변경','사용요금 내역','서비스 탈퇴'])]
@@ -254,8 +266,8 @@ def steps(cur):
 def buttons(prev,label,extra=''): return f'<div class="auth-buttons"><a class="btn btn--secondary btn--l" href="{P[prev]}">이전단계</a><button type="submit" class="btn btn--navy btn--l" data-auth-submit{extra}>{label}</button></div>'
 PHONE=ic('phone')
 AGENCY=f'''
-      <dialog class="modal agency-modal" id="agency" aria-labelledby="agency-title">
-        <button type="button" class="agency-close" aria-label="닫기" data-modal-close>{ic('close')}</button>
+      <dialog class="modal modal--center agency-modal" id="agency" aria-labelledby="agency-title">
+        <button type="button" class="modal-x" aria-label="닫기" data-modal-close>{ic('close')}</button>
         <span class="agency-icon">{PHONE}</span>
         <h2 id="agency-title">대리점 가입 안내</h2>
         <p>대리점 가입은 피알컴퍼니 본사에서 직접 진행합니다.<br>아래 고객센터로 문의해 주세요.</p>
@@ -359,3 +371,241 @@ screen(P['s2_err'],'회원가입','화면 S-3 회원가입 2단계 — 인증코
 screen(P['s3'],'회원가입','화면 B-9 회원가입 3단계 — 약관동의. 약관 글은 src/partials에서 가져온다(scripts/build-legal.js).',signup3())
 screen(P['s4'],'회원가입','화면 B-10 회원가입 4단계 — 회원정보 입력.',signup4())
 screen(P['s5'],'회원가입','화면 B-11 회원가입 5단계 — 가입 완료.',signup5())
+
+# ─────────────── 문자 발송 (D-2 일반 문자 · D-3 광고 문자) ───────────────
+SMP=json.load(open(SRC+'partials/send-samples.json')) # 견본 문구·연락처(scripts/build-samples.js). 실제 사이트에서는 서버 목록으로 바뀐다
+esc=lambda t:html.escape(t,quote=True)
+SENDERS=['02-1234-5678 (대표번호)','010-9999-8888 (마케팅)','070-4567-1234 (고객센터)']
+GROUPS=['전체','VIP 고객','신규 고객','일반 회원','휴면 회원','이벤트 참여']
+CHARS='★☆♥♡♣♠◆◇■□●○▲△▼▽※☎☏✉✓✔✕♪♬☀☁☂❤→←↑↓◀▶〓【】『』「」〔〕·…'+'₩¤£¥‰℃℉№©®™▷◁⇒±×÷∞≡≈°' # 앞 46개는 Figma S-25, 뒤는 원본에만 있던 것
+TYPES3=[('SMS','단문'),('LMS','장문'),('MMS','멀티')]
+def head(n,title,extra=''): return f'<header class="send-head"><span class="send-num" aria-hidden="true">{n}</span><h2 id="send-h{n}">{title}</h2>{extra}</header>'
+def step(n,title,body,extra='',cls=''): return f'''            <section class="send-step{cls}" aria-labelledby="send-h{n}">
+              {head(n,title,extra)}
+{body}
+            </section>'''
+def seg(label,items,on,attr,cls=''): return f'<div class="seg{cls}" role="group" aria-label="{label}">'+''.join(f'<button type="button" {attr}="{v}" aria-pressed="{"true" if v==on else "false"}">{t}</button>' for v,t in items)+'</div>'
+def toggle(key,label,on=False,extra=''): return f'<label class="choice"><input type="checkbox" class="toggle" role="switch" data-send-toggle="{key}"{" checked" if on else ""}> <span>{label}{extra}</span></label>'
+def card(box,title,typ,text,cat='',img='',foot='',meta='',hide=True):
+    pic=f'<img src="../images/sample/{img}" alt="">' if img else ''
+    return f'''            <li class="msg-card" data-box="{box}" data-type="{typ}"{f' data-cat="{esc(cat)}"' if cat else ""} data-title="{esc(title)}"{" hidden" if hide else ""}>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="{esc(title)} — 작성 칸에 넣기"><span class="msg-bubble">{pic}<span class="msg-text">{esc(text)}</span></span></button>
+              <strong class="msg-title">{esc(meta or title)}</strong>
+              <div class="msg-actions"><button type="button" data-card-use>{ic("send")}전송</button>{foot}</div>
+            </li>'''
+SAVE=f'<button type="button" data-card-save>{ic("save")}저장</button>';DEL=f'<button type="button" data-card-delete>{ic("trash")}삭제</button>'
+def library():
+    first=SMP['cats'][0]
+    cards=[card('theme',c['title'],c['type'],c['text'],c['cat'],c.get('img',''),SAVE,c['label'],not(c['cat']==first and c['type']=='SMS')) for c in SMP['cards']]
+    cards+=[card('saved',c['title'],c['type'],c['text'],foot=DEL) for c in SMP['saved']]
+    cards+=[card('sent','보낸문자 '+c['when'],c['type'],c['text'],foot=SAVE+DEL,meta=f"{c['when']} · {c['count']:,}명 발송") for c in SMP['sent']]
+    cats=''.join(f'<li><button type="button" data-lib-cat="{esc(c)}" aria-pressed="{"true" if i==0 else "false"}">{esc(c)}{"<span class=%scat-new%s>N</span>"%(chr(34),chr(34)) if i==0 else ""}</button></li>' for i,c in enumerate(SMP['cats']))
+    return f'''        <section class="send-library" aria-label="문자함" data-lib>
+          <div class="lib-tabs" role="group" aria-label="문자함 종류">{"".join(f'<button type="button" class="tab tab--underline" data-lib-box="{v}" aria-pressed="{"true" if v=="theme" else "false"}">{t}</button>' for v,t in [("theme","테마문자"),("saved","저장문자"),("sent","보낸문자")])}</div>
+          <div class="lib-bar">
+            {seg("문자 길이",TYPES3,"SMS","data-lib-type"," seg--lib")}<button type="button" class="link-auto" data-lib-auto hidden>작성 중인 길이로</button>
+            <div class="lib-search"><span class="field-wrap field-wrap--icon">{ic("search")}<input type="search" class="input input--m" placeholder="제목·내용 검색" aria-label="문자함 검색" autocomplete="off" data-lib-query></span><button type="button" class="btn btn--primary btn--s" data-lib-search>검색</button><button type="button" class="btn btn--link btn--s" data-lib-reset hidden>초기화</button></div>
+          </div>
+          <div class="lib-body">
+            <ul class="lib-cats" aria-label="분류" data-lib-cats>{cats}</ul>
+            <!-- 저장문자 탭에서만 보이는 편집 칸 (Figma에 그림이 없어 원본 코드 기준) -->
+            <div class="saved-edit" data-saved-edit hidden>
+              <div class="saved-box">
+                <div class="saved-head"><strong data-saved-state>새 저장문자</strong><button type="button" class="link-auto" data-saved-new hidden>새로 쓰기</button></div>
+                <textarea aria-label="저장문자 내용" aria-describedby="saved-error" placeholder="메시지를 입력하면 저장해 두고 다시 쓸 수 있습니다." data-saved-text></textarea>
+                <p class="saved-byte" data-saved-byte>0 / 90 byte</p>
+                <div class="saved-title"><label for="saved-title">제목</label><input type="text" class="input input--s" id="saved-title" placeholder="제목 없음" autocomplete="off" data-saved-title></div>
+              </div>
+              {msg("saved-error","내용을 입력해 주세요.")}
+              <div class="saved-actions"><button type="button" class="btn btn--secondary btn--m" data-saved-update disabled>{ic("pencil")}수정</button><button type="button" class="btn btn--primary btn--m" data-saved-add>+ 추가</button></div>
+              <button type="button" class="btn btn--outline btn--m btn--block" data-saved-use>{ic("send")}작성 칸에 넣기</button>
+            </div>
+            <div class="lib-list">
+          <!-- 서버 목록(asp:Repeater) 자리. 한 장마다 data-box · data-cat · data-type · data-title만 채우면 거르기와 넣기가 된다 -->
+          <ul class="msg-cards" data-lib-cards>
+{chr(10).join(cards)}
+          </ul>
+          <p class="lib-empty" data-lib-empty role="status" hidden>검색 결과가 없습니다. 다른 분류나 검색어를 시도해 보세요.</p>
+            </div>
+          </div>
+        </section>'''
+def picker():
+    def cells(L,cls=''): return ''.join(f'<button type="button" aria-pressed="false" data-insert="{esc(c)}"{cls}>{esc(c)}</button>' for c in L)
+    return f'''<dialog class="modal deco-modal" id="send-deco" aria-labelledby="send-deco-title">
+  <div class="modal-header"><h2 class="modal-title" id="send-deco-title">문자 꾸미기</h2><button type="button" class="modal-close" data-modal-close aria-label="닫기"></button></div>
+  <div class="deco-tabs" role="group" aria-label="넣을 것">{"".join(f'<button type="button" class="tab tab--chip" data-deco-tab="{k}" aria-pressed="{"true" if k=="char" else "false"}">{t}</button>' for k,t in [("char","특수문자"),("emoji","이모티콘"),("var","변수 넣기")])}</div>
+  <div class="modal-body">
+    <div class="deco-grid" data-deco-panel="char" role="group" aria-label="특수문자">{cells(CHARS)}</div>
+    <div class="deco-grid" data-deco-panel="emoji" role="group" aria-label="이모티콘" hidden>{cells(SMP["emoji"])}</div>
+    <div class="deco-vars" data-deco-panel="var" role="group" aria-label="변수" hidden><button type="button" aria-pressed="false" data-insert="#이름#"><code>#이름#</code>수신자 이름</button></div>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn--secondary btn--s" data-modal-close>닫기</button><button type="button" class="btn btn--primary btn--s" data-deco-insert disabled>본문에 넣기</button></div>
+</dialog>'''
+def send_dialogs(ad):
+    result='#' # 전송결과: 일반 E-5 · 광고 E-6 · 예약 E-8. 화면을 만들면 잇는다
+    return f'''{picker()}
+<!-- S-6 수신자 없음 -->
+<dialog class="modal" id="send-empty" aria-labelledby="send-empty-title">
+  <div class="modal-header"><h2 class="modal-title" id="send-empty-title">받는 사람이 없습니다</h2><button type="button" class="modal-close" data-modal-close aria-label="닫기"></button></div>
+  <div class="modal-body">문자를 받을 사람을 1명 이상 추가해 주세요. 번호를 직접 입력하거나 주소록·엑셀에서 불러올 수 있습니다.</div>
+  <div class="modal-footer"><button type="button" class="btn btn--primary btn--m" data-modal-close autofocus>확인</button></div>
+</dialog>
+<!-- 테스트 발송: 원본의 번호 입력창(prompt)을 같은 창 모양으로 옮긴 것 -->
+<dialog class="modal test-modal" id="send-test" aria-labelledby="send-test-title">
+  <div class="modal-header"><h2 class="modal-title" id="send-test-title">테스트 하기</h2><button type="button" class="modal-close" data-modal-close aria-label="닫기"></button></div>
+  <div class="modal-body"><label class="form-label" for="send-test-phone">테스트 수신 번호</label><input type="tel" class="input input--l" id="send-test-phone" placeholder="010-0000-0000" autocomplete="off" aria-describedby="send-test-error">{msg("send-test-error","번호를 다시 확인해 주세요. 예) 010-1234-5678")}</div>
+  <div class="modal-footer"><button type="button" class="btn btn--secondary btn--m" data-modal-close>취소</button><button type="button" class="btn btn--primary btn--m" data-send-test-ok>테스트 보내기</button></div>
+</dialog>
+<!-- 저장문자·보낸문자 삭제 확인: 원본의 확인창(confirm)을 같은 창 모양으로 옮긴 것 -->
+<dialog class="modal test-modal" id="send-delete" aria-labelledby="send-delete-title">
+  <div class="modal-header"><h2 class="modal-title" id="send-delete-title">문자 삭제</h2><button type="button" class="modal-close" data-modal-close aria-label="닫기"></button></div>
+  <div class="modal-body" data-delete-text>이 저장 문자를 삭제할까요?</div>
+  <div class="modal-footer"><button type="button" class="btn btn--secondary btn--m" data-modal-close>취소</button><button type="button" class="btn btn--danger btn--m" data-delete-ok>삭제</button></div>
+</dialog>
+<!-- S-8 발송 접수 완료: 서버가 접수한 뒤 이 화면을 돌려줄 때 data-modal-auto를 붙이면 바로 열린다 -->
+<dialog class="modal modal--center done-modal" id="send-done" aria-labelledby="send-done-title">
+  <button type="button" class="modal-x" data-modal-close aria-label="닫기">{ic("close")}</button>
+  <span class="done-check">{ic("check")}</span>
+  <h2 id="send-done-title" data-done-title>발송이 접수되었습니다</h2>
+  <p data-done-text>1,248건이 발송 대기열에 등록되었습니다.<br>처리 결과는 전송결과에서 확인할 수 있어요.</p>
+  <div class="done-actions"><button type="button" class="btn btn--secondary btn--l" data-modal-close>확인</button><a class="btn btn--navy btn--l" href="{result}" data-done-link>전송결과 보기</a></div>
+</dialog>'''
+def send(ad):
+    kind='광고 문자' if ad else '일반 문자'
+    tip=lambda cls,t:f'<li{f" class={chr(34)}{cls}{chr(34)}" if cls else ""}>{t}</li>'
+    law='<p class="send-law">● 광고 문자 의무사항: 메시지 시작 (광고) 표기, 사업자명, 080 무료수신거부번호가 자동 포함됩니다. 야간(21:00~08:00) 발송 시 별도 동의가 필요합니다.</p>' if ad else ''
+    groups=''.join(f'<li><button type="button" data-addr-group="{"" if i==0 else g}" aria-pressed="{"true" if i==0 else "false"}">{g}<span>{len(SMP["contacts"]) if i==0 else sum(c["group"]==g for c in SMP["contacts"])}</span></button></li>' for i,g in enumerate(GROUPS))
+    people='\n'.join(f'                      <li data-group="{c["group"]}"><label class="contact"><input type="checkbox" class="checkbox checkbox--s" value="{c["phone"]}" data-name="{c["name"]}"><span class="contact-initial" aria-hidden="true">{c["name"][0]}</span><span class="contact-text"><strong>{c["name"]}</strong><span>{c["phone"]}</span></span><span class="contact-group">{c["group"]}</span></label></li>' for c in SMP['contacts'])
+    opts=''.join(f'<option value="{o.split(" ")[0]}">{o}</option>' for o in SENDERS)
+    pop=lambda L:''.join(f'<li><button type="button" class="pop-item" data-fill="{esc(t)}" data-fill-title="{esc(ti)}"><strong>{esc(a)}</strong><span>{esc(t)}</span></button></li>' for ti,a,t in L)
+    tmpl=pop([(c['title'],c['title'],c['text']) for c in SMP['saved']]);recent=pop([('',f"{c['when']} · {c['count']:,}명",c['text']) for c in SMP['sent']])
+    s1=f'''              <div class="send-body">
+                <span class="field-wrap field-wrap--select field-wrap--icon">{ic("phone")}<select class="select select--xl" aria-labelledby="send-h1" data-send-from>{opts}</select></span>
+                <p class="send-help">{ic("info")}사전 등록된 발신번호만 선택할 수 있으며, 변경 시 본인인증이 필요합니다.</p>
+              </div>'''
+    s2=f'''              <div class="send-chips-row"><button type="button" class="chip-btn chip-btn--ok" data-send-check>{ic("check")}전송 가능 번호 확인</button><a class="chip-btn chip-btn--no" href="#">{ic("ban")}수신거부 제외(관리)</a></div>
+              <div class="send-body">
+                <div class="add-row"><span class="field-wrap field-wrap--icon">{ic("phone")}<input type="tel" class="input input--xl" placeholder="010-0000-0000 (Enter로 추가)" aria-label="받는 번호" aria-describedby="send-phone-error" autocomplete="off" data-send-phone></span><button type="button" class="btn btn--primary btn--xl" data-send-add>+ 추가</button></div>
+                {msg("send-phone-error","번호를 다시 확인해 주세요. 예) 010-1234-5678")}
+                <div class="to-list" data-to-box hidden><div class="to-head"><strong data-to-count>받는 사람 0명</strong><button type="button" class="btn btn--link btn--xs" data-to-clear>모두 지우기</button></div><ul data-to-list></ul></div>
+                <input type="hidden" data-send-value="phones"><!-- 받는 번호를 쉼표로 이은 값. 아래 셋과 함께 서버 컨트롤(asp:HiddenField)로 바꿔 쓴다 -->
+                <input type="hidden" data-send-value="type"><!-- SMS · LMS · MMS -->
+                <input type="hidden" data-send-value="when"><!-- now · reserve -->
+                <input type="hidden" data-send-value="images"><!-- 문자함에서 가져온 그림의 주소(쉼표로 이음). 직접 올린 파일은 여기가 아니라 data-image-file에 들어 있다 -->
+                <div class="source-row"><button type="button" class="btn btn--soft btn--m" data-panel="send-addr" aria-expanded="true" aria-controls="send-addr">{ic("users")}주소록 불러오기{ic("chevron")}</button><button type="button" class="btn btn--soft btn--m" data-panel="send-excel" aria-expanded="false" aria-controls="send-excel">{ic("upload")}엑셀 파일 업로드{ic("chevron")}</button></div>
+                <div class="addr" id="send-addr">
+                  <div class="addr-top">
+                    <div class="addr-search"><span class="field-wrap field-wrap--icon">{ic("search")}<input type="search" class="input input--m" placeholder="이름 또는 번호 검색" aria-label="주소록 검색" autocomplete="off" data-addr-query></span><a class="btn btn--soft btn--m" href="#">{ic("users")}주소록 관리</a></div>
+                    <div class="addr-count"><strong data-addr-count role="status">0/{len(SMP["contacts"])} 선택</strong><button type="button" data-addr-all>전체선택</button><button type="button" data-addr-none>선택해제</button></div>
+                  </div>
+                  <div class="addr-body">
+                    <div class="addr-groups"><p>{ic("users")}그룹 선택</p><ul aria-label="그룹">{groups}</ul></div>
+                    <ul class="addr-list" aria-label="연락처" data-addr-list>
+{people}
+                      <li class="addr-empty" data-addr-empty hidden>찾는 연락처가 없습니다.</li>
+                    </ul>
+                  </div>
+                  <div class="addr-foot"><button type="button" class="addr-close" data-addr-close>닫기</button><button type="button" class="btn btn--primary btn--xs" data-addr-add disabled>+ 선택 추가</button></div>
+                </div>
+                <div class="excel" id="send-excel" hidden>
+                  <p>엑셀 파일을 올리면 연락처를 한 번에 넣을 수 있습니다.</p>
+                  <div class="file-upload" data-file-upload data-max-files="1">
+                    <label class="file-drop"><span class="file-drop-icon"></span><strong class="file-drop-title">파일을 여기로 끌어다 놓으세요</strong><span class="file-drop-help">xls · xlsx · csv, 최대 5,000건</span><span class="btn btn--outline btn--s">파일 선택</span><input type="file" class="sr-only" accept=".xls,.xlsx,.csv" data-excel-file></label>
+                    <ul class="file-list"></ul>
+                  </div>
+                  <div class="excel-foot"><a class="btn btn--link btn--s" href="#">{ic("download")}엑셀 템플릿 다운로드</a><button type="button" class="btn btn--primary btn--s" data-excel-apply disabled>수신자로 적용</button></div>
+                </div>
+              </div>'''
+    auto=f'<span class="type-auto" data-type-auto>자동 판별</span><button type="button" class="link-auto" data-type-reset hidden title="내용에 맞춰 자동으로 고르기">자동으로 전환</button>'
+    s3=f'''              <div class="send-body">
+                <div class="title-row">
+                  <label for="send-title"><strong>메시지 제목</strong> <span>(목록 식별용 · 수신자에게는 노출되지 않음)</span></label>
+                  <div class="title-tools">
+                    <button type="button" class="tool-btn" data-pop="send-tmpl" aria-expanded="false" aria-controls="send-tmpl">{ic("file")}템플릿{ic("chevron")}</button>
+                    <button type="button" class="tool-btn" data-pop="send-recent" aria-expanded="false" aria-controls="send-recent">{ic("clock")}최근발송{ic("chevron")}</button>
+                    <button type="button" class="tool-btn" data-send-save="template">{ic("save")}템플릿 저장</button>
+                    <ul class="pop-list" id="send-tmpl" aria-label="템플릿" hidden>{tmpl}</ul>
+                    <ul class="pop-list" id="send-recent" aria-label="최근발송" hidden>{recent}</ul>
+                  </div>
+                </div>
+                <input type="text" class="input input--l" id="send-title" placeholder="{"예) 5월 회원 쿠폰 발송" if ad else "예) 예약 안내 5/24"}" autocomplete="off" data-send-title>
+                <div class="editor">
+                  <div class="editor-bar" role="group" aria-label="본문에 넣기"><button type="button" data-deco="char">{ic("hash")}특수문자{ic("chevron")}</button><button type="button" data-deco="emoji">{ic("smile")}이모티콘{ic("chevron")}</button><button type="button" data-deco="var">{ic("file")}변수{ic("chevron")}</button><button type="button" data-image-add>{ic("image")}이미지</button><span class="editor-type" data-type-tag>{"LMS" if ad else "SMS"}</span></div>
+                  <textarea aria-label="메시지 내용" placeholder="안녕하세요, #이름#님. 메시지를 입력해 주세요." aria-describedby="send-hint send-text-error" data-send-text></textarea>
+                </div>
+                <input type="file" class="sr-only" accept=".jpg,.jpeg,.png" multiple tabindex="-1" aria-label="이미지 첨부" data-image-file>
+                <div class="count-row"><span>{ic("info")}<span id="send-hint" data-type-hint>{"장문 최대 2,000byte (한글 약 1,000자)" if ad else "90byte 초과 시 LMS로 자동 전환"}</span></span><strong data-byte aria-live="off">0 / {"2,000" if ad else "90"} byte · 0자</strong></div>
+                {msg("send-text-error","메시지를 입력해 주세요.")}
+                <ul class="thumbs" data-image-list aria-label="첨부 이미지" hidden></ul>
+                {msg("send-image-error","")}
+                <div class="option-row">{toggle("ad","광고 표시",True) if ad else ""}{toggle("unsub","수신거부 080",ad)}{toggle("link","링크 도메인")}<button type="button" class="btn btn--secondary btn--m" data-send-save="draft">{ic("save")}임시저장</button></div>
+                <div class="option-boxes" data-option-boxes{"" if ad else " hidden"}>
+                  <div class="option-box" data-option="unsub"{"" if ad else " hidden"}><div><label for="send-unsub">수신거부 번호 (080){"<em>필수</em>" if ad else ""}</label><button type="button" class="btn btn--link btn--xs" data-option-insert="unsub">본문 삽입 →</button></div><input type="tel" class="input input--m" id="send-unsub" placeholder="080-700-0000" autocomplete="off"{' value="080-700-0000"' if ad else ""}></div>
+                  <div class="option-box" data-option="link" hidden><div><label for="send-link">링크 도메인</label><button type="button" class="btn btn--link btn--xs" data-option-insert="link">본문 삽입 →</button></div><input type="text" class="input input--m" id="send-link" placeholder="biz.ly" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+                </div>
+                {msg("send-ad-error","광고 문자에는 (광고) 표시와 080 수신거부 번호가 꼭 들어가야 합니다.") if ad else ""}
+              </div>'''
+    s4=f'''              <div class="send-body">
+                {seg("발송 시점",[("now",ic("send")+"즉시 발송"),("reserve",ic("clock")+"예약 발송")],"now","data-when"," seg--when")}
+                <!-- S-21 예약 발송 선택. 입력 방식·분 간격은 운영 확인 OPS-16 -->
+                <div class="reserve" data-reserve hidden>
+                  <strong id="send-reserve-label">예약 일시</strong>
+                  <div class="date-field" data-date-picker="datetime" data-min="today" data-min-minutes="10" data-format="yyyy-mm-dd (w)">
+                    <span class="field-wrap field-wrap--date"><input class="input input--l" placeholder="날짜 선택" aria-label="예약 날짜" aria-describedby="send-reserve-help send-reserve-error" data-reserve-date></span>
+                    <input class="input input--l reserve-time" placeholder="시간" aria-label="예약 시간" data-date-time>
+                  </div>
+                  {msg("send-reserve-error","예약 날짜와 시간을 골라 주세요. 지금부터 10분 뒤부터 예약할 수 있어요.")}
+                  <p class="field-msg" id="send-reserve-help">현재 시각보다 10분 이후로만 예약할 수 있어요. 예약한 메시지는 전송결과 &gt; 예약관리에서 수정·취소할 수 있습니다.</p>
+                </div>
+              </div>'''
+    rate='36' if ad else '15'
+    return f'''<div class="app">
+{side(True,("문자 발송",kind))}
+  <div class="app-main">
+{topbar}
+    <main class="app-content" id="content" tabindex="-1">
+      <nav class="breadcrumb" aria-label="현재 위치"><ol><li><a href="#">홈</a></li><li><a href="#">문자 발송</a></li><li aria-current="page">{kind}</li></ol><a class="breadcrumb-back" href="#">이전</a></nav>
+      <header class="page-title send-title"><h1>{kind}</h1><p>{"LMS 광고 메시지를 효과적으로 발송하세요. (수신거부 안내 자동 포함)" if ad else "고객에게 일반 단문/장문 메시지를 쉽고 빠르게 전송하세요."}</p></header>
+      <!-- data-send: normal(일반) · ad(광고). data-rate-*: 고객별 건당 요금(서버 값). data-preview: 미리보기용 — 서버에 붙일 때 지운다(지우면 「바로 발송」이 그대로 서버로 간다) -->
+      <div class="send" data-send="{"ad" if ad else "normal"}" data-rate-sms="15" data-rate-lms="36" data-rate-mms="100" data-preview>
+        <details class="send-info" open>
+          <summary><span class="info-mark" aria-hidden="true">i</span><strong>{"광고 문자" if ad else "일반문자"} 이용 안내</strong><small>발송 전 꼭 확인해 주세요</small>{ic("chevron")}</summary>
+          <div class="info-cols">
+            <ul>{tip("",'비즈문자 엑셀 컨트롤은 직접입력 · 주소록 · 복사하여 붙여넣기 · 엑셀불러오기 기능을 제공합니다.')}{tip("o3",'멀티문자는 문자 2,000바이트 + 이미지 3개까지 전송이 가능합니다.')}{tip("only-l",'가격표기 시 ₩ 기호 사용을 원하시면 메시지 툴바의 이모티콘 버튼을 클릭하세요.')}{tip("only-l",'2015년 9월 전기통신사업법 개정안(84조의2)에 따라 내번호(발신번호) 등록 시 본인인증이 필요합니다. <a href="#">발신번호 등록 →</a>')}</ul>
+            <ul>{tip("o2",'주소록에서 수신거부번호를 등록하시면 전송 시 해당 번호는 자동으로 제외됩니다.')}{tip("o4",'대량 단문문자전송이 기존 80byte → 90byte로 확장되었습니다. (한글 5글자, 영문 10글자 추가)')}{tip("only-l",'전송 결과가 성공이지만 휴대폰으로 못받은 경우 <a href="#">[이동통신사 스팸규정 안내]</a>를 참고하세요.')}</ul>
+          </div>
+          {law}
+        </details>
+        <div class="send-main">
+          <div class="send-col">
+{step(1,"발신번호",s1,'<a class="send-head-link" href="#">+ 발신번호 등록</a>')}
+{step(2,"수신 번호",s2,'<span class="send-head-count" data-head-count hidden></span>')}
+          </div>
+          <div class="send-col">
+{step(3,"메시지 내용",s3,auto+seg("문자 길이",TYPES3,"LMS" if ad else "SMS","data-type"," seg--type"))}
+{step(4,"발송 시점",s4," "," send-step--when")}
+          </div>
+          <aside class="send-side" aria-label="미리보기와 요금">
+            <h2>미리보기</h2>
+            <div class="phone">
+              <div class="phone-bar" aria-hidden="true"><span>9:41</span><span>▂▄▆ ▭</span></div>
+              <div class="phone-head"><span aria-hidden="true">B</span><strong>Biz SMS</strong></div>
+              <div class="phone-chat"><div class="phone-bubble is-empty" data-preview-bubble>{ic("chat")}<div class="phone-images" data-preview-images hidden></div><p data-preview-text>메시지를 입력하면<br>미리보기가 표시됩니다</p></div></div>
+              <div class="phone-input" aria-hidden="true">문자 메시지</div>
+            </div>
+            <dl class="cost"><div><dt>수신자</dt><dd data-sum="count">0명</dd></div><div><dt>건당 요금</dt><dd data-sum="rate">{rate}원</dd></div><div class="cost-total"><dt>예상 비용</dt><dd data-sum="cost">0원</dd></div></dl>
+            <div class="send-actions"><button type="button" class="btn btn--secondary btn--l is-idle" data-send-test>{ic("send")}테스트 하기</button><button type="submit" class="btn btn--primary btn--l is-idle" data-send-submit>{ic("send")}<span data-submit-text>바로 발송</span></button></div>
+            <p class="send-hint" data-send-hint role="status">받는 사람을 추가하세요</p>
+          </aside>
+        </div>
+{library()}
+      </div>
+    </main>
+{footer("    ")}
+  </div>
+</div>
+'''
+def send_page(name,title,note,ad): page('pages/'+name,title+' — 비즈문자',note+'\n     화면끼리 이어 둔 .html 주소는 미리보기용입니다.',send(ad)+send_dialogs(ad),drawer(True,('문자 발송','광고 문자' if ad else '일반 문자')),css=['pages/send'],js=['modal','date-picker','file-upload','send'])
+send_page('send.html','일반 문자','화면 D-2 일반 문자. 받는 사람 없이 「바로 발송」을 누르면 S-6, 보내면 S-8이 열린다. 예약 발송은 S-21, 특수문자·이모티콘·변수는 S-25.\n     탭마다 바로 열어 보기(미리보기용): send.html#long 장문 · #multi 멀티 · #excel 엑셀 · #reserve 예약 · #saved 저장문자 · #sent 보낸문자 · #emoji 이모티콘 · #var 변수 · #empty S-6 · #done S-8',False)
+send_page('send-ad.html','광고 문자','화면 D-3 광고 문자. D-2와 같은 틀에 (광고) 표시·080 수신거부가 켜져 있고 장문으로 시작한다.',True)

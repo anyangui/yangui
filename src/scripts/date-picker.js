@@ -5,8 +5,10 @@
  * </div>
  *   data-date-picker  date(하루) · datetime(하루 + 시·분) · range(시작·끝, 입력 칸 두 개)
  *   data-min, data-max  고를 수 있는 처음·마지막 날. "today" 또는 "2026.12.01"
+ *   data-min-minutes    datetime에서 지금부터 몇 분 뒤부터 고를 수 있는지(기본 0). data-min="today"와 함께 쓴다
+ *   datetime에서 시간 칸을 따로 두려면 두 번째 <input data-date-time>을 넣는다(날짜와 시간이 나뉘어 들어간다)
  *   data-minute-step    분 간격(기본 10). 운영 확인 OPS-16
- *   data-format         입력 칸에 넣을 모양(기본 "yyyy.mm.dd"). 서버가 받는 모양이 다르면 여기만 바꾼다
+ *   data-format         입력 칸에 넣을 모양(기본 "yyyy.mm.dd", 요일은 w). 서버가 받는 모양이 다르면 여기만 바꾼다
  * 직접 쳐도 되고(2026.12.24 · 2026-12-24 · 20261224), 「적용」을 누르면 값이 들어가고 input·change 이벤트가 난다.
  * 기간 버튼: 같은 .filter-bar 안의 <button data-period="7"> → 오늘까지 7일, data-period="+30" → 오늘부터 30일. */
 (function () {
@@ -41,9 +43,17 @@
     this.step = Math.min(60, Math.max(1, parseInt(root.dataset.minuteStep, 10) || 10));
     this.inputs = Array.prototype.slice.call(root.querySelectorAll("input"), 0, this.mode === "range" ? 2 : 1);
     if (this.inputs.length < (this.mode === "range" ? 2 : 1)) return;
+    this.wait = parseInt(root.dataset.minMinutes, 10) || 0;
+    this.time = this.mode === "datetime" ? root.querySelector("input[data-date-time]") : null;
     root.datePicker = this;
     this.id = "date-panel-" + (++uid);
     this.build();
+    if (this.time) {
+      this.time.autocomplete = "off";
+      if (window.matchMedia("(pointer: coarse)").matches) this.time.inputMode = "none";
+      this.time.addEventListener("click", function () { if (opened !== self) self.open(0, false); });
+      this.time.addEventListener("change", function () { if (!self.writing) self.typed(0); });
+    }
     this.inputs.forEach(function (input, i) {
       input.autocomplete = "off";
       /* 손가락으로 누를 때는 자판 대신 달력만 뜨게 */
@@ -72,7 +82,7 @@
   /* "2026.12.24 14:30" → { date, h, m }. 없는 날짜(2월 30일)는 null */
   Picker.prototype.parse = function (text) {
     var order = this.format.toLowerCase().replace(/[^ymd]+/g, " ").trim().split(" ").map(function (s) { return s[0]; }).join("");
-    var m, y, mo, d, t = String(text || "").trim();
+    var m, y, mo, d, t = String(text || "").replace(/\s*\([일월화수목금토]\)/, "").trim();
     var time = /\s+(\d{1,2}):(\d{2})$/.exec(t);
     if (time) t = t.slice(0, time.index);
     if ((m = /^(\d{4})\D?(\d{1,2})\D(\d{1,2})\.?$/.exec(t)) || (m = /^(\d{4})(\d{2})(\d{2})$/.exec(t))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
@@ -85,8 +95,11 @@
   };
 
   Picker.prototype.text = function (d) {
-    return this.format.replace(/yyyy/i, d.getFullYear()).replace(/mm/i, pad(d.getMonth() + 1)).replace(/dd/i, pad(d.getDate()));
+    return this.format.replace(/yyyy/i, d.getFullYear()).replace(/mm/i, pad(d.getMonth() + 1)).replace(/dd/i, pad(d.getDate())).replace("w", WEEK[d.getDay()]);
   };
+
+  /* 입력 칸의 값. 시간 칸이 따로 있으면 「날짜 시간」으로 이어서 읽는다 */
+  Picker.prototype.value = function (i) { return this.inputs[i].value.trim() + (this.time && this.inputs[i].value.trim() && this.time.value.trim() ? " " + this.time.value.trim() : ""); };
 
   Picker.prototype.allowed = function (d) {
     var min = this.limit("min"), max = this.limit("max");
@@ -150,14 +163,14 @@
 
   Picker.prototype.open = function (index, focusDay) {
     if (opened && opened !== this) opened.close(false);
-    var a = this.parse(this.inputs[0].value), b = this.inputs[1] && this.parse(this.inputs[1].value);
+    var a = this.parse(this.value(0)), b = this.inputs[1] && this.parse(this.inputs[1].value);
     this.index = index;
     this.start = a && a.date; this.end = b && b.date;
     if (this.end && (!this.start || this.end < this.start)) this.end = null;
     var min = this.limit("min"), max = this.limit("max"), base = (index === 1 && this.end) || this.start || today();
     this.cursor = min && base < min ? min : max && base > max ? max : base;
     if (this.mode === "datetime") {
-      var now = new Date(), next = Math.ceil((now.getMinutes() + 1) / this.step) * this.step;
+      var now = new Date(Date.now() + this.wait * 60000), next = Math.ceil((now.getMinutes() + 1) / this.step) * this.step;
       this.hour.value = a && a.h != null ? a.h : (now.getHours() + (next >= 60 ? 1 : 0)) % 24;
       this.setMinute(a && a.m != null ? a.m : next >= 60 ? 0 : next);
     }
@@ -236,8 +249,8 @@
     } else if (!s) label = "날짜를 고르세요";
     else if (this.mode === "datetime") {
       label = day(s) + " " + pad(+this.hour.value) + ":" + pad(+this.minute.value);
-      late = this.root.dataset.min === "today" && new Date(s.getFullYear(), s.getMonth(), s.getDate(), +this.hour.value, +this.minute.value) <= new Date();
-      if (late) label = "이미 지난 시간입니다";
+      late = this.root.dataset.min === "today" && new Date(s.getFullYear(), s.getMonth(), s.getDate(), +this.hour.value, +this.minute.value) <= new Date(Date.now() + this.wait * 60000);
+      if (late) label = this.wait ? "지금부터 " + this.wait + "분 뒤부터 고를 수 있어요" : "이미 지난 시간입니다";
     } else label = day(s);
     this.summary.textContent = label;
     this.summary.classList.toggle("is-error", late);
@@ -284,7 +297,7 @@
   Picker.prototype.write = function (values) {
     var self = this;
     this.writing = true;
-    this.inputs.forEach(function (input, i) {
+    this.inputs.concat(this.time || []).forEach(function (input, i) {
       if (input.value === values[i]) return;
       input.value = values[i];
       input.removeAttribute("aria-invalid");
@@ -296,7 +309,10 @@
 
   Picker.prototype.commit = function () {
     var v = [this.text(this.start)];
-    if (this.mode === "datetime") v[0] += " " + pad(+this.hour.value) + ":" + pad(+this.minute.value);
+    if (this.mode === "datetime") {
+      var hm = pad(+this.hour.value) + ":" + pad(+this.minute.value);
+      if (this.time) v.push(hm); else v[0] += " " + hm;
+    }
     if (this.mode === "range") { v.push(this.text(this.end)); this.clearPeriod(); }
     this.close(true);
     this.write(v);
@@ -304,15 +320,17 @@
 
   /* 직접 친 값: 읽을 수 있으면 모양을 맞추고, 아니면 오류로 표시(값은 지우지 않는다) */
   Picker.prototype.typed = function (i) {
-    var input = this.inputs[i], v = input.value.trim(), r = this.parse(v), other;
-    var bad = !!v && (!r || !this.allowed(r.date) || (this.mode === "datetime" && r.h == null));
+    var input = this.inputs[i], v = this.value(i), r = this.parse(v), time = this.time, other;
+    var bad = !!v && (!r || !this.allowed(r.date) || (this.mode === "datetime" && r.h == null && !(time && !time.value.trim())));
     if (r && !bad) {
-      input.value = this.text(r.date) + (this.mode === "datetime" ? " " + pad(r.h) + ":" + pad(r.m) : "");
+      input.value = this.text(r.date) + (this.mode === "datetime" && !time ? " " + pad(r.h) + ":" + pad(r.m) : "");
+      if (time && r.h != null) time.value = pad(r.h) + ":" + pad(r.m);
       if (this.mode === "range") {
         other = this.parse(this.inputs[1 - i].value);
         if (other && (i === 0 ? r.date > other.date : r.date < other.date)) bad = true;
       }
     }
+    if (time) time.removeAttribute("aria-invalid");
     if (bad) input.setAttribute("aria-invalid", "true");
     else this.inputs.forEach(function (x) { if (x === input || (other && !bad)) x.removeAttribute("aria-invalid"); });
     this.clearPeriod();

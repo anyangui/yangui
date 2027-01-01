@@ -72,6 +72,13 @@
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3 3l10 10M13 3L3 13'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .modal-close::after { content: ""; position: absolute; inset: -12px; }
+/* 가운데 정렬 안내 창 (대리점 안내 B-7, 접수 완료 S-8): .modal.modal--center 안에 .modal-x(둥근 닫기), 아이콘, 제목, 글, 버튼 */
+.modal--center { padding: var(--space-32); border-radius: 24px; overflow-y: auto; text-align: center; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, .25); }
+.modal--center[open] { align-items: center; }
+.modal--center > * { flex: none; }
+.modal-x { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-16); background: var(--color-surface-fill); color: var(--color-text-secondary); cursor: pointer; }
+.modal-x:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.modal-x svg { width: 16px; height: 16px; }
 .modal-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: var(--space-24) var(--space-28); font-size: 14px; line-height: 22px; color: var(--color-text-secondary); }
 .modal-footer { flex: none; display: flex; justify-content: flex-end; gap: var(--space-8); padding: 0 var(--space-28) var(--space-24); }
 
@@ -79,6 +86,8 @@
 @media (max-width: 768px) {
   .modal { width: 100%; max-width: 100%; max-height: 90dvh; margin: auto 0 0; border-radius: var(--radius-20) var(--radius-20) 0 0; }
   .modal::before { content: ""; flex: none; width: 36px; height: 4px; margin: var(--space-8) auto 0; border-radius: 2px; background: var(--color-border-medium); }
+  .modal--center { padding: var(--space-32) var(--space-20); border-radius: 24px 24px 0 0; }
+  .modal--center::before { position: absolute; top: 10px; left: calc(50% - 18px); margin: 0; }
   .modal-header { padding: var(--space-12) var(--space-20) var(--space-16); }
   .modal-body { padding: var(--space-20); }
   .modal-footer { flex-direction: column-reverse; padding: 0 var(--space-20) var(--space-32); }
@@ -134,13 +143,13 @@
 .accordion-body { padding: var(--space-16) var(--space-20); font-size: 13px; line-height: 1.2; color: var(--color-text-body); background: var(--color-surface-subtle); }
 
 /* ─────────────── Page Title ─────────────── */
-/* <header class="page-title"><h1>요금 충전</h1><p>설명</p></header>   폭에 따라 Desktop 44 · Tablet 32 · Mobile 26 */
+/* <header class="page-title"><h1>요금 충전</h1><p>설명</p></header>   폭에 따라 Desktop 44 · Tablet 34 · Mobile 26 (화면 D-2 · D-3 · E-5 · F-1 값) */
 .page-title { display: flex; flex-direction: column; gap: var(--space-8); text-align: center; }
 .page-title h1 { font-size: 44px; line-height: 58px; font-weight: var(--font-weight-bold); color: var(--color-text-primary); }
 .page-title p { font-size: 15px; line-height: 22px; color: var(--color-text-secondary); }
 .page-title--left { text-align: left; }
-@media (max-width: 1024px) { .page-title h1 { font-size: 32px; } .page-title p { font-size: 14px; } }
-@media (max-width: 768px)  { .page-title h1 { font-size: 26px; } .page-title p { font-size: 13px; } }
+@media (max-width: 1024px) { .page-title:not(.page-title--compact) h1 { font-size: 34px; line-height: 42px; color: var(--color-brand-deep); } .page-title p { font-size: 14px; } }
+@media (max-width: 768px)  { .page-title:not(.page-title--compact) h1 { font-size: 26px; line-height: 34px; } .page-title p { font-size: 13px; } }
 .page-title--compact h1 { font-size: 28px; line-height: 1.2; } /* Figma Size=Default */
 .page-title--compact p { font-size: 14px; }
 

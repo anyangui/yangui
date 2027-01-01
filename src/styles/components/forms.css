@@ -154,6 +154,10 @@
 }
 .field-wrap.is-loading > .input, .field-wrap.is-loading > .select { padding-right: calc(var(--wrap-px) + 16px + var(--space-8)); }
 
+/* 앞에 아이콘이 있는 칸.  <span class="field-wrap field-wrap--icon"><svg …></svg><input class="input input--m"></span> */
+.field-wrap--icon > svg { position: absolute; z-index: 1; top: calc(50% - 9px); left: var(--wrap-px); width: 18px; height: 18px; color: var(--color-text-placeholder); pointer-events: none; }
+.field-wrap--icon > :is(.input, .select) { padding-left: calc(var(--wrap-px) + 18px + var(--space-8)); }
+
 /* 비밀번호 칸 — 눈 버튼은 scripts/auth.js가 넣는다.  <span class="field-wrap field-wrap--password"><input type="password" class="input input--l"></span> */
 .field-wrap--password > .input { padding-right: calc(var(--wrap-px) + 16px + var(--space-8)); }
 .field-wrap--password > .input::-ms-reveal { display: none; } /* 엣지 기본 눈 버튼과 겹치지 않게 */

@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일반 문자 — 비즈문자</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles/tokens.css">
+<link rel="stylesheet" href="../styles/base.css">
+<link rel="stylesheet" href="../styles/components/forms.css">
+<link rel="stylesheet" href="../styles/components/display.css">
+<link rel="stylesheet" href="../styles/components/navigation.css">
+<link rel="stylesheet" href="../styles/components/patterns.css">
+<link rel="stylesheet" href="../styles/components/layout.css">
+<link rel="stylesheet" href="../styles/pages/send.css">
+</head>
+<body>
+<!-- 화면 D-2 일반 문자. 받는 사람 없이 「바로 발송」을 누르면 S-6, 보내면 S-8이 열린다. 예약 발송은 S-21, 특수문자·이모티콘·변수는 S-25.
+     탭마다 바로 열어 보기(미리보기용): send.html#long 장문 · #multi 멀티 · #excel 엑셀 · #reserve 예약 · #saved 저장문자 · #sent 보낸문자 · #emoji 이모티콘 · #var 변수 · #empty S-6 · #done S-8
+     화면끼리 이어 둔 .html 주소는 미리보기용입니다.
+     href="#"는 자리표시입니다. 실제 .aspx 주소는 확인된 뒤에 넣습니다. -->
+<!-- 아이콘 모음 — 마스터 페이지에 한 번만 넣는다 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chat" viewBox="0 0 18 18" stroke-width="1.5"><path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5v6a1.5 1.5 0 0 1-1.5 1.5H8l-3 2.5V12h-.5A1.5 1.5 0 0 1 3 10.5z"/></symbol>
+  <symbol id="i-chat-round" viewBox="0 0 20 20" stroke-width="1.667"><path d="M17.5 10a7.5 7.5 0 0 1-9.667 5.917l-4.5.75.834-3.833A7.5 7.5 0 1 1 17.5 10z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 16 16" stroke-width="1.333"><path d="M9.333 1.333H4a1.333 1.333 0 0 0-1.333 1.334v10.666A1.333 1.333 0 0 0 4 14.667h8a1.333 1.333 0 0 0 1.333-1.334v-8zM9.333 1.333v4h4"/></symbol>
+  <symbol id="i-send" viewBox="0 0 16 16" stroke-width="1.333"><path d="M14.667 1.333L7.333 8.667M7.333 8.667l-6-2.667 13.334-4.667L10 14.667z"/></symbol>
+  <symbol id="i-card" viewBox="0 0 16 16" stroke-width="1.333"><path d="M1.333 3.333h13.334v9.334H1.333zM1.333 6.667h13.334"/></symbol>
+  <symbol id="i-users" viewBox="0 0 16 16" stroke-width="1.333"><path d="M10.667 14v-1.333A2.667 2.667 0 0 0 8 10H4a2.667 2.667 0 0 0-2.667 2.667V14M8.667 4.667a2.667 2.667 0 1 1-5.334 0 2.667 2.667 0 0 1 5.334 0zM14.667 14v-1.334a2.667 2.667 0 0 0-2-2.58M10.667 2.086a2.667 2.667 0 0 1 0 5.167"/></symbol>
+  <symbol id="i-bar" viewBox="0 0 16 16" stroke-width="1.333"><path d="M2 2v12h12M6 11.333V6M9.333 11.333v-8M12.667 11.333V8.667"/></symbol>
+  <symbol id="i-headset" viewBox="0 0 16 16" stroke-width="1.333"><path d="M2 12V8a6 6 0 1 1 12 0v4M14 12.667A1.333 1.333 0 0 1 12.667 14H12V9.333h2zM2 12.667A1.333 1.333 0 0 0 3.333 14H4V9.333H2z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 16 16" stroke-width="1.333"><path d="M13.333 14v-1.333A2.667 2.667 0 0 0 10.667 10H5.333a2.667 2.667 0 0 0-2.666 2.667V14M10.667 4.667a2.667 2.667 0 1 1-5.334 0 2.667 2.667 0 0 1 5.334 0z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 14 14" style="stroke-width:var(--icon-w, 1.167)"><path d="M10.5 6.417a4.083 4.083 0 1 1-8.167 0 4.083 4.083 0 0 1 8.167 0zM12.25 12.25L9.712 9.712"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 18 18" stroke-width="1.8"><path d="M3.5 5h11M3.5 9h11M3.5 13h11"/></symbol>
+  <symbol id="i-close" viewBox="0 0 16 16" stroke-width="1.5"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></symbol>
+  <symbol id="i-phone-support" viewBox="0 0 26 26" stroke-width="1.95"><path d="M4.333 15.165V13a8.667 8.667 0 1 1 17.334 0v2.165M4.875 15.168h1.083a1.625 1.625 0 0 1 1.625 1.625v3.25a1.625 1.625 0 0 1-1.625 1.625H4.875a1.625 1.625 0 0 1-1.625-1.625v-3.25a1.625 1.625 0 0 1 1.625-1.625zM20.042 15.168h1.083a1.625 1.625 0 0 1 1.625 1.625v3.25a1.625 1.625 0 0 1-1.625 1.625h-1.083a1.625 1.625 0 0 1-1.625-1.625v-3.25a1.625 1.625 0 0 1 1.625-1.625z"/></symbol>
+  <symbol id="i-instagram" viewBox="0 0 16 16" stroke-width="1.8"><path d="M5.333 2.668h5.334a2.667 2.667 0 0 1 2.666 2.667v5.333a2.667 2.667 0 0 1-2.666 2.667H5.333a2.667 2.667 0 0 1-2.666-2.667V5.335a2.667 2.667 0 0 1 2.666-2.667zM10.333 8.001a2.333 2.333 0 1 1-4.666 0 2.333 2.333 0 0 1 4.666 0zM11.333 4.665h.01"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.37 1.9.72 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.59 2.81.72A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" stroke-width="2.2"><path d="M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-youtube" viewBox="0 0 16 16" stroke-width="1.8"><path d="M4 4h8a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 6.332v3.333l2.667-1.666z"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24" stroke-width="2"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24" stroke-width="2"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24" stroke-width="2"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM21 15l-5-5L5 21"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" stroke-width="2"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24" stroke-width="2"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24" stroke-width="2"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM5 5l14 14"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" stroke-width="2"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 16v-4M12 8h.01"/></symbol>
+</svg>
+
+<a class="skip-link" href="#content">본문으로 바로가기</a>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-top"><a class="logo" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></span><span>Biz <b>SMS</b></span></a></div>
+    <section class="user-card" aria-label="내 정보">
+      <div class="profile"><span class="profile-initial" aria-hidden="true">김</span><div class="profile-text"><strong>김민서</strong><span>minseo.kim@nexora.co.kr</span></div></div>
+      <dl class="user-info">
+        <div><dt>회원단가</dt><dd>10.0 / 36.0 / 100.0원</dd></div>
+        <div><dt>내번호</dt><dd>010-4827-9150</dd></div>
+        <div><dt>문자전송</dt><dd>정상</dd></div>
+        <div><dt>전용계좌</dt><dd>국민 484902-01-573829</dd></div>
+      </dl>
+      <div class="user-balance"><p>잔여 <strong>128,500</strong> 원</p><a class="btn btn--primary btn--xs" href="#">충전</a></div>
+      <div class="user-actions"><a class="btn btn--secondary btn--xs" href="#">발신번호 등록</a><a class="btn btn--secondary btn--xs" href="#">정보수정</a><a class="btn btn--secondary btn--xs" href="#">서비스관리</a><button type="button" class="btn btn--secondary btn--xs">로그아웃</button></div>
+    </section>
+    <nav class="side-menu" aria-label="주 메뉴">
+      <a class="side-item" href="#" data-keywords="홈 home dashboard"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>대시보드</span></a>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>서비스 안내</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="소개 가이드">서비스 안내</a></li><li><a href="#" data-keywords="사용법 시작 도움말">이용가이드</a></li></ul></details>
+      <details open><summary class="side-item is-active"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg><span>문자 발송</span></summary>
+        <ul class="side-sub"><li><a href="#" aria-current="page" data-keywords="SMS LMS MMS 발송 보내기 단문 장문">일반 문자</a></li><li><a href="#" data-keywords="마케팅 홍보 발송">광고 문자</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg><span>요금 충전</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="충전하기 결제 포인트">요금 충전</a></li><li><a href="#" data-keywords="세금계산서 현금영수증 입금확인증 발행">계산서 안내</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg><span>주소록</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="연락처 고객">주소록 관리</a></li><li><a href="#" data-keywords="추가 엑셀">주소록 등록</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-bar"/></svg><span>전송 결과</span><span class="side-count" aria-label="새 결과 5건">5</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="예약발송 스케줄">예약 관리</a></li><li><a href="#" data-keywords="통계 내역">문자 전송 결과</a></li><li><a href="#" data-keywords="카카오 카톡 친구톡">알림톡</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-headset"/></svg><span>고객 센터</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="FAQ 답변">자주 찾는 질문</a></li><li><a href="#" data-keywords="문의 채팅">1:1 상담</a></li><li><a href="#" data-keywords="알림">공지사항</a></li><li><a href="#" data-keywords="프로모션 혜택">이벤트</a></li><li><a href="#">고객의소리</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg><span>마이페이지</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="요금제 설정 알림">서비스 관리</a></li><li><a href="#" data-keywords="번호">발신번호 등록</a></li><li><a href="#" data-keywords="계정 프로필">나의 정보 관리</a></li><li><a href="#" data-keywords="패스워드 보안">비밀번호 변경</a></li><li><a href="#" data-keywords="사용내역 결제 청구 기록">사용요금 내역</a></li><li><a href="#" data-keywords="회원탈퇴">서비스 탈퇴</a></li></ul></details>
+    </nav>
+    <div class="menu-search"><label class="pill-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">메뉴 검색</span><input type="search" placeholder="검색어를 입력하세요" autocomplete="off" data-menu-search></label></div>
+    <nav class="side-links" aria-label="바로가기"><span class="side-label">바로가기</span><a href="#" data-keywords="사용법 시작 도움말">이용가이드</a><a href="#" data-keywords="대행 서비스">주소록 등록대행</a><a href="#">엑셀 가이드</a><a href="#">원격지원</a><a href="#" data-keywords="번호">발신번호 등록</a></nav>
+  </aside>
+  <div class="app-main">
+    <header class="topbar">
+      <a class="logo logo--l" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat-round"/></svg></span><span>Biz <b>SMS</b></span></a>
+      <button type="button" class="round-btn" aria-label="검색" aria-expanded="false" aria-controls="topbar-search" data-search-toggle><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <button type="button" class="round-btn round-btn--menu" aria-label="전체 메뉴 열기" data-drawer-open><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <div class="topbar-search" id="topbar-search" hidden><div class="menu-search"><label class="pill-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">메뉴 검색</span><input type="search" placeholder="검색어를 입력하세요" autocomplete="off" data-menu-search></label></div></div>
+    </header>
+    <main class="app-content" id="content" tabindex="-1">
+      <nav class="breadcrumb" aria-label="현재 위치"><ol><li><a href="#">홈</a></li><li><a href="#">문자 발송</a></li><li aria-current="page">일반 문자</li></ol><a class="breadcrumb-back" href="#">이전</a></nav>
+      <header class="page-title send-title"><h1>일반 문자</h1><p>고객에게 일반 단문/장문 메시지를 쉽고 빠르게 전송하세요.</p></header>
+      <!-- data-send: normal(일반) · ad(광고). data-rate-*: 고객별 건당 요금(서버 값). data-preview: 미리보기용 — 서버에 붙일 때 지운다(지우면 「바로 발송」이 그대로 서버로 간다) -->
+      <div class="send" data-send="normal" data-rate-sms="15" data-rate-lms="36" data-rate-mms="100" data-preview>
+        <details class="send-info" open>
+          <summary><span class="info-mark" aria-hidden="true">i</span><strong>일반문자 이용 안내</strong><small>발송 전 꼭 확인해 주세요</small><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+          <div class="info-cols">
+            <ul><li>비즈문자 엑셀 컨트롤은 직접입력 · 주소록 · 복사하여 붙여넣기 · 엑셀불러오기 기능을 제공합니다.</li><li class="o3">멀티문자는 문자 2,000바이트 + 이미지 3개까지 전송이 가능합니다.</li><li class="only-l">가격표기 시 ₩ 기호 사용을 원하시면 메시지 툴바의 이모티콘 버튼을 클릭하세요.</li><li class="only-l">2015년 9월 전기통신사업법 개정안(84조의2)에 따라 내번호(발신번호) 등록 시 본인인증이 필요합니다. <a href="#">발신번호 등록 →</a></li></ul>
+            <ul><li class="o2">주소록에서 수신거부번호를 등록하시면 전송 시 해당 번호는 자동으로 제외됩니다.</li><li class="o4">대량 단문문자전송이 기존 80byte → 90byte로 확장되었습니다. (한글 5글자, 영문 10글자 추가)</li><li class="only-l">전송 결과가 성공이지만 휴대폰으로 못받은 경우 <a href="#">[이동통신사 스팸규정 안내]</a>를 참고하세요.</li></ul>
+          </div>
+          
+        </details>
+        <div class="send-main">
+          <div class="send-col">
+            <section class="send-step" aria-labelledby="send-h1">
+              <header class="send-head"><span class="send-num" aria-hidden="true">1</span><h2 id="send-h1">발신번호</h2><a class="send-head-link" href="#">+ 발신번호 등록</a></header>
+              <div class="send-body">
+                <span class="field-wrap field-wrap--select field-wrap--icon"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><select class="select select--xl" aria-labelledby="send-h1" data-send-from><option value="02-1234-5678">02-1234-5678 (대표번호)</option><option value="010-9999-8888">010-9999-8888 (마케팅)</option><option value="070-4567-1234">070-4567-1234 (고객센터)</option></select></span>
+                <p class="send-help"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>사전 등록된 발신번호만 선택할 수 있으며, 변경 시 본인인증이 필요합니다.</p>
+              </div>
+            </section>
+            <section class="send-step" aria-labelledby="send-h2">
+              <header class="send-head"><span class="send-num" aria-hidden="true">2</span><h2 id="send-h2">수신 번호</h2><span class="send-head-count" data-head-count hidden></span></header>
+              <div class="send-chips-row"><button type="button" class="chip-btn chip-btn--ok" data-send-check><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>전송 가능 번호 확인</button><a class="chip-btn chip-btn--no" href="#"><svg class="icon" aria-hidden="true"><use href="#i-ban"/></svg>수신거부 제외(관리)</a></div>
+              <div class="send-body">
+                <div class="add-row"><span class="field-wrap field-wrap--icon"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><input type="tel" class="input input--xl" placeholder="010-0000-0000 (Enter로 추가)" aria-label="받는 번호" aria-describedby="send-phone-error" autocomplete="off" data-send-phone></span><button type="button" class="btn btn--primary btn--xl" data-send-add>+ 추가</button></div>
+                <p class="field-msg field-msg--error" id="send-phone-error" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="5"/><path d="M6 6v2M6 4h0"/></svg>번호를 다시 확인해 주세요. 예) 010-1234-5678</p>
+                <div class="to-list" data-to-box hidden><div class="to-head"><strong data-to-count>받는 사람 0명</strong><button type="button" class="btn btn--link btn--xs" data-to-clear>모두 지우기</button></div><ul data-to-list></ul></div>
+                <input type="hidden" data-send-value="phones"><!-- 받는 번호를 쉼표로 이은 값. 아래 셋과 함께 서버 컨트롤(asp:HiddenField)로 바꿔 쓴다 -->
+                <input type="hidden" data-send-value="type"><!-- SMS · LMS · MMS -->
+                <input type="hidden" data-send-value="when"><!-- now · reserve -->
+                <input type="hidden" data-send-value="images"><!-- 문자함에서 가져온 그림의 주소(쉼표로 이음). 직접 올린 파일은 여기가 아니라 data-image-file에 들어 있다 -->
+                <div class="source-row"><button type="button" class="btn btn--soft btn--m" data-panel="send-addr" aria-expanded="true" aria-controls="send-addr"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>주소록 불러오기<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button><button type="button" class="btn btn--soft btn--m" data-panel="send-excel" aria-expanded="false" aria-controls="send-excel"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>엑셀 파일 업로드<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button></div>
+                <div class="addr" id="send-addr">
+                  <div class="addr-top">
+                    <div class="addr-search"><span class="field-wrap field-wrap--icon"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" class="input input--m" placeholder="이름 또는 번호 검색" aria-label="주소록 검색" autocomplete="off" data-addr-query></span><a class="btn btn--soft btn--m" href="#"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>주소록 관리</a></div>
+                    <div class="addr-count"><strong data-addr-count role="status">0/12 선택</strong><button type="button" data-addr-all>전체선택</button><button type="button" data-addr-none>선택해제</button></div>
+                  </div>
+                  <div class="addr-body">
+                    <div class="addr-groups"><p><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>그룹 선택</p><ul aria-label="그룹"><li><button type="button" data-addr-group="" aria-pressed="true">전체<span>12</span></button></li><li><button type="button" data-addr-group="VIP 고객" aria-pressed="false">VIP 고객<span>3</span></button></li><li><button type="button" data-addr-group="신규 고객" aria-pressed="false">신규 고객<span>2</span></button></li><li><button type="button" data-addr-group="일반 회원" aria-pressed="false">일반 회원<span>3</span></button></li><li><button type="button" data-addr-group="휴면 회원" aria-pressed="false">휴면 회원<span>2</span></button></li><li><button type="button" data-addr-group="이벤트 참여" aria-pressed="false">이벤트 참여<span>2</span></button></li></ul></div>
+                    <ul class="addr-list" aria-label="연락처" data-addr-list>
+                      <li data-group="VIP 고객"><label class="contact"><input type="checkbox" class="checkbox checkbox--s" value="010-1234-5678" data-name="김민수"><span class="contact-initial" aria-hidden="true">김</span><span class="contact-text"><strong>김민수</strong><span>010-1234-5678</span></span><span class="contact-group">VIP 고객</span></label></li>
+                      <li data-group="신규 고객"><label class="contact"><input type="checkbox" class="checkbox checkbox--s" value="010-2345-6789" data-name="이서연"><span class="contact-initial" aria-hidden="true">이</span><span class="contact-text"><strong>이서연</strong><span>010-2345-6789</span></span><span class="contact-group">신규 고객</span></label></li>
+                      <li data-group="일반 회원"><label class="contact"><input type="checkbox" class="checkbox checkbox--s" value="010-3456-7890" data-name="박지훈"><span class="contact-initial" aria-hidden="true">박</span><span class="contact-text"><strong>박지훈</strong><span>010-3456-7890</span></span><span class="contact-group">일반 회원</span></label></li>
+                      <li data-group="VIP 고객"><label class="contact"><input type="checkbox" class="checkbox checkbox--s" value="010-4567-8901" data-name="최예린"><span class="contact-initial" aria-hidden="true">최</span><span class="contact-text"><strong>최예린</strong><span>010-4567-8901</span></span><span class="contact-group">VIP 고객</span></label></li>
+                      <li data-group="이벤트 참여"><label class="contact"><input type="checkbox" class="checkbox checkbox--s" value="010-5678-9012" data-name="정승호"><span class="contact-initial" aria-hidden="true">정</span><span class="contact-text"><strong>정승호</strong><span>010-5678-9012</span></span><span class="contact-group">이벤트 참여</span></label></li>
+                      <li data-group="일반 회원"><label class="contact"><input type="checkbox" class="checkbox checkbox--s" value="010-6789-0123" data-name="한가영"><span class="contact-initial" aria-hidden="true">한</span><span class="contact-text"><strong>한가영</strong><span>010-6789-0123</span></span><span class="contact-group">일반 회원</span></label></li>
+                      <li data-group="휴면 회원"><label class="contact"><input type="checkbox" class="checkbox checkbox--s" value="010-7890-1234" data-name="오세훈"><span class="contact-initial" aria-hidden="true">오</span><span class="contact-text"><strong>오세훈</strong><span>010-7890-1234</span></span><span class="contact-group">휴면 회원</span></label></li>
+                      <li data-group="신규 고객"><label class="contact"><input type="checkbox" class="checkbox checkbox--s" value="010-8901-2345" data-name="강도윤"><span class="contact-initial" aria-hidden="true">강</span><span class="contact-text"><strong>강도윤</strong><span>010-8901-2345</span></span><span class="contact-group">신규 고객</span></label></li>
+                      <li data-group="이벤트 참여"><label class="contact"><input type="checkbox" class="checkbox checkbox--s" value="010-9012-3456" data-name="윤하늘"><span class="contact-initial" aria-hidden="true">윤</span><span class="contact-text"><strong>윤하늘</strong><span>010-9012-3456</span></span><span class="contact-group">이벤트 참여</span></label></li>
+                      <li data-group="VIP 고객"><label class="contact"><input type="checkbox" class="checkbox checkbox--s" value="010-1122-3344" data-name="송지아"><span class="contact-initial" aria-hidden="true">송</span><span class="contact-text"><strong>송지아</strong><span>010-1122-3344</span></span><span class="contact-group">VIP 고객</span></label></li>
+                      <li data-group="휴면 회원"><label class="contact"><input type="checkbox" class="checkbox checkbox--s" value="010-2233-4455" data-name="임재현"><span class="contact-initial" aria-hidden="true">임</span><span class="contact-text"><strong>임재현</strong><span>010-2233-4455</span></span><span class="contact-group">휴면 회원</span></label></li>
+                      <li data-group="일반 회원"><label class="contact"><input type="checkbox" class="checkbox checkbox--s" value="010-3344-5566" data-name="조은채"><span class="contact-initial" aria-hidden="true">조</span><span class="contact-text"><strong>조은채</strong><span>010-3344-5566</span></span><span class="contact-group">일반 회원</span></label></li>
+                      <li class="addr-empty" data-addr-empty hidden>찾는 연락처가 없습니다.</li>
+                    </ul>
+                  </div>
+                  <div class="addr-foot"><button type="button" class="addr-close" data-addr-close>닫기</button><button type="button" class="btn btn--primary btn--xs" data-addr-add disabled>+ 선택 추가</button></div>
+                </div>
+                <div class="excel" id="send-excel" hidden>
+                  <p>엑셀 파일을 올리면 연락처를 한 번에 넣을 수 있습니다.</p>
+                  <div class="file-upload" data-file-upload data-max-files="1">
+                    <label class="file-drop"><span class="file-drop-icon"></span><strong class="file-drop-title">파일을 여기로 끌어다 놓으세요</strong><span class="file-drop-help">xls · xlsx · csv, 최대 5,000건</span><span class="btn btn--outline btn--s">파일 선택</span><input type="file" class="sr-only" accept=".xls,.xlsx,.csv" data-excel-file></label>
+                    <ul class="file-list"></ul>
+                  </div>
+                  <div class="excel-foot"><a class="btn btn--link btn--s" href="#"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>엑셀 템플릿 다운로드</a><button type="button" class="btn btn--primary btn--s" data-excel-apply disabled>수신자로 적용</button></div>
+                </div>
+              </div>
+            </section>
+          </div>
+          <div class="send-col">
+            <section class="send-step" aria-labelledby="send-h3">
+              <header class="send-head"><span class="send-num" aria-hidden="true">3</span><h2 id="send-h3">메시지 내용</h2><span class="type-auto" data-type-auto>자동 판별</span><button type="button" class="link-auto" data-type-reset hidden title="내용에 맞춰 자동으로 고르기">자동으로 전환</button><div class="seg seg--type" role="group" aria-label="문자 길이"><button type="button" data-type="SMS" aria-pressed="true">단문</button><button type="button" data-type="LMS" aria-pressed="false">장문</button><button type="button" data-type="MMS" aria-pressed="false">멀티</button></div></header>
+              <div class="send-body">
+                <div class="title-row">
+                  <label for="send-title"><strong>메시지 제목</strong> <span>(목록 식별용 · 수신자에게는 노출되지 않음)</span></label>
+                  <div class="title-tools">
+                    <button type="button" class="tool-btn" data-pop="send-tmpl" aria-expanded="false" aria-controls="send-tmpl"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>템플릿<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+                    <button type="button" class="tool-btn" data-pop="send-recent" aria-expanded="false" aria-controls="send-recent"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>최근발송<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+                    <button type="button" class="tool-btn" data-send-save="template"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>템플릿 저장</button>
+                    <ul class="pop-list" id="send-tmpl" aria-label="템플릿" hidden><li><button type="button" class="pop-item" data-fill="#이름#님, 예약이 확정되었습니다. 변경/취소는 회신 부탁드립니다." data-fill-title="안내 · 예약 확정"><strong>안내 · 예약 확정</strong><span>#이름#님, 예약이 확정되었습니다. 변경/취소는 회신 부탁드립니다.</span></button></li><li><button type="button" class="pop-item" data-fill="금일 영업시간은 09:00~18:00 입니다. 방문에 참고해 주세요." data-fill-title="안내 · 영업시간"><strong>안내 · 영업시간</strong><span>금일 영업시간은 09:00~18:00 입니다. 방문에 참고해 주세요.</span></button></li><li><button type="button" class="pop-item" data-fill="잘 지내시죠? 문득 생각나서 안부 전합니다. 늘 건강하세요." data-fill-title="안부 · 인사"><strong>안부 · 인사</strong><span>잘 지내시죠? 문득 생각나서 안부 전합니다. 늘 건강하세요.</span></button></li><li><button type="button" class="pop-item" data-fill="(광고) #이름#님, 신규 회원 5,000원 쿠폰이 도착했습니다!
+쿠폰은 마이페이지에서 확인하실 수 있으며 발급일로부터 30일간 유효합니다.
+무료수신거부 080-700-0000" data-fill-title="마케팅 · 신규 쿠폰"><strong>마케팅 · 신규 쿠폰</strong><span>(광고) #이름#님, 신규 회원 5,000원 쿠폰이 도착했습니다!
+쿠폰은 마이페이지에서 확인하실 수 있으며 발급일로부터 30일간 유효합니다.
+무료수신거부 080-700-0000</span></button></li><li><button type="button" class="pop-item" data-fill="#이름#님, 정기결제 예정일은 다음 달 15일입니다.
+등록된 카드 정보를 확인해 주시고, 변경이 필요하면 마이페이지에서 수정해 주세요." data-fill-title="리마인드 · 결제일 안내"><strong>리마인드 · 결제일 안내</strong><span>#이름#님, 정기결제 예정일은 다음 달 15일입니다.
+등록된 카드 정보를 확인해 주시고, 변경이 필요하면 마이페이지에서 수정해 주세요.</span></button></li><li><button type="button" class="pop-item" data-fill="생일 진심으로 축하해요!
+늘 곁에 있어 줘서 고맙고, 올 한 해도 좋은 일만 가득하길 바랍니다. 오늘은 마음껏 행복한 하루 보내세요." data-fill-title="축하 · 생일 인사"><strong>축하 · 생일 인사</strong><span>생일 진심으로 축하해요!
+늘 곁에 있어 줘서 고맙고, 올 한 해도 좋은 일만 가득하길 바랍니다. 오늘은 마음껏 행복한 하루 보내세요.</span></button></li><li><button type="button" class="pop-item" data-fill="여름 시즌 빅세일 개최!
+인기 상품 최대 50% 할인. 자세한 내용은 첨부 이미지를 확인해 주세요.
+무료수신거부 080-700-0000" data-fill-title="이벤트 · 시즌 세일"><strong>이벤트 · 시즌 세일</strong><span>여름 시즌 빅세일 개최!
+인기 상품 최대 50% 할인. 자세한 내용은 첨부 이미지를 확인해 주세요.
+무료수신거부 080-700-0000</span></button></li></ul>
+                    <ul class="pop-list" id="send-recent" aria-label="최근발송" hidden><li><button type="button" class="pop-item" data-fill="안녕하세요, 이번 주 신상품을 안내드립니다." data-fill-title=""><strong>05/24 14:02 · 128명</strong><span>안녕하세요, 이번 주 신상품을 안내드립니다.</span></button></li><li><button type="button" class="pop-item" data-fill="(광고) 회원 전용 30% 할인 쿠폰을 보내드립니다.
+쿠폰은 이번 주말까지 사용 가능합니다.
+무료수신거부 080-700-0000" data-fill-title=""><strong>05/22 10:30 · 312명</strong><span>(광고) 회원 전용 30% 할인 쿠폰을 보내드립니다.
+쿠폰은 이번 주말까지 사용 가능합니다.
+무료수신거부 080-700-0000</span></button></li><li><button type="button" class="pop-item" data-fill="예약이 확정되었습니다. 방문 시 본 문자를 제시해 주세요." data-fill-title=""><strong>05/20 17:45 · 45명</strong><span>예약이 확정되었습니다. 방문 시 본 문자를 제시해 주세요.</span></button></li><li><button type="button" class="pop-item" data-fill="잘 지내지? 문득 생각나서 연락해. 조만간 얼굴 한번 보자!" data-fill-title=""><strong>05/19 11:20 · 1명</strong><span>잘 지내지? 문득 생각나서 연락해. 조만간 얼굴 한번 보자!</span></button></li><li><button type="button" class="pop-item" data-fill="신메뉴가 출시되었습니다! 첨부된 메뉴판 이미지를 확인해 주세요.
+무료수신거부 080-700-0000" data-fill-title=""><strong>05/18 09:15 · 210명</strong><span>신메뉴가 출시되었습니다! 첨부된 메뉴판 이미지를 확인해 주세요.
+무료수신거부 080-700-0000</span></button></li><li><button type="button" class="pop-item" data-fill="정기 모임을 안내드립니다.
+일시: 이번 주 토요일 오후 6시 / 장소: 강남역 ○○식당
+참석 여부를 회신해 주세요." data-fill-title=""><strong>05/15 16:40 · 32명</strong><span>정기 모임을 안내드립니다.
+일시: 이번 주 토요일 오후 6시 / 장소: 강남역 ○○식당
+참석 여부를 회신해 주세요.</span></button></li></ul>
+                  </div>
+                </div>
+                <input type="text" class="input input--l" id="send-title" placeholder="예) 예약 안내 5/24" autocomplete="off" data-send-title>
+                <div class="editor">
+                  <div class="editor-bar" role="group" aria-label="본문에 넣기"><button type="button" data-deco="char"><svg class="icon" aria-hidden="true"><use href="#i-hash"/></svg>특수문자<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button><button type="button" data-deco="emoji"><svg class="icon" aria-hidden="true"><use href="#i-smile"/></svg>이모티콘<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button><button type="button" data-deco="var"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>변수<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button><button type="button" data-image-add><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg>이미지</button><span class="editor-type" data-type-tag>SMS</span></div>
+                  <textarea aria-label="메시지 내용" placeholder="안녕하세요, #이름#님. 메시지를 입력해 주세요." aria-describedby="send-hint send-text-error" data-send-text></textarea>
+                </div>
+                <input type="file" class="sr-only" accept=".jpg,.jpeg,.png" multiple tabindex="-1" aria-label="이미지 첨부" data-image-file>
+                <div class="count-row"><span><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span id="send-hint" data-type-hint>90byte 초과 시 LMS로 자동 전환</span></span><strong data-byte aria-live="off">0 / 90 byte · 0자</strong></div>
+                <p class="field-msg field-msg--error" id="send-text-error" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="5"/><path d="M6 6v2M6 4h0"/></svg>메시지를 입력해 주세요.</p>
+                <ul class="thumbs" data-image-list aria-label="첨부 이미지" hidden></ul>
+                <p class="field-msg field-msg--error" id="send-image-error" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="5"/><path d="M6 6v2M6 4h0"/></svg></p>
+                <div class="option-row"><label class="choice"><input type="checkbox" class="toggle" role="switch" data-send-toggle="unsub"> <span>수신거부 080</span></label><label class="choice"><input type="checkbox" class="toggle" role="switch" data-send-toggle="link"> <span>링크 도메인</span></label><button type="button" class="btn btn--secondary btn--m" data-send-save="draft"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>임시저장</button></div>
+                <div class="option-boxes" data-option-boxes hidden>
+                  <div class="option-box" data-option="unsub" hidden><div><label for="send-unsub">수신거부 번호 (080)</label><button type="button" class="btn btn--link btn--xs" data-option-insert="unsub">본문 삽입 →</button></div><input type="tel" class="input input--m" id="send-unsub" placeholder="080-700-0000" autocomplete="off"></div>
+                  <div class="option-box" data-option="link" hidden><div><label for="send-link">링크 도메인</label><button type="button" class="btn btn--link btn--xs" data-option-insert="link">본문 삽입 →</button></div><input type="text" class="input input--m" id="send-link" placeholder="biz.ly" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+                </div>
+                
+              </div>
+            </section>
+            <section class="send-step send-step--when" aria-labelledby="send-h4">
+              <header class="send-head"><span class="send-num" aria-hidden="true">4</span><h2 id="send-h4">발송 시점</h2> </header>
+              <div class="send-body">
+                <div class="seg seg--when" role="group" aria-label="발송 시점"><button type="button" data-when="now" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>즉시 발송</button><button type="button" data-when="reserve" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>예약 발송</button></div>
+                <!-- S-21 예약 발송 선택. 입력 방식·분 간격은 운영 확인 OPS-16 -->
+                <div class="reserve" data-reserve hidden>
+                  <strong id="send-reserve-label">예약 일시</strong>
+                  <div class="date-field" data-date-picker="datetime" data-min="today" data-min-minutes="10" data-format="yyyy-mm-dd (w)">
+                    <span class="field-wrap field-wrap--date"><input class="input input--l" placeholder="날짜 선택" aria-label="예약 날짜" aria-describedby="send-reserve-help send-reserve-error" data-reserve-date></span>
+                    <input class="input input--l reserve-time" placeholder="시간" aria-label="예약 시간" data-date-time>
+                  </div>
+                  <p class="field-msg field-msg--error" id="send-reserve-error" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="5"/><path d="M6 6v2M6 4h0"/></svg>예약 날짜와 시간을 골라 주세요. 지금부터 10분 뒤부터 예약할 수 있어요.</p>
+                  <p class="field-msg" id="send-reserve-help">현재 시각보다 10분 이후로만 예약할 수 있어요. 예약한 메시지는 전송결과 &gt; 예약관리에서 수정·취소할 수 있습니다.</p>
+                </div>
+              </div>
+            </section>
+          </div>
+          <aside class="send-side" aria-label="미리보기와 요금">
+            <h2>미리보기</h2>
+            <div class="phone">
+              <div class="phone-bar" aria-hidden="true"><span>9:41</span><span>▂▄▆ ▭</span></div>
+              <div class="phone-head"><span aria-hidden="true">B</span><strong>Biz SMS</strong></div>
+              <div class="phone-chat"><div class="phone-bubble is-empty" data-preview-bubble><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg><div class="phone-images" data-preview-images hidden></div><p data-preview-text>메시지를 입력하면<br>미리보기가 표시됩니다</p></div></div>
+              <div class="phone-input" aria-hidden="true">문자 메시지</div>
+            </div>
+            <dl class="cost"><div><dt>수신자</dt><dd data-sum="count">0명</dd></div><div><dt>건당 요금</dt><dd data-sum="rate">15원</dd></div><div class="cost-total"><dt>예상 비용</dt><dd data-sum="cost">0원</dd></div></dl>
+            <div class="send-actions"><button type="button" class="btn btn--secondary btn--l is-idle" data-send-test><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>테스트 하기</button><button type="submit" class="btn btn--primary btn--l is-idle" data-send-submit><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg><span data-submit-text>바로 발송</span></button></div>
+            <p class="send-hint" data-send-hint role="status">받는 사람을 추가하세요</p>
+          </aside>
+        </div>
+        <section class="send-library" aria-label="문자함" data-lib>
+          <div class="lib-tabs" role="group" aria-label="문자함 종류"><button type="button" class="tab tab--underline" data-lib-box="theme" aria-pressed="true">테마문자</button><button type="button" class="tab tab--underline" data-lib-box="saved" aria-pressed="false">저장문자</button><button type="button" class="tab tab--underline" data-lib-box="sent" aria-pressed="false">보낸문자</button></div>
+          <div class="lib-bar">
+            <div class="seg seg--lib" role="group" aria-label="문자 길이"><button type="button" data-lib-type="SMS" aria-pressed="true">단문</button><button type="button" data-lib-type="LMS" aria-pressed="false">장문</button><button type="button" data-lib-type="MMS" aria-pressed="false">멀티</button></div><button type="button" class="link-auto" data-lib-auto hidden>작성 중인 길이로</button>
+            <div class="lib-search"><span class="field-wrap field-wrap--icon"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" class="input input--m" placeholder="제목·내용 검색" aria-label="문자함 검색" autocomplete="off" data-lib-query></span><button type="button" class="btn btn--primary btn--s" data-lib-search>검색</button><button type="button" class="btn btn--link btn--s" data-lib-reset hidden>초기화</button></div>
+          </div>
+          <div class="lib-body">
+            <ul class="lib-cats" aria-label="분류" data-lib-cats><li><button type="button" data-lib-cat="최근등록문자" aria-pressed="true">최근등록문자<span class="cat-new">N</span></button></li><li><button type="button" data-lib-cat="매장/대리점" aria-pressed="false">매장/대리점</button></li><li><button type="button" data-lib-cat="모임/동호회" aria-pressed="false">모임/동호회</button></li><li><button type="button" data-lib-cat="병원" aria-pressed="false">병원</button></li><li><button type="button" data-lib-cat="학교/학원" aria-pressed="false">학교/학원</button></li><li><button type="button" data-lib-cat="대리운전" aria-pressed="false">대리운전</button></li><li><button type="button" data-lib-cat="기독교" aria-pressed="false">기독교</button></li><li><button type="button" data-lib-cat="불교" aria-pressed="false">불교</button></li><li><button type="button" data-lib-cat="유흥" aria-pressed="false">유흥</button></li><li><button type="button" data-lib-cat="쇼핑몰/택배" aria-pressed="false">쇼핑몰/택배</button></li><li><button type="button" data-lib-cat="카드/보험사" aria-pressed="false">카드/보험사</button></li><li><button type="button" data-lib-cat="부동산" aria-pressed="false">부동산</button></li><li><button type="button" data-lib-cat="계절/날씨" aria-pressed="false">계절/날씨</button></li><li><button type="button" data-lib-cat="사랑/고백" aria-pressed="false">사랑/고백</button></li><li><button type="button" data-lib-cat="사과/격려" aria-pressed="false">사과/격려</button></li><li><button type="button" data-lib-cat="생일/축하" aria-pressed="false">생일/축하</button></li><li><button type="button" data-lib-cat="코믹/엽기" aria-pressed="false">코믹/엽기</button></li><li><button type="button" data-lib-cat="입학/졸업" aria-pressed="false">입학/졸업</button></li><li><button type="button" data-lib-cat="특별한날" aria-pressed="false">특별한날</button></li><li><button type="button" data-lib-cat="기타" aria-pressed="false">기타</button></li><li><button type="button" data-lib-cat="좋은글귀" aria-pressed="false">좋은글귀</button></li><li><button type="button" data-lib-cat="부고장/조의문" aria-pressed="false">부고장/조의문</button></li></ul>
+            <!-- 저장문자 탭에서만 보이는 편집 칸 (Figma에 그림이 없어 원본 코드 기준) -->
+            <div class="saved-edit" data-saved-edit hidden>
+              <div class="saved-box">
+                <div class="saved-head"><strong data-saved-state>새 저장문자</strong><button type="button" class="link-auto" data-saved-new hidden>새로 쓰기</button></div>
+                <textarea aria-label="저장문자 내용" aria-describedby="saved-error" placeholder="메시지를 입력하면 저장해 두고 다시 쓸 수 있습니다." data-saved-text></textarea>
+                <p class="saved-byte" data-saved-byte>0 / 90 byte</p>
+                <div class="saved-title"><label for="saved-title">제목</label><input type="text" class="input input--s" id="saved-title" placeholder="제목 없음" autocomplete="off" data-saved-title></div>
+              </div>
+              <p class="field-msg field-msg--error" id="saved-error" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="5"/><path d="M6 6v2M6 4h0"/></svg>내용을 입력해 주세요.</p>
+              <div class="saved-actions"><button type="button" class="btn btn--secondary btn--m" data-saved-update disabled><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg>수정</button><button type="button" class="btn btn--primary btn--m" data-saved-add>+ 추가</button></div>
+              <button type="button" class="btn btn--outline btn--m btn--block" data-saved-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>작성 칸에 넣기</button>
+            </div>
+            <div class="lib-list">
+          <!-- 서버 목록(asp:Repeater) 자리. 한 장마다 data-box · data-cat · data-type · data-title만 채우면 거르기와 넣기가 된다 -->
+          <ul class="msg-cards" data-lib-cards>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="최근등록문자" data-title="신상품 입고 안내">
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="신상품 입고 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">○○샵 신상품 입고! 인기 컬러 한정 수량, 지금 매장에서 만나보세요.</span></span></button>
+              <strong class="msg-title">신상품 입고 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="최근등록문자" data-title="신상품 입고 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="신상품 입고 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○샵] 기다리던 신상품이 입고되었습니다.
+· 시즌 신상 의류 / 잡화 다수 입고
+· 인기 컬러는 한정 수량으로 조기 품절될 수 있습니다.
+매장 또는 온라인몰에서 확인해 주세요.
+무료수신거부 080-700-0000</span></span></button>
+              <strong class="msg-title">신상품 입고 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="MMS" data-cat="최근등록문자" data-title="신상품 입고 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="신상품 입고 안내 — 작성 칸에 넣기"><span class="msg-bubble"><img src="../images/sample/mms-1.svg" alt=""><span class="msg-text">[○○샵] 기다리던 신상품이 입고되었습니다.
+· 시즌 신상 의류 / 잡화 다수 입고
+· 인기 컬러는 한정 수량으로 조기 품절될 수 있습니다.
+매장 또는 온라인몰에서 확인해 주세요.
+무료수신거부 080-700-0000</span></span></button>
+              <strong class="msg-title">신상품 입고 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="최근등록문자" data-title="주말 특가 행사">
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="주말 특가 행사 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">이번 주말 단 이틀! 전 품목 최대 40% 할인 행사. 놓치지 마세요.</span></span></button>
+              <strong class="msg-title">주말 특가 행사</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="최근등록문자" data-title="주말 특가 행사" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="주말 특가 행사 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○샵] 주말 특가 행사 안내
+이번 주 토~일, 단 이틀간 전 품목 최대 40% 할인!
+인기 품목은 조기 마감되오니 서둘러 방문해 주세요.
+무료수신거부 080-700-0000</span></span></button>
+              <strong class="msg-title">주말 특가 행사</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="MMS" data-cat="최근등록문자" data-title="주말 특가 행사" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="주말 특가 행사 — 작성 칸에 넣기"><span class="msg-bubble"><img src="../images/sample/mms-2.svg" alt=""><span class="msg-text">[○○샵] 주말 특가 행사 안내
+이번 주 토~일, 단 이틀간 전 품목 최대 40% 할인!
+인기 품목은 조기 마감되오니 서둘러 방문해 주세요.
+무료수신거부 080-700-0000</span></span></button>
+              <strong class="msg-title">주말 특가 행사</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="최근등록문자" data-title="따뜻한 겨울">
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="따뜻한 겨울 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">   *  ❄  *
+ ((\(^ー^)/))
+   ~▩▩▩~
+ 따뜻한 겨울
+ 보내세요~!</span></span></button>
+              <strong class="msg-title">따뜻한 겨울</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="최근등록문자" data-title="따뜻한 겨울" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="따뜻한 겨울 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">   *  ❄  *
+ ((\(^ー^)/))
+   ~▩▩▩~
+
+추운 겨울, 마음만은 따뜻하게 보내세요.
+늘 건강하시고 행복 가득한 연말연시 되시길 바랍니다. ❄</span></span></button>
+              <strong class="msg-title">따뜻한 겨울</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="MMS" data-cat="최근등록문자" data-title="따뜻한 겨울" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="따뜻한 겨울 — 작성 칸에 넣기"><span class="msg-bubble"><img src="../images/sample/mms-3.svg" alt=""><span class="msg-text">   *  ❄  *
+ ((\(^ー^)/))
+   ~▩▩▩~
+
+추운 겨울, 마음만은 따뜻하게 보내세요.
+늘 건강하시고 행복 가득한 연말연시 되시길 바랍니다. ❄</span></span></button>
+              <strong class="msg-title">따뜻한 겨울</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="최근등록문자" data-title="사랑해">
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="사랑해 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ♡  ♡  ♡
+  \(^▽^)/
+ 너를 향한 마음
+ 변치 않을게 ♡</span></span></button>
+              <strong class="msg-title">사랑해</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="최근등록문자" data-title="사랑해" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="사랑해 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ♡  ♡  ♡
+  \(^▽^)/
+
+너를 향한 내 마음은 언제나 변치 않을게.
+오늘도 네 곁에서 함께할 수 있어 정말 행복해. ♡</span></span></button>
+              <strong class="msg-title">사랑해</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="MMS" data-cat="최근등록문자" data-title="사랑해" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="사랑해 — 작성 칸에 넣기"><span class="msg-bubble"><img src="../images/sample/mms-4.svg" alt=""><span class="msg-text"> ♡  ♡  ♡
+  \(^▽^)/
+
+너를 향한 내 마음은 언제나 변치 않을게.
+오늘도 네 곁에서 함께할 수 있어 정말 행복해. ♡</span></span></button>
+              <strong class="msg-title">사랑해</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="최근등록문자" data-title="좋은 하루">
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="좋은 하루 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ☀(^_^)☀
+ 오늘도 좋은 하루
+ 보내세요~</span></span></button>
+              <strong class="msg-title">좋은 하루</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="최근등록문자" data-title="좋은 하루" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="좋은 하루 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ☀(^_^)☀
+
+오늘도 좋은 하루 보내세요!
+작은 일에도 웃을 수 있는 행복한 하루이길 바랍니다. ☀</span></span></button>
+              <strong class="msg-title">좋은 하루</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="MMS" data-cat="최근등록문자" data-title="좋은 하루" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="좋은 하루 — 작성 칸에 넣기"><span class="msg-bubble"><img src="../images/sample/mms-5.svg" alt=""><span class="msg-text"> ☀(^_^)☀
+
+오늘도 좋은 하루 보내세요!
+작은 일에도 웃을 수 있는 행복한 하루이길 바랍니다. ☀</span></span></button>
+              <strong class="msg-title">좋은 하루</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="매장/대리점" data-title="마트 세일 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="마트 세일 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">○○마트 주말특가! 신선식품 최대 50%. 한우100g 5,900원, 채소 990원.</span></span></button>
+              <strong class="msg-title">세일품목</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="매장/대리점" data-title="마트 세일 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="마트 세일 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○마트] 주말 특가 세일 안내
+신선식품·생필품 최대 50% 할인!
+· 한우 등심 100g 5,900원
+· 친환경 채소 균일가 990원
+· 생수 2L 6입 2,900원
+기간: 이번 주 토~일
+무료수신거부 080-700-0000</span></span></button>
+              <strong class="msg-title">세일품목</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="매장/대리점" data-title="멤버십 적립 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="멤버십 적립 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">○○마트 멤버십 구매 금액 5% 적립 중! 적립금으로 현금처럼 사용하세요.</span></span></button>
+              <strong class="msg-title">멤버십</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="매장/대리점" data-title="멤버십 적립 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="멤버십 적립 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○마트] 멤버십 적립 혜택 안내
+구매 금액의 5%가 포인트로 적립됩니다.
+적립금은 1점부터 현금처럼 사용 가능하며, 멤버십 데이에는 적립 2배!
+무료수신거부 080-700-0000</span></span></button>
+              <strong class="msg-title">멤버십</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="매장/대리점" data-title="신규 오픈 행사" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="신규 오픈 행사 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">○○마트 신규점 오픈! 오픈 기념 사은품 증정 및 균일가 행사 진행.</span></span></button>
+              <strong class="msg-title">오픈행사</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="매장/대리점" data-title="신규 오픈 행사" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="신규 오픈 행사 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○마트] 신규 매장 오픈 안내
+오픈 기념 행사를 진행합니다.
+· 첫 구매 고객 사은품 증정
+· 인기 품목 오픈 균일가
+많은 방문 부탁드립니다.
+무료수신거부 080-700-0000</span></span></button>
+              <strong class="msg-title">오픈행사</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="모임/동호회" data-title="정기 모임 공지" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="정기 모임 공지 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○모임] 이번 달 정기 모임 안내. 일시·장소 확인 후 참석 회신 부탁드려요.</span></span></button>
+              <strong class="msg-title">정기 모임 공지</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="모임/동호회" data-title="정기 모임 공지" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="정기 모임 공지 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○모임] 정기 모임 안내
+· 일시: 이번 주 토요일 오후 6시
+· 장소: 강남역 ○○식당
+· 회비: 3만원
+참석 여부를 회신해 주시면 예약에 반영하겠습니다.</span></span></button>
+              <strong class="msg-title">정기 모임 공지</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="모임/동호회" data-title="회비 납부 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="회비 납부 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○동호회] 분기 회비 납부 안내드립니다. 계좌: 국민 000-00-0000.</span></span></button>
+              <strong class="msg-title">회비 납부 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="모임/동호회" data-title="회비 납부 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="회비 납부 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○동호회] 분기 회비 납부 안내
+원활한 운영을 위해 분기 회비 납부를 부탁드립니다.
+· 금액: 30,000원
+· 계좌: 국민 000-00-0000 (○○○)
+납부 후 회신 주시면 확인하겠습니다.</span></span></button>
+              <strong class="msg-title">회비 납부 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="병원" data-title="진료 예약 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="진료 예약 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○의원] #이름#님 내일 오전 10시 진료 예약 안내드립니다. 변경 시 연락주세요.</span></span></button>
+              <strong class="msg-title">진료 예약 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="병원" data-title="진료 예약 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="진료 예약 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○의원] 진료 예약 안내
+#이름#님, 예약이 확정되었습니다.
+· 일시: 내일 오전 10시
+· 진료과: 내과
+방문 시 신분증을 지참해 주시고, 변경이 필요하시면 미리 연락 주세요.</span></span></button>
+              <strong class="msg-title">진료 예약 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="병원" data-title="건강검진 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="건강검진 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○병원] 올해 건강검진 대상자 안내. 예약 후 공복 상태로 내원해 주세요.</span></span></button>
+              <strong class="msg-title">건강검진 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="병원" data-title="건강검진 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="건강검진 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○병원] 건강검진 안내
+올해 건강검진 대상자이십니다.
+· 검진 전 8시간 금식 필요
+· 사전 예약 후 내원
+자세한 준비사항은 안내문을 확인해 주세요.</span></span></button>
+              <strong class="msg-title">건강검진 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="학교/학원" data-title="수강 등록 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="수강 등록 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○학원] 다음 달 수강 등록 안내. 재원생 우선 등록 기간 내 신청해 주세요.</span></span></button>
+              <strong class="msg-title">수강 등록 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="학교/학원" data-title="수강 등록 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="수강 등록 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○학원] 수강 등록 안내
+다음 달 정규반 수강 등록을 안내드립니다.
+· 재원생 우선 등록: ~말일
+· 신규 등록: 익월 1일부터
+정원 마감 전 신청 부탁드립니다.</span></span></button>
+              <strong class="msg-title">수강 등록 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="학교/학원" data-title="휴강 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="휴강 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○학원] 금일 ○○반 강사 사정으로 휴강합니다. 보강일은 추후 안내드립니다.</span></span></button>
+              <strong class="msg-title">휴강 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="학교/학원" data-title="휴강 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="휴강 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○학원] 휴강 안내
+금일 ○○반 수업은 강사 사정으로 부득이하게 휴강합니다.
+보강 일정은 확정 후 별도로 안내드리겠습니다. 양해 부탁드립니다.</span></span></button>
+              <strong class="msg-title">휴강 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="대리운전" data-title="대리운전 호출 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="대리운전 호출 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○대리] 기사님 배정 완료. 약 10분 내 도착 예정입니다. 안전 귀가 되세요.</span></span></button>
+              <strong class="msg-title">대리운전 호출 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="대리운전" data-title="대리운전 호출 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="대리운전 호출 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○대리] 호출 접수가 완료되었습니다.
+· 기사 배정: 완료
+· 예상 도착: 약 10분
+도착 시 안내 문자가 발송됩니다. 안전 귀가 되세요.</span></span></button>
+              <strong class="msg-title">대리운전 호출 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="대리운전" data-title="할인 쿠폰 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="할인 쿠폰 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○대리] 단골 고객 감사 쿠폰 도착! 다음 이용 시 3,000원 할인됩니다.</span></span></button>
+              <strong class="msg-title">할인 쿠폰 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="대리운전" data-title="할인 쿠폰 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="할인 쿠폰 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○대리] 단골 고객 감사 쿠폰 안내
+늘 이용해 주셔서 감사합니다.
+다음 이용 시 사용 가능한 3,000원 할인 쿠폰을 드립니다. 앱에서 자동 적용됩니다.
+무료수신거부 080-700-0000</span></span></button>
+              <strong class="msg-title">할인 쿠폰 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="기독교" data-title="주일예배 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="주일예배 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○교회] 이번 주 주일예배 오전 11시. 함께 은혜의 자리에 나오시길 바랍니다.</span></span></button>
+              <strong class="msg-title">주일예배 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="기독교" data-title="주일예배 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="주일예배 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○교회] 주일예배 안내
+· 1부 예배: 오전 9시
+· 2부 예배: 오전 11시
+온 가족이 함께 은혜의 자리에 나오시길 바랍니다. 평안한 한 주 되세요.</span></span></button>
+              <strong class="msg-title">주일예배 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="기독교" data-title="행사 초청" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="행사 초청 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○교회] 추수감사 특별예배에 성도님을 초청합니다. 함께해 주세요.</span></span></button>
+              <strong class="msg-title">행사 초청</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="기독교" data-title="행사 초청" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="행사 초청 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○교회] 특별예배 초청
+추수감사 특별예배 및 친교 행사에 성도님을 초청합니다.
+· 일시: 이번 주일 오후 2시
+많은 참여 부탁드립니다.</span></span></button>
+              <strong class="msg-title">행사 초청</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="불교" data-title="법회 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="법회 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○사] 이번 주 정기 법회 안내드립니다. 마음의 평안을 함께 나누시길 바랍니다.</span></span></button>
+              <strong class="msg-title">법회 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="불교" data-title="법회 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="법회 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○사] 정기 법회 안내
+· 일시: 이번 주 일요일 오전 10시
+· 장소: 대웅전
+불자님의 많은 참여로 마음의 평안을 함께 나누시길 바랍니다.</span></span></button>
+              <strong class="msg-title">법회 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="불교" data-title="봉축 행사 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="봉축 행사 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○사] 부처님오신날 봉축 행사 안내. 연등 접수 및 공양이 준비되어 있습니다.</span></span></button>
+              <strong class="msg-title">봉축 행사 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="불교" data-title="봉축 행사 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="봉축 행사 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○사] 봉축 행사 안내
+부처님오신날 봉축 법요식 및 행사를 봉행합니다.
+· 연등 접수 진행 중
+· 사찰 음식 공양 준비
+많은 동참 바랍니다.</span></span></button>
+              <strong class="msg-title">봉축 행사 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="유흥" data-title="신규 오픈 이벤트" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="신규 오픈 이벤트 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○라운지] 신규 오픈! 오픈 주간 입장 고객 웰컴 드링크 무료 제공.</span></span></button>
+              <strong class="msg-title">신규 오픈 이벤트</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="유흥" data-title="신규 오픈 이벤트" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="신규 오픈 이벤트 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○라운지] 신규 오픈 이벤트
+오픈 주간 한정 혜택을 준비했습니다.
+· 입장 고객 웰컴 드링크 무료
+· 예약 고객 우선 입장
+자세한 내용은 매장으로 문의해 주세요.
+무료수신거부 080-700-0000</span></span></button>
+              <strong class="msg-title">신규 오픈 이벤트</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="유흥" data-title="주말 프로모션" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="주말 프로모션 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○클럽] 이번 주말 특별 프로모션 진행! 단체 예약 시 추가 혜택 제공.</span></span></button>
+              <strong class="msg-title">주말 프로모션</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="유흥" data-title="주말 프로모션" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="주말 프로모션 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○클럽] 주말 프로모션 안내
+이번 주말 특별 프로모션을 진행합니다.
+· 단체 예약 시 추가 혜택
+· 사전 예약 우선 입장
+예약 문의 환영합니다.
+무료수신거부 080-700-0000</span></span></button>
+              <strong class="msg-title">주말 프로모션</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="쇼핑몰/택배" data-title="배송 출발 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="배송 출발 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○몰] 주문하신 상품이 출고되어 배송이 시작되었습니다. 송장번호로 조회 가능.</span></span></button>
+              <strong class="msg-title">배송 출발 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="쇼핑몰/택배" data-title="배송 출발 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="배송 출발 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○몰] 배송 출발 안내
+주문하신 상품이 출고되어 배송이 시작되었습니다.
+· 택배사: ○○택배
+· 송장번호: 0000-0000-0000
+배송 조회는 마이페이지에서 가능합니다.</span></span></button>
+              <strong class="msg-title">배송 출발 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="쇼핑몰/택배" data-title="반품/교환 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="반품/교환 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○몰] 반품/교환 접수가 완료되었습니다. 수거 일정은 택배사에서 안내됩니다.</span></span></button>
+              <strong class="msg-title">반품/교환 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="쇼핑몰/택배" data-title="반품/교환 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="반품/교환 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○몰] 반품/교환 접수 안내
+요청하신 반품/교환이 정상 접수되었습니다.
+· 수거 일정: 택배사 개별 안내
+· 처리 기간: 수거 후 3~5일
+자세한 내용은 주문내역에서 확인해 주세요.</span></span></button>
+              <strong class="msg-title">반품/교환 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="카드/보험사" data-title="결제일 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="결제일 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○카드] 이번 달 결제 예정 금액 안내. 결제일은 25일입니다. 잔액을 확인하세요.</span></span></button>
+              <strong class="msg-title">결제일 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="카드/보험사" data-title="결제일 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="결제일 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○카드] 결제 예정 안내
+· 결제 예정 금액: 000,000원
+· 결제일: 매월 25일
+결제 계좌 잔액을 미리 확인해 주세요. 자세한 내역은 앱에서 조회 가능합니다.
+무료수신거부 080-700-0000</span></span></button>
+              <strong class="msg-title">결제일 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="카드/보험사" data-title="보험 만기 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="보험 만기 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○보험] 가입하신 보험의 만기가 다가옵니다. 갱신 상담은 담당 설계사에게.</span></span></button>
+              <strong class="msg-title">보험 만기 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="카드/보험사" data-title="보험 만기 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="보험 만기 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○보험] 보험 만기 안내
+가입하신 보험 상품의 만기일이 다가오고 있습니다.
+· 만기일: 다음 달 말일
+갱신 및 추가 보장 상담은 담당 설계사에게 문의해 주세요.
+무료수신거부 080-700-0000</span></span></button>
+              <strong class="msg-title">보험 만기 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="부동산" data-title="신규 매물 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="신규 매물 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○부동산] 조건에 맞는 신규 매물이 등록되었습니다. 방문 상담 예약 가능합니다.</span></span></button>
+              <strong class="msg-title">신규 매물 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="부동산" data-title="신규 매물 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="신규 매물 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○부동산] 신규 매물 안내
+찾으시던 조건에 맞는 매물이 새로 등록되었습니다.
+· 위치 / 면적 / 가격은 상담 시 안내
+방문 상담을 원하시면 회신 부탁드립니다.</span></span></button>
+              <strong class="msg-title">신규 매물 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="부동산" data-title="계약 일정 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="계약 일정 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○부동산] 계약 일정 안내드립니다. 필요 서류 지참 후 방문 부탁드립니다.</span></span></button>
+              <strong class="msg-title">계약 일정 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="부동산" data-title="계약 일정 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="계약 일정 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[○○부동산] 계약 일정 안내
+· 일시: 협의된 날짜
+· 장소: ○○부동산 사무소
+· 준비물: 신분증, 도장
+변경이 필요하시면 미리 연락 주세요.</span></span></button>
+              <strong class="msg-title">계약 일정 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="계절/날씨" data-title="따뜻한 겨울" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="따뜻한 겨울 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">   *  ❄  *
+ ((\(^ー^)/))
+   ~▩▩▩~
+ 따뜻한 겨울
+ 보내세요~!</span></span></button>
+              <strong class="msg-title">따뜻한 겨울</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="계절/날씨" data-title="따뜻한 겨울" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="따뜻한 겨울 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">   *  ❄  *
+ ((\(^ー^)/))
+   ~▩▩▩~
+
+추운 겨울, 마음만은 따뜻하게 보내세요.
+늘 건강하시고 포근한 겨울 되시길 바랍니다. ❄</span></span></button>
+              <strong class="msg-title">따뜻한 겨울</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="계절/날씨" data-title="가을 하늘" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="가을 하늘 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> /\:◎:/\ ✕✕
+ ♣♣\/♣ \♣♣
+ 높고 푸른 하늘처럼
+ 멋진 가을 되세요~</span></span></button>
+              <strong class="msg-title">가을 하늘</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="계절/날씨" data-title="가을 하늘" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="가을 하늘 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> /\:◎:/\ ✕✕
+ ♣♣\/♣ \♣♣
+
+높고 푸른 가을 하늘처럼 마음도 맑은 나날 되세요.
+선선한 바람 속에 풍요로운 가을 보내시길 바랍니다.</span></span></button>
+              <strong class="msg-title">가을 하늘</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="계절/날씨" data-title="봄날" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="봄날 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ✿ (´▽`)ﾉ ✿
+ 꽃 피는 봄날,
+ 행복 가득하세요</span></span></button>
+              <strong class="msg-title">봄날</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="계절/날씨" data-title="봄날" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="봄날 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ✿ (´▽`)ﾉ ✿
+
+꽃 피는 봄날, 마음에도 따뜻한 꽃이 피어나길.
+새로운 시작과 함께 행복 가득한 나날 되세요. ✿</span></span></button>
+              <strong class="msg-title">봄날</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="계절/날씨" data-title="장마/비" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="장마/비 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ☂ ( ˘･з･)
+ 비 오는 날
+ 감기 조심하세요~</span></span></button>
+              <strong class="msg-title">장마/비</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="계절/날씨" data-title="장마/비" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="장마/비 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ☂ ( ˘･з･)
+
+비 오는 날, 발걸음 조심하시고 감기 조심하세요.
+빗소리 들으며 잠시 쉬어가는 여유로운 하루 되시길.</span></span></button>
+              <strong class="msg-title">장마/비</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="사랑/고백" data-title="사랑해" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="사랑해 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ♡  ♡  ♡
+  \(^▽^)/
+ 너를 향한 마음
+ 변치 않을게 ♡</span></span></button>
+              <strong class="msg-title">사랑해</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="사랑/고백" data-title="사랑해" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="사랑해 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ♡  ♡  ♡
+  \(^▽^)/
+
+너를 향한 내 마음은 언제나 변치 않을게.
+함께하는 모든 순간이 소중하고 행복해. 사랑해 ♡</span></span></button>
+              <strong class="msg-title">사랑해</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="사랑/고백" data-title="고백" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="고백 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> (//▽//)ゞ
+ 사실은 말야...
+ 너를 많이 좋아해</span></span></button>
+              <strong class="msg-title">고백</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="사랑/고백" data-title="고백" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="고백 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> (//▽//)ゞ
+
+사실은 말야... 오래전부터 너를 많이 좋아했어.
+용기 내서 이제야 마음을 전해. 내 마음 받아줄래?</span></span></button>
+              <strong class="msg-title">고백</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="사랑/고백" data-title="보고싶어" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="보고싶어 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ♡⌒(*^-゜)v
+ 오늘따라 네가
+ 많이 보고 싶다</span></span></button>
+              <strong class="msg-title">보고싶어</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="사랑/고백" data-title="보고싶어" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="보고싶어 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ♡⌒(*^-゜)v
+
+오늘따라 네 생각이 자꾸 나고 많이 보고 싶다.
+바쁘겠지만 시간 될 때 얼굴 한번 보자. 보고싶어 ♡</span></span></button>
+              <strong class="msg-title">보고싶어</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="사과/격려" data-title="미안해" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="미안해 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> (；﹏；)
+ 내가 잘못했어..
+ 미안해, 풀자 우리</span></span></button>
+              <strong class="msg-title">미안해</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="사과/격려" data-title="미안해" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="미안해 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> (；﹏；)
+
+내가 생각이 짧았어. 마음 상하게 해서 정말 미안해.
+우리 오해 풀고 예전처럼 다시 웃으며 지내자.</span></span></button>
+              <strong class="msg-title">미안해</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="사과/격려" data-title="힘내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="힘내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ٩(•̀ω•́)۶
+ 넌 할 수 있어!
+ 항상 응원할게</span></span></button>
+              <strong class="msg-title">힘내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="사과/격려" data-title="힘내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="힘내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ٩(•̀ω•́)۶
+
+지금 많이 힘들겠지만, 넌 충분히 잘 해낼 수 있어.
+언제나 네 편에서 응원하고 있을게. 힘내!</span></span></button>
+              <strong class="msg-title">힘내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="사과/격려" data-title="토닥토닥" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="토닥토닥 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ( ´ ▽ ` )ノ
+ 토닥토닥..
+ 다 잘 될 거야</span></span></button>
+              <strong class="msg-title">토닥토닥</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="사과/격려" data-title="토닥토닥" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="토닥토닥 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ( ´ ▽ ` )ノ
+
+오늘 하루도 정말 수고 많았어. 토닥토닥.
+너무 애쓰지 말고 푹 쉬어. 다 잘 될 거야.</span></span></button>
+              <strong class="msg-title">토닥토닥</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="생일/축하" data-title="생일 축하" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="생일 축하 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ☆ HAPPY ☆
+ ( づ ◕ ‿ ◕ )づ
+ 생일 진심으로
+ 축하해!! ♬</span></span></button>
+              <strong class="msg-title">생일 축하</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="생일/축하" data-title="생일 축하" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="생일 축하 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ☆ HAPPY ☆
+ ( づ ◕ ‿ ◕ )づ
+
+생일 진심으로 축하해!! ♬
+태어나줘서 고맙고, 늘 곁에 있어줘서 더 고마워.
+올 한 해도 좋은 일만 가득하길 바라.</span></span></button>
+              <strong class="msg-title">생일 축하</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="생일/축하" data-title="축하해" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="축하해 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> *✲ﾟ*｡✧
+ \(^o^)/
+ 좋은 일만 가득한
+ 하루 되길 바라</span></span></button>
+              <strong class="msg-title">축하해</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="생일/축하" data-title="축하해" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="축하해 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> *✲ﾟ*｡✧
+ \(^o^)/
+
+진심으로 축하해!
+오늘의 기쁨이 오래오래 이어지길 바라며,
+좋은 일만 가득한 나날 되길 응원할게.</span></span></button>
+              <strong class="msg-title">축하해</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="코믹/엽기" data-title="메롱" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="메롱 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> (｡•̀ᴗ-)✧
+ 메롱~ ㅋㅋㅋ
+ 오늘도 신나게!</span></span></button>
+              <strong class="msg-title">메롱</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="코믹/엽기" data-title="메롱" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="메롱 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> (｡•̀ᴗ-)✧
+
+메롱~ ㅋㅋㅋ 오늘 기분 어때?
+별 일 없으면 그냥 웃고 넘기자!
+오늘도 신나고 즐거운 하루 보내~</span></span></button>
+              <strong class="msg-title">메롱</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="코믹/엽기" data-title="깜놀" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="깜놀 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> Σ(°ロ°)!!
+ 헐 대박!!
+ 깜짝 놀랐잖아 ㅋ</span></span></button>
+              <strong class="msg-title">깜놀</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="코믹/엽기" data-title="깜놀" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="깜놀 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> Σ(°ロ°)!!
+
+헐 대박!! 방금 그 얘기 진짜야?
+완전 깜짝 놀랐잖아 ㅋㅋㅋ
+자세한 얘기는 만나서 듣자!</span></span></button>
+              <strong class="msg-title">깜놀</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="입학/졸업" data-title="졸업 축하" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="졸업 축하 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ✎ \(^▽^)/
+ 졸업 축하해!
+ 새 출발 응원할게</span></span></button>
+              <strong class="msg-title">졸업 축하</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="입학/졸업" data-title="졸업 축하" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="졸업 축하 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ✎ \(^▽^)/
+
+졸업 진심으로 축하해!
+그동안 정말 고생 많았고, 멋지게 한 챕터를 마쳤네.
+새로운 출발을 늘 응원할게.</span></span></button>
+              <strong class="msg-title">졸업 축하</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="입학/졸업" data-title="입학 축하" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="입학 축하 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ♪ ✿ ♪
+ ( ´ ▽ ` )ﾉ
+ 입학 축하해,
+ 멋진 학교생활 되길</span></span></button>
+              <strong class="msg-title">입학 축하</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="입학/졸업" data-title="입학 축하" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="입학 축하 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ♪ ✿ ♪
+ ( ´ ▽ ` )ﾉ
+
+입학 진심으로 축하해!
+설레는 새 출발, 좋은 친구들과 즐거운 추억 가득한
+멋진 학교생활 되길 바랄게.</span></span></button>
+              <strong class="msg-title">입학 축하</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="특별한날" data-title="기념일" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="기념일 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ♡⋆♡⋆♡
+ (◡‿◡✿)
+ 함께한 오늘,
+ 늘 행복하자</span></span></button>
+              <strong class="msg-title">기념일</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="특별한날" data-title="기념일" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="기념일 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ♡⋆♡⋆♡
+ (◡‿◡✿)
+
+함께한 시간만큼 더 단단해진 우리.
+오늘 이 특별한 날을 진심으로 축하하며,
+앞으로도 늘 행복한 날들 이어가자.</span></span></button>
+              <strong class="msg-title">기념일</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="특별한날" data-title="고마운 날" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="고마운 날 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> (˘ ³˘)♥
+ 고마운 당신께
+ 이 마음 전해요</span></span></button>
+              <strong class="msg-title">고마운 날</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="특별한날" data-title="고마운 날" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="고마운 날 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> (˘ ³˘)♥
+
+늘 곁에서 힘이 되어주는 당신께 고마운 마음 전해요.
+표현은 서툴러도 진심은 변함없답니다.
+오늘 하루도 행복하세요.</span></span></button>
+              <strong class="msg-title">고마운 날</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="기타" data-title="좋은 하루" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="좋은 하루 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ☀(^_^)☀
+ 오늘도 좋은 하루
+ 보내세요~</span></span></button>
+              <strong class="msg-title">좋은 하루</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="기타" data-title="좋은 하루" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="좋은 하루 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ☀(^_^)☀
+
+오늘도 좋은 하루 보내세요!
+작은 일에도 웃을 수 있는 가볍고 행복한 하루,
+그런 하루가 당신에게 가득하길 바랍니다. ☀</span></span></button>
+              <strong class="msg-title">좋은 하루</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="기타" data-title="안부" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="안부 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ( ´ ω ` )ノ
+ 잘 지내지?
+ 문득 생각나서~</span></span></button>
+              <strong class="msg-title">안부</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="기타" data-title="안부" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="안부 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ( ´ ω ` )ノ
+
+잘 지내고 있지? 문득 네 생각이 나서 연락해.
+바쁘게 지내느라 연락 못 했는데, 늘 건강 잘 챙기고
+조만간 얼굴 한번 보자!</span></span></button>
+              <strong class="msg-title">안부</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="좋은글귀" data-title="응원의 글" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="응원의 글 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ✦ ✧ ✦
+ 오늘 흘린 땀은
+ 내일의 꽃이 됩니다</span></span></button>
+              <strong class="msg-title">응원의 글</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="좋은글귀" data-title="응원의 글" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="응원의 글 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ✦ ✧ ✦
+
+오늘 흘린 땀은 결코 헛되지 않아
+내일의 꽃으로 피어납니다.
+지치는 날에도 한 걸음씩, 당신을 응원합니다.</span></span></button>
+              <strong class="msg-title">응원의 글</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="좋은글귀" data-title="희망" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="희망 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ✿
+ 어제보다 나은 오늘
+ 오늘보다 밝은 내일</span></span></button>
+              <strong class="msg-title">희망</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="좋은글귀" data-title="희망" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="희망 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text"> ✿
+
+어제보다 나은 오늘, 오늘보다 밝은 내일.
+조급해하지 않아도 괜찮아요.
+당신의 속도로 한 걸음씩 나아가면 됩니다.</span></span></button>
+              <strong class="msg-title">희망</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="부고장/조의문" data-title="조의문" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="조의문 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">삼가 고인의 명복을 빕니다.
+유가족분께 깊은 위로를 전합니다.</span></span></button>
+              <strong class="msg-title">조의문</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="부고장/조의문" data-title="조의문" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="조의문 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">삼가 고인의 명복을 빕니다.
+갑작스러운 비보에 무어라 위로의 말씀을 드려야 할지 모르겠습니다.
+유가족분들께 깊은 애도와 위로의 마음을 전하며, 부디 평안을 찾으시길 바랍니다.</span></span></button>
+              <strong class="msg-title">조의문</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="SMS" data-cat="부고장/조의문" data-title="부고 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="부고 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[부고] 故 ○○○ 님께서 별세하셨기에 삼가 알려드립니다.
+빈소: ○○병원 장례식장 ○호실</span></span></button>
+              <strong class="msg-title">부고 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="theme" data-type="LMS" data-cat="부고장/조의문" data-title="부고 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="부고 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">[부고] 故 ○○○ 님께서 별세하셨기에 삼가 알려드립니다.
+· 빈소: ○○병원 장례식장 ○호실
+· 발인: ○월 ○일 오전 ○시
+경황이 없어 글로 대신함을 너른 마음으로 양해 부탁드립니다.</span></span></button>
+              <strong class="msg-title">부고 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button></div>
+            </li>
+            <li class="msg-card" data-box="saved" data-type="SMS" data-title="안내 · 예약 확정" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="안내 · 예약 확정 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">#이름#님, 예약이 확정되었습니다. 변경/취소는 회신 부탁드립니다.</span></span></button>
+              <strong class="msg-title">안내 · 예약 확정</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-delete><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>삭제</button></div>
+            </li>
+            <li class="msg-card" data-box="saved" data-type="SMS" data-title="안내 · 영업시간" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="안내 · 영업시간 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">금일 영업시간은 09:00~18:00 입니다. 방문에 참고해 주세요.</span></span></button>
+              <strong class="msg-title">안내 · 영업시간</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-delete><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>삭제</button></div>
+            </li>
+            <li class="msg-card" data-box="saved" data-type="SMS" data-title="안부 · 인사" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="안부 · 인사 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">잘 지내시죠? 문득 생각나서 안부 전합니다. 늘 건강하세요.</span></span></button>
+              <strong class="msg-title">안부 · 인사</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-delete><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>삭제</button></div>
+            </li>
+            <li class="msg-card" data-box="saved" data-type="LMS" data-title="마케팅 · 신규 쿠폰" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="마케팅 · 신규 쿠폰 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">(광고) #이름#님, 신규 회원 5,000원 쿠폰이 도착했습니다!
+쿠폰은 마이페이지에서 확인하실 수 있으며 발급일로부터 30일간 유효합니다.
+무료수신거부 080-700-0000</span></span></button>
+              <strong class="msg-title">마케팅 · 신규 쿠폰</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-delete><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>삭제</button></div>
+            </li>
+            <li class="msg-card" data-box="saved" data-type="LMS" data-title="리마인드 · 결제일 안내" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="리마인드 · 결제일 안내 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">#이름#님, 정기결제 예정일은 다음 달 15일입니다.
+등록된 카드 정보를 확인해 주시고, 변경이 필요하면 마이페이지에서 수정해 주세요.</span></span></button>
+              <strong class="msg-title">리마인드 · 결제일 안내</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-delete><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>삭제</button></div>
+            </li>
+            <li class="msg-card" data-box="saved" data-type="LMS" data-title="축하 · 생일 인사" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="축하 · 생일 인사 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">생일 진심으로 축하해요!
+늘 곁에 있어 줘서 고맙고, 올 한 해도 좋은 일만 가득하길 바랍니다. 오늘은 마음껏 행복한 하루 보내세요.</span></span></button>
+              <strong class="msg-title">축하 · 생일 인사</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-delete><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>삭제</button></div>
+            </li>
+            <li class="msg-card" data-box="saved" data-type="MMS" data-title="이벤트 · 시즌 세일" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="이벤트 · 시즌 세일 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">여름 시즌 빅세일 개최!
+인기 상품 최대 50% 할인. 자세한 내용은 첨부 이미지를 확인해 주세요.
+무료수신거부 080-700-0000</span></span></button>
+              <strong class="msg-title">이벤트 · 시즌 세일</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-delete><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>삭제</button></div>
+            </li>
+            <li class="msg-card" data-box="sent" data-type="SMS" data-title="보낸문자 05/24 14:02" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="보낸문자 05/24 14:02 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">안녕하세요, 이번 주 신상품을 안내드립니다.</span></span></button>
+              <strong class="msg-title">05/24 14:02 · 128명 발송</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button><button type="button" data-card-delete><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>삭제</button></div>
+            </li>
+            <li class="msg-card" data-box="sent" data-type="LMS" data-title="보낸문자 05/22 10:30" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="보낸문자 05/22 10:30 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">(광고) 회원 전용 30% 할인 쿠폰을 보내드립니다.
+쿠폰은 이번 주말까지 사용 가능합니다.
+무료수신거부 080-700-0000</span></span></button>
+              <strong class="msg-title">05/22 10:30 · 312명 발송</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button><button type="button" data-card-delete><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>삭제</button></div>
+            </li>
+            <li class="msg-card" data-box="sent" data-type="SMS" data-title="보낸문자 05/20 17:45" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="보낸문자 05/20 17:45 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">예약이 확정되었습니다. 방문 시 본 문자를 제시해 주세요.</span></span></button>
+              <strong class="msg-title">05/20 17:45 · 45명 발송</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button><button type="button" data-card-delete><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>삭제</button></div>
+            </li>
+            <li class="msg-card" data-box="sent" data-type="SMS" data-title="보낸문자 05/19 11:20" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="보낸문자 05/19 11:20 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">잘 지내지? 문득 생각나서 연락해. 조만간 얼굴 한번 보자!</span></span></button>
+              <strong class="msg-title">05/19 11:20 · 1명 발송</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button><button type="button" data-card-delete><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>삭제</button></div>
+            </li>
+            <li class="msg-card" data-box="sent" data-type="MMS" data-title="보낸문자 05/18 09:15" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="보낸문자 05/18 09:15 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">신메뉴가 출시되었습니다! 첨부된 메뉴판 이미지를 확인해 주세요.
+무료수신거부 080-700-0000</span></span></button>
+              <strong class="msg-title">05/18 09:15 · 210명 발송</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button><button type="button" data-card-delete><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>삭제</button></div>
+            </li>
+            <li class="msg-card" data-box="sent" data-type="LMS" data-title="보낸문자 05/15 16:40" hidden>
+              <div class="msg-phone" aria-hidden="true">▂▄▆ ▭</div>
+              <button type="button" class="msg-body" data-card-use aria-label="보낸문자 05/15 16:40 — 작성 칸에 넣기"><span class="msg-bubble"><span class="msg-text">정기 모임을 안내드립니다.
+일시: 이번 주 토요일 오후 6시 / 장소: 강남역 ○○식당
+참석 여부를 회신해 주세요.</span></span></button>
+              <strong class="msg-title">05/15 16:40 · 32명 발송</strong>
+              <div class="msg-actions"><button type="button" data-card-use><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>전송</button><button type="button" data-card-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>저장</button><button type="button" data-card-delete><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>삭제</button></div>
+            </li>
+          </ul>
+          <p class="lib-empty" data-lib-empty role="status" hidden>검색 결과가 없습니다. 다른 분류나 검색어를 시도해 보세요.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer class="footer"><div class="footer-inner">
+      <div class="footer-main">
+        <div class="footer-brand">
+          <a class="logo logo--l" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat-round"/></svg></span><span>Biz <b>SMS</b></span></a>
+          <p>신뢰할 수 있는 SMS 서비스로<br>효과적인 소통을 만들어드립니다.</p>
+          <div class="footer-hotline"><svg class="icon" aria-hidden="true"><use href="#i-phone-support"/></svg><div>고객센터<strong>1599-8898</strong></div></div>
+          <p class="footer-hours">평일 09:00 ~ 18:00 · 주말·공휴일 휴무</p>
+          <div class="footer-social"><a href="#" aria-label="인스타그램"><svg class="icon" aria-hidden="true"><use href="#i-instagram"/></svg></a><a href="#" aria-label="유튜브"><svg class="icon" aria-hidden="true"><use href="#i-youtube"/></svg></a></div>
+        </div>
+        <nav class="footer-links" aria-label="사이트 메뉴">
+          <div><h2>서비스 안내</h2><ul><li><a href="#">서비스 안내</a></li><li><a href="#">이용가이드</a></li></ul></div>
+          <div><h2>문자 발송</h2><ul><li><a href="#">일반 문자</a></li><li><a href="#">광고 문자</a></li></ul></div>
+          <div><h2>요금 충전</h2><ul><li><a href="#">요금 충전</a></li><li><a href="#">계산서 안내</a></li></ul></div>
+          <div><h2>주소록</h2><ul><li><a href="#">주소록 관리</a></li><li><a href="#">주소록 등록</a></li></ul></div>
+          <div><h2>전송 결과</h2><ul><li><a href="#">예약 관리</a></li><li><a href="#">문자 전송 결과</a></li><li><a href="#">알림톡</a></li></ul></div>
+          <div><h2>고객 센터</h2><ul><li><a href="#">자주 찾는 질문</a></li><li><a href="#">1:1 상담</a></li><li><a href="#">공지사항</a></li><li><a href="#">이벤트</a></li></ul></div>
+          <div><h2>마이페이지</h2><ul><li><a href="#">서비스 관리</a></li><li><a href="#">발신번호 등록</a></li><li><a href="#">나의 정보 관리</a></li><li><a href="#">비밀번호 변경</a></li><li><a href="#">사용요금 내역</a></li><li><a href="#">서비스 탈퇴</a></li></ul></div>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <ul class="footer-policy"><li><a href="#">회사소개</a></li><li><a href="#">이용약관</a></li><li><a href="#">개인정보처리방침</a></li><li><a href="#">스팸정책</a></li><li><a href="#">이메일무단수집거부</a></li></ul>
+        <address class="footer-company"><ul><li><b>(주)피알컴퍼니</b></li><li>대표이사 : 장관익</li><li>사업자번호 : 214-88-08045</li></ul><ul><li>서울특별시 송파구 송파대로 111 파크하비오 205동 504~506호</li><li>TEL : 1599-8898</li></ul><small>© 2026 Biz SMS. All rights reserved.</small></address>
+      </div>
+    </div></footer>
+  </div>
+</div>
+<dialog class="modal deco-modal" id="send-deco" aria-labelledby="send-deco-title">
+  <div class="modal-header"><h2 class="modal-title" id="send-deco-title">문자 꾸미기</h2><button type="button" class="modal-close" data-modal-close aria-label="닫기"></button></div>
+  <div class="deco-tabs" role="group" aria-label="넣을 것"><button type="button" class="tab tab--chip" data-deco-tab="char" aria-pressed="true">특수문자</button><button type="button" class="tab tab--chip" data-deco-tab="emoji" aria-pressed="false">이모티콘</button><button type="button" class="tab tab--chip" data-deco-tab="var" aria-pressed="false">변수 넣기</button></div>
+  <div class="modal-body">
+    <div class="deco-grid" data-deco-panel="char" role="group" aria-label="특수문자"><button type="button" aria-pressed="false" data-insert="★">★</button><button type="button" aria-pressed="false" data-insert="☆">☆</button><button type="button" aria-pressed="false" data-insert="♥">♥</button><button type="button" aria-pressed="false" data-insert="♡">♡</button><button type="button" aria-pressed="false" data-insert="♣">♣</button><button type="button" aria-pressed="false" data-insert="♠">♠</button><button type="button" aria-pressed="false" data-insert="◆">◆</button><button type="button" aria-pressed="false" data-insert="◇">◇</button><button type="button" aria-pressed="false" data-insert="■">■</button><button type="button" aria-pressed="false" data-insert="□">□</button><button type="button" aria-pressed="false" data-insert="●">●</button><button type="button" aria-pressed="false" data-insert="○">○</button><button type="button" aria-pressed="false" data-insert="▲">▲</button><button type="button" aria-pressed="false" data-insert="△">△</button><button type="button" aria-pressed="false" data-insert="▼">▼</button><button type="button" aria-pressed="false" data-insert="▽">▽</button><button type="button" aria-pressed="false" data-insert="※">※</button><button type="button" aria-pressed="false" data-insert="☎">☎</button><button type="button" aria-pressed="false" data-insert="☏">☏</button><button type="button" aria-pressed="false" data-insert="✉">✉</button><button type="button" aria-pressed="false" data-insert="✓">✓</button><button type="button" aria-pressed="false" data-insert="✔">✔</button><button type="button" aria-pressed="false" data-insert="✕">✕</button><button type="button" aria-pressed="false" data-insert="♪">♪</button><button type="button" aria-pressed="false" data-insert="♬">♬</button><button type="button" aria-pressed="false" data-insert="☀">☀</button><button type="button" aria-pressed="false" data-insert="☁">☁</button><button type="button" aria-pressed="false" data-insert="☂">☂</button><button type="button" aria-pressed="false" data-insert="❤">❤</button><button type="button" aria-pressed="false" data-insert="→">→</button><button type="button" aria-pressed="false" data-insert="←">←</button><button type="button" aria-pressed="false" data-insert="↑">↑</button><button type="button" aria-pressed="false" data-insert="↓">↓</button><button type="button" aria-pressed="false" data-insert="◀">◀</button><button type="button" aria-pressed="false" data-insert="▶">▶</button><button type="button" aria-pressed="false" data-insert="〓">〓</button><button type="button" aria-pressed="false" data-insert="【">【</button><button type="button" aria-pressed="false" data-insert="】">】</button><button type="button" aria-pressed="false" data-insert="『">『</button><button type="button" aria-pressed="false" data-insert="』">』</button><button type="button" aria-pressed="false" data-insert="「">「</button><button type="button" aria-pressed="false" data-insert="」">」</button><button type="button" aria-pressed="false" data-insert="〔">〔</button><button type="button" aria-pressed="false" data-insert="〕">〕</button><button type="button" aria-pressed="false" data-insert="·">·</button><button type="button" aria-pressed="false" data-insert="…">…</button><button type="button" aria-pressed="false" data-insert="₩">₩</button><button type="button" aria-pressed="false" data-insert="¤">¤</button><button type="button" aria-pressed="false" data-insert="£">£</button><button type="button" aria-pressed="false" data-insert="¥">¥</button><button type="button" aria-pressed="false" data-insert="‰">‰</button><button type="button" aria-pressed="false" data-insert="℃">℃</button><button type="button" aria-pressed="false" data-insert="℉">℉</button><button type="button" aria-pressed="false" data-insert="№">№</button><button type="button" aria-pressed="false" data-insert="©">©</button><button type="button" aria-pressed="false" data-insert="®">®</button><button type="button" aria-pressed="false" data-insert="™">™</button><button type="button" aria-pressed="false" data-insert="▷">▷</button><button type="button" aria-pressed="false" data-insert="◁">◁</button><button type="button" aria-pressed="false" data-insert="⇒">⇒</button><button type="button" aria-pressed="false" data-insert="±">±</button><button type="button" aria-pressed="false" data-insert="×">×</button><button type="button" aria-pressed="false" data-insert="÷">÷</button><button type="button" aria-pressed="false" data-insert="∞">∞</button><button type="button" aria-pressed="false" data-insert="≡">≡</button><button type="button" aria-pressed="false" data-insert="≈">≈</button><button type="button" aria-pressed="false" data-insert="°">°</button></div>
+    <div class="deco-grid" data-deco-panel="emoji" role="group" aria-label="이모티콘" hidden><button type="button" aria-pressed="false" data-insert="😀">😀</button><button type="button" aria-pressed="false" data-insert="😊">😊</button><button type="button" aria-pressed="false" data-insert="😍">😍</button><button type="button" aria-pressed="false" data-insert="🥰">🥰</button><button type="button" aria-pressed="false" data-insert="👍">👍</button><button type="button" aria-pressed="false" data-insert="🙏">🙏</button><button type="button" aria-pressed="false" data-insert="🎉">🎉</button><button type="button" aria-pressed="false" data-insert="🎁">🎁</button><button type="button" aria-pressed="false" data-insert="✨">✨</button><button type="button" aria-pressed="false" data-insert="🔥">🔥</button><button type="button" aria-pressed="false" data-insert="💌">💌</button><button type="button" aria-pressed="false" data-insert="📢">📢</button><button type="button" aria-pressed="false" data-insert="📞">📞</button><button type="button" aria-pressed="false" data-insert="💬">💬</button><button type="button" aria-pressed="false" data-insert="✅">✅</button><button type="button" aria-pressed="false" data-insert="❤️">❤️</button><button type="button" aria-pressed="false" data-insert="☕">☕</button><button type="button" aria-pressed="false" data-insert="🛍️">🛍️</button></div>
+    <div class="deco-vars" data-deco-panel="var" role="group" aria-label="변수" hidden><button type="button" aria-pressed="false" data-insert="#이름#"><code>#이름#</code>수신자 이름</button></div>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn--secondary btn--s" data-modal-close>닫기</button><button type="button" class="btn btn--primary btn--s" data-deco-insert disabled>본문에 넣기</button></div>
+</dialog>
+<!-- S-6 수신자 없음 -->
+<dialog class="modal" id="send-empty" aria-labelledby="send-empty-title">
+  <div class="modal-header"><h2 class="modal-title" id="send-empty-title">받는 사람이 없습니다</h2><button type="button" class="modal-close" data-modal-close aria-label="닫기"></button></div>
+  <div class="modal-body">문자를 받을 사람을 1명 이상 추가해 주세요. 번호를 직접 입력하거나 주소록·엑셀에서 불러올 수 있습니다.</div>
+  <div class="modal-footer"><button type="button" class="btn btn--primary btn--m" data-modal-close autofocus>확인</button></div>
+</dialog>
+<!-- 테스트 발송: 원본의 번호 입력창(prompt)을 같은 창 모양으로 옮긴 것 -->
+<dialog class="modal test-modal" id="send-test" aria-labelledby="send-test-title">
+  <div class="modal-header"><h2 class="modal-title" id="send-test-title">테스트 하기</h2><button type="button" class="modal-close" data-modal-close aria-label="닫기"></button></div>
+  <div class="modal-body"><label class="form-label" for="send-test-phone">테스트 수신 번호</label><input type="tel" class="input input--l" id="send-test-phone" placeholder="010-0000-0000" autocomplete="off" aria-describedby="send-test-error"><p class="field-msg field-msg--error" id="send-test-error" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="5"/><path d="M6 6v2M6 4h0"/></svg>번호를 다시 확인해 주세요. 예) 010-1234-5678</p></div>
+  <div class="modal-footer"><button type="button" class="btn btn--secondary btn--m" data-modal-close>취소</button><button type="button" class="btn btn--primary btn--m" data-send-test-ok>테스트 보내기</button></div>
+</dialog>
+<!-- 저장문자·보낸문자 삭제 확인: 원본의 확인창(confirm)을 같은 창 모양으로 옮긴 것 -->
+<dialog class="modal test-modal" id="send-delete" aria-labelledby="send-delete-title">
+  <div class="modal-header"><h2 class="modal-title" id="send-delete-title">문자 삭제</h2><button type="button" class="modal-close" data-modal-close aria-label="닫기"></button></div>
+  <div class="modal-body" data-delete-text>이 저장 문자를 삭제할까요?</div>
+  <div class="modal-footer"><button type="button" class="btn btn--secondary btn--m" data-modal-close>취소</button><button type="button" class="btn btn--danger btn--m" data-delete-ok>삭제</button></div>
+</dialog>
+<!-- S-8 발송 접수 완료: 서버가 접수한 뒤 이 화면을 돌려줄 때 data-modal-auto를 붙이면 바로 열린다 -->
+<dialog class="modal modal--center done-modal" id="send-done" aria-labelledby="send-done-title">
+  <button type="button" class="modal-x" data-modal-close aria-label="닫기"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+  <span class="done-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+  <h2 id="send-done-title" data-done-title>발송이 접수되었습니다</h2>
+  <p data-done-text>1,248건이 발송 대기열에 등록되었습니다.<br>처리 결과는 전송결과에서 확인할 수 있어요.</p>
+  <div class="done-actions"><button type="button" class="btn btn--secondary btn--l" data-modal-close>확인</button><a class="btn btn--navy btn--l" href="#" data-done-link>전송결과 보기</a></div>
+</dialog>
+
+<dialog class="drawer" id="drawer" aria-label="전체 메뉴">
+  <div class="drawer-head"><a class="logo logo--l" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat-round"/></svg></span><span>Biz <b>SMS</b></span></a><button type="button" class="drawer-close" aria-label="메뉴 닫기" data-drawer-close><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <nav class="drawer-menu" aria-label="전체 메뉴">
+    <details class="drawer-group" open><summary>서비스 안내</summary><ul><li><a href="#">서비스 안내</a></li><li><a href="#">이용가이드</a></li></ul></details>
+    <details class="drawer-group" open><summary>문자 발송</summary><ul><li><a href="#" aria-current="page">일반 문자</a></li><li><a href="#">광고 문자</a></li></ul></details>
+    <details class="drawer-group" open><summary>요금 충전</summary><ul><li><a href="#">요금 충전</a></li><li><a href="#">계산서 안내</a></li></ul></details>
+    <details class="drawer-group" open><summary>주소록</summary><ul><li><a href="#">주소록 관리</a></li><li><a href="#">주소록 등록</a></li><li><a href="#">주소록 등록대행</a></li></ul></details>
+    <details class="drawer-group" open><summary>전송 결과</summary><ul><li><a href="#">예약 관리</a></li><li><a href="#">문자 전송 결과</a></li><li><a href="#">알림톡</a></li></ul></details>
+    <details class="drawer-group" open><summary>고객 센터</summary><ul><li><a href="#">자주 찾는 질문</a></li><li><a href="#">1:1 상담</a></li><li><a href="#">공지사항</a></li><li><a href="#">이벤트</a></li><li><a href="#">고객의소리</a></li></ul></details>
+    <details class="drawer-group" open><summary>마이페이지</summary><ul><li><a href="#">서비스 관리</a></li><li><a href="#">발신번호 등록</a></li><li><a href="#">나의 정보 관리</a></li><li><a href="#">비밀번호 변경</a></li><li><a href="#">사용요금 내역</a></li><li><a href="#">서비스 탈퇴</a></li></ul></details>
+  </nav>
+  <div class="drawer-foot"><div class="profile"><span class="profile-initial" aria-hidden="true">김</span><div class="profile-text"><strong>김민서</strong><span>minseo.kim@nexora.co.kr</span></div></div><a class="btn btn--primary btn--l" href="#">충전하기</a><button type="button" class="btn btn--secondary btn--l">로그아웃</button></div>
+</dialog>
+
+<script src="../scripts/layout.js"></script>
+<script src="../scripts/modal.js"></script>
+<script src="../scripts/date-picker.js"></script>
+<script src="../scripts/file-upload.js"></script>
+<script src="../scripts/send.js"></script>
+</body>
+</html>

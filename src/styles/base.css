@@ -52,6 +52,9 @@ img, svg, video { display: block; max-width: 100%; }
   box-shadow: var(--shadow-card);
 }
 
+/* hidden을 붙인 것은 부품 모양(display)과 상관없이 늘 숨긴다 */
+[hidden] { display: none !important; }
+
 /* 화면에 안 보이지만 화면 낭독기는 읽는 글자 */
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
