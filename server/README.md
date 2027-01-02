@@ -2,7 +2,7 @@
 
 Backend for the MixDeck AI site: accounts, user-controlled file retention, stem-separation jobs, inquiries and an admin API. It also serves the static site (`index.html`, `studio.html`, …) so everything is one origin.
 
-Node 22.13+ only (uses the built-in `node:sqlite`; no npm dependencies). Separation needs `ffmpeg` and, for the real engine, Python with PyTorch + [Demucs](https://github.com/facebookresearch/demucs).
+Node 22.13+ only (uses the built-in `node:sqlite`; one npm dependency, the Anthropic SDK: run `npm ci`). Separation needs `ffmpeg` and, for the real engine, Python with PyTorch + [Demucs](https://github.com/facebookresearch/demucs).
 
 ## Run locally
 
@@ -14,6 +14,10 @@ npm test                                           # 11 HTTP tests (stub engine 
 ```
 
 Without Demucs installed the server says so (`/api/health` → `separation.available:false`, uploads get `503 engine_unavailable`). It never pretends to separate.
+
+**Admin account.** `ADMIN_EMAILS` grants the role only after that address is verified by mail (or a password reset), so nobody can claim it by signing up first; outside production it applies at signup. Without mail: sign up, then `npm run make-admin -- you@example.com` (`--remove` to undo). Admin > 회원 lists members and can block/unblock them: blocking signs them out everywhere and hides their chart tracks.
+
+**Preview without a server.** `md-preview.js` replaces the API with sample data so signup, login, account, chart and admin can be clicked through. It only loads when `/api/health` does not answer *and* the page is opened from disk, inside the Claude artifact viewer, or with `?preview=1`. It never asks for a real password and is labelled on every page.
 
 ## What it does with user files
 

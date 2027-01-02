@@ -37,6 +37,8 @@ function createAuth(db, mailer) {
     updatePassword: db.prepare('UPDATE users SET pass_hash = ?, pass_salt = ? WHERE id = ?'),
     purgeSessions: db.prepare('DELETE FROM sessions WHERE expires_at < ?'),
     setVerified: db.prepare('UPDATE users SET email_verified_at = ? WHERE id = ? AND email_verified_at IS NULL'),
+    setRole: db.prepare('UPDATE users SET role = ? WHERE id = ?'),
+    setBlocked: db.prepare('UPDATE users SET blocked_at = ? WHERE id = ?'),
     insertToken: db.prepare('INSERT INTO email_tokens (token_hash, user_id, kind, created_at, expires_at) VALUES (?,?,?,?,?)'),
     tokenByHash: db.prepare('SELECT * FROM email_tokens WHERE token_hash = ?'),
     deleteToken: db.prepare('DELETE FROM email_tokens WHERE token_hash = ?'),
@@ -45,6 +47,12 @@ function createAuth(db, mailer) {
   };
   const TOKEN_TTL = { verify: 3 * 86400 * 1000, reset: 60 * 60 * 1000 };
 
+  // ADMIN_EMAILS grants the role only to someone who proved they own that inbox. Otherwise whoever signs up with the
+  // address first would become admin. Without mail, use `npm run make-admin -- <email>` on the server.
+  function grantAdminIfListed(userId) {
+    const u = q.userById.get(userId);
+    if (u && u.email_verified_at && u.role !== 'admin' && config.adminEmails.includes(u.email)) q.setRole.run('admin', userId);
+  }
   function linkBase() {
     if (config.publicUrl) return config.publicUrl;
     if (config.production) return '';
@@ -100,7 +108,7 @@ function createAuth(db, mailer) {
       if (body.agree !== true) throw new HttpError(400, 'must_agree', '이용약관과 개인정보 처리방침에 동의해주세요.');
       if (q.userByEmail.get(email)) throw new HttpError(409, 'email_taken', '이미 가입된 이메일이에요.');
       const { hash, salt } = await hashPassword(body.password);
-      const role = config.adminEmails.includes(email) ? 'admin' : 'user';
+      const role = !config.production && config.adminEmails.includes(email) ? 'admin' : 'user'; // local development convenience only
       const info = q.insertUser.run(email, name, hash, salt, role, Date.now());
       const user = q.userById.get(Number(info.lastInsertRowid));
       await startSession(res, user, req, ip);
@@ -115,9 +123,12 @@ function createAuth(db, mailer) {
         ? await verifyPassword(String(body.password || ''), user.pass_hash, user.pass_salt)
         : (await hashPassword(String(body.password || ''), '00'.repeat(16)), false);
       if (!ok) throw new HttpError(401, 'bad_credentials', '이메일 또는 비밀번호가 올바르지 않아요.');
+      if (user.blocked_at) throw new HttpError(403, 'account_blocked', '이용이 정지된 계정이에요. 문의하기로 연락해주세요.');
+      grantAdminIfListed(user.id);
       await startSession(res, user, req, ip);
-      return publicUser(user);
+      return publicUser(q.userById.get(user.id));
     },
+    setBlocked(userId, blocked) { q.setBlocked.run(blocked ? Date.now() : null, userId); if (blocked) q.deleteUserSessions.run(userId); },
     logout(req, res) {
       const token = parseCookies(req.headers.cookie)[COOKIE];
       if (token) q.deleteSession.run(sha256(token));
@@ -128,7 +139,8 @@ function createAuth(db, mailer) {
       if (!token) return null;
       const s = q.sessionById.get(sha256(token));
       if (!s || s.expires_at < Date.now()) return null;
-      return q.userById.get(s.user_id) || null;
+      const u = q.userById.get(s.user_id);
+      return u && !u.blocked_at ? u : null;
     },
     updateName(userId, name) { q.updateName.run(String(name || '').trim().slice(0, 60), userId); return publicUser(q.userById.get(userId)); },
     async changePassword(userId, current, next) {
@@ -148,6 +160,7 @@ function createAuth(db, mailer) {
     verifyEmail(token) {
       const row = takeToken(token, 'verify');
       q.setVerified.run(Date.now(), row.user_id);
+      grantAdminIfListed(row.user_id);
       return publicUser(q.userById.get(row.user_id));
     },
     // Always resolves without revealing whether the address has an account.
@@ -167,6 +180,7 @@ function createAuth(db, mailer) {
       const { hash, salt } = await hashPassword(next);
       q.updatePassword.run(hash, salt, row.user_id);
       q.setVerified.run(Date.now(), row.user_id); // proving control of the inbox also verifies it
+      grantAdminIfListed(row.user_id);
       q.deleteUserSessions.run(row.user_id);      // sign out every device
       q.deleteUserTokens.run(row.user_id, 'reset');
       return row.user_id;

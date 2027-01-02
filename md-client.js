@@ -1,13 +1,35 @@
 /* Shared browser client for the MixDeck server API (same-origin only).
    Pages work without a server (static preview): MD.health() then resolves to null and
-   every account feature shows an honest "server not connected" state instead of faking it. */
+   every account feature says "server not connected". Only where wantsPreview() allows it, a clearly
+   labelled sample-data mode (md-preview.js) stands in so the screens can be tried. */
 (function () {
   var MD = (window.MD = {});
   var healthPromise = null;
 
   MD.health = function () {
     if (healthPromise) return healthPromise;
-    healthPromise = (async function () {
+    healthPromise = (async function () { return (await serverHealth()) || (wantsPreview() ? loadPreview() : null); })();
+    return healthPromise;
+  };
+  // Where sample-data preview may stand in for a missing server: a page opened from disk, the Claude artifact viewer, or
+  // an explicit ?preview=1. Never by itself on a real site, so an outage can't turn into a fake signup form.
+  function wantsPreview() {
+    try { if (/[?&]preview=1(&|$)/.test(location.search)) { sessionStorage.setItem('mixdeck_preview', '1'); return true; } if (sessionStorage.getItem('mixdeck_preview') === '1') return true; } catch (e) { /* storage blocked */ }
+    if (window.MD_PREVIEW || location.protocol === 'file:' || window.claude) return true;
+    var hosts = [location.hostname]; try { hosts = hosts.concat([].map.call(location.ancestorOrigins || [], function (o) { return new URL(o).hostname; })); } catch (e) { /* ignore */ }
+    return hosts.some(function (h) { return /(^|\.)(claude\.ai|claude\.site|claudeusercontent\.com)$/.test(h); });
+  }
+  function loadPreview() {
+    if (window.MDPreview) { MD.preview = window.MDPreview; MD.preview.decorate(); return MD.preview.health; } // bundled copy
+    return new Promise(function (resolve) {
+      var s = document.createElement('script'); s.src = 'md-preview.js';
+      s.onload = function () { MD.preview = window.MDPreview || null; if (MD.preview) MD.preview.decorate(); resolve(MD.preview ? MD.preview.health : null); };
+      s.onerror = function () { resolve(null); };
+      document.head.appendChild(s);
+    });
+  }
+  function serverHealth() {
+    return (async function () {
       if (!/^https?:$/.test(location.protocol)) return null;
       try {
         var ctl = new AbortController();
@@ -19,11 +41,12 @@
         return j && j.ok ? j : null;
       } catch (e) { return null; }
     })();
-    return healthPromise;
-  };
+  }
 
   MD.api = async function (method, path, opts) {
     opts = opts || {};
+    await MD.health();
+    if (MD.preview) return MD.preview.api(method, path, opts);
     var headers = Object.assign({ 'X-MixDeck': '1' }, opts.headers || {});
     var body = opts.body;
     if (opts.json !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(opts.json); }
@@ -76,8 +99,9 @@
     opts = opts || {};
     var slot = document.getElementById('navAuthSlot');
     var health = await MD.health();
-    if (!slot || !health) return { health: null, user: null };
-    var user = await MD.me();
+    if (!slot) return { health: health, user: health ? await MD.me() : null };
+    try { localStorage.removeItem('mixdeck_accounts_v1'); localStorage.removeItem('mixdeck_session_v1'); } catch (e) { /* old demo login kept a plain password here */ }
+    var user = health ? await MD.me() : null;
     slot.innerHTML = '';
     var add = function (tag, cls, text, attrs) {
       var el = document.createElement(tag);
@@ -87,6 +111,7 @@
       slot.appendChild(el);
       return el;
     };
+    if (health && health.preview) add('span', 'nav-preview', '미리보기');
     if (user) {
       add('span', 'nav-user', (user.name || user.email) + '님');
       add('a', 'nav-btn', '내 계정', { href: 'account.html' });
@@ -96,10 +121,12 @@
         try { await MD.api('POST', '/api/auth/logout'); } catch (e) { /* ignore */ }
         location.href = opts.afterLogout || 'index.html';
       });
-    } else {
-      var next = encodeURIComponent(location.pathname.replace(/^\//, '') + location.search);
-      add('a', 'nav-btn', '로그인', { href: 'login.html?next=' + next });
-      add('a', 'nav-btn nav-btn-signup', '회원가입', { href: 'signup.html?next=' + next });
+    } else if (health) {
+      // after logging in from the landing page go to the account page; from anywhere else, come back
+      var here = location.pathname.split('/').pop();
+      var next = !here || here === 'index.html' ? '' : '?next=' + encodeURIComponent(here + location.search);
+      add('a', 'nav-btn', '로그인', { href: 'login.html' + next });
+      add('a', 'nav-btn nav-btn-signup', '회원가입', { href: 'signup.html' + next });
     }
     // the text links are hidden on phones, so the chart needs its own button there (CSS hides it on wide screens)
     add('a', 'nav-btn nav-btn-chart', '차트', { href: 'chart.html' });

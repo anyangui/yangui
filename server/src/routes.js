@@ -19,8 +19,9 @@ function createRoutes({ db, auth, storage, jobs, mailer, usage }) {
   };
   const qUsers = {
     count: db.prepare('SELECT COUNT(*) AS n FROM users'),
-    list: db.prepare('SELECT id, email, name, role, created_at, last_login_at FROM users ORDER BY created_at DESC LIMIT 200'),
+    list: db.prepare('SELECT id, email, name, role, created_at, last_login_at, email_verified_at, blocked_at FROM users ORDER BY created_at DESC LIMIT 200'),
     del: db.prepare('DELETE FROM users WHERE id = ?'),
+    byId: db.prepare('SELECT id, email, role FROM users WHERE id = ?'),
   };
   const qAudit = db.prepare('SELECT action, detail, created_at FROM audit WHERE user_id = ? ORDER BY id DESC LIMIT 100');
   const qUserJobsDelete = db.prepare('DELETE FROM jobs WHERE user_id = ?');
@@ -243,7 +244,17 @@ function createRoutes({ db, auth, storage, jobs, mailer, usage }) {
     const u = needUser(ctx);
     return { body: await assistant.ask(u, ctx.body, ctx.ip) };
   }, { json: true });
-  add('GET', '/api/admin/users', async (ctx) => { needAdmin(ctx); return { body: { users: qUsers.list.all().map((u) => ({ id: u.id, email: u.email, name: u.name, role: u.role, createdAt: u.created_at, lastLoginAt: u.last_login_at })) } }; });
+  add('GET', '/api/admin/users', async (ctx) => { needAdmin(ctx); return { body: { users: qUsers.list.all().map((u) => ({ id: u.id, email: u.email, name: u.name, role: u.role, createdAt: u.created_at, lastLoginAt: u.last_login_at, emailVerified: !!u.email_verified_at, blocked: !!u.blocked_at })) } }; });
+  add('PATCH', '/api/admin/users/:id', async (ctx) => {
+    const me = needAdmin(ctx);
+    const target = qUsers.byId.get(Number(ctx.params.id));
+    if (!target) throw new HttpError(404, 'not_found', '찾을 수 없어요.');
+    if (typeof ctx.body.blocked !== 'boolean') throw new HttpError(400, 'bad_status', '상태 값이 올바르지 않아요.');
+    if (target.id === me.id || target.role === 'admin') throw new HttpError(400, 'protected', '관리자 계정은 정지할 수 없어요.');
+    auth.setBlocked(target.id, ctx.body.blocked); // blocking also signs the member out everywhere
+    storage.audit(target.id, ctx.body.blocked ? 'account_blocked' : 'account_unblocked', 'by admin #' + me.id, ctx.ip);
+    return { body: { ok: true } };
+  }, { json: true });
   add('GET', '/api/admin/jobs', async (ctx) => { needAdmin(ctx); return { body: { jobs: jobs.adminList().map((j) => ({ id: j.id, email: j.email, status: j.status, progress: j.progress, error: j.error, engine: j.engine, retention: j.retention, createdAt: j.created_at, finishedAt: j.finished_at })) } }; });
   add('GET', '/api/admin/inquiries', async (ctx) => { needAdmin(ctx); return { body: { inquiries: qInq.list.all().map((i) => ({ id: i.id, email: i.email, name: i.name, category: i.category, message: i.message, status: i.status, createdAt: i.created_at })) } }; });
   add('PATCH', '/api/admin/inquiries/:id', async (ctx) => {

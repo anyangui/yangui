@@ -41,7 +41,7 @@ function createTracks({ db, storage, helpers, add, usage, mailer }) {
 
   const q = {
     insert: db.prepare('INSERT INTO tracks (id,user_id,title,artist,genre,mood,vocal,lyrics,composition,tool,country,plan,status,path,mime,size,duration,created_at,rights_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'),
-    byId: db.prepare('SELECT t.*, u.name AS owner_name FROM tracks t JOIN users u ON u.id = t.user_id WHERE t.id = ?'),
+    byId: db.prepare('SELECT t.*, u.name AS owner_name, u.blocked_at AS owner_blocked FROM tracks t JOIN users u ON u.id = t.user_id WHERE t.id = ?'),
     byUser: db.prepare("SELECT * FROM tracks WHERE user_id = ? AND status != 'removed' ORDER BY created_at DESC"),
     countUser: db.prepare("SELECT COUNT(*) AS n FROM tracks WHERE user_id = ?"),
     countSince: db.prepare('SELECT COUNT(*) AS n FROM tracks WHERE user_id = ? AND created_at > ?'),
@@ -71,7 +71,7 @@ function createTracks({ db, storage, helpers, add, usage, mailer }) {
       (SELECT COUNT(DISTINCT CASE WHEN weight > 0 THEN viewer END) FROM track_plays p WHERE p.track_id = t.id) AS plays_all,
       (SELECT COUNT(*) FROM track_likes l WHERE l.track_id = t.id) AS likes_all
     FROM tracks t JOIN users u ON u.id = t.user_id
-    WHERE t.status = 'published' ${where}
+    WHERE t.status = 'published' AND u.blocked_at IS NULL ${where}
     ORDER BY ${order} LIMIT @limit OFFSET @offset`);
   const qChart = ranked('AND (@genre = \'\' OR t.genre = @genre) AND (@country = \'\' OR t.country = @country) AND (@q = \'\' OR t.title LIKE @like OR t.artist LIKE @like)', '(pc + ' + LIKE_WEIGHT + ' * lc) DESC, t.created_at DESC');
   // fair exposure for new uploads: only the last 72 h, least-heard first, ties broken at random (not by who uploaded first)
@@ -119,7 +119,7 @@ function createTracks({ db, storage, helpers, add, usage, mailer }) {
   }
   const publishedOrOwner = (ctx, row) => {
     if (!row) throw new HttpError(404, 'not_found', '찾을 수 없어요.');
-    if (row.status !== 'published' && !(ctx.user && (ctx.user.id === row.user_id || ctx.user.role === 'admin'))) throw new HttpError(404, 'not_found', '찾을 수 없어요.');
+    if ((row.status !== 'published' || row.owner_blocked) && !(ctx.user && (ctx.user.id === row.user_id || ctx.user.role === 'admin'))) throw new HttpError(404, 'not_found', '찾을 수 없어요.');
     return row;
   };
   const clampText = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, max);
@@ -312,7 +312,7 @@ function createTracks({ db, storage, helpers, add, usage, mailer }) {
     // minimal public facts for the share page (no file path, no owner)
     publicInfo(id) {
       const t = q.byId.get(String(id));
-      return t && t.status === 'published' ? { id: t.id, title: t.title, artist: t.artist, genre: t.genre, vocal: t.vocal, lyrics: t.lyrics, composition: t.composition, country: t.country || '' } : null;
+      return t && t.status === 'published' && !t.owner_blocked ? { id: t.id, title: t.title, artist: t.artist, genre: t.genre, vocal: t.vocal, lyrics: t.lyrics, composition: t.composition, country: t.country || '' } : null;
     },
     stats: () => db.prepare("SELECT COUNT(*) AS n FROM tracks WHERE status = 'published'").get().n,
   };

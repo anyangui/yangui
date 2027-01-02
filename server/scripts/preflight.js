@@ -22,7 +22,7 @@ function run(env) {
     /^https:\/\/[^/\s]+$/.test(config.publicUrl) ? pass('PUBLIC_URL', config.publicUrl) : fail('PUBLIC_URL', '메일 링크에 쓰는 https 주소가 필요해요 (예: https://mixdeck.example)');
     config.secureCookies ? pass('Secure 쿠키') : fail('Secure 쿠키', 'HTTPS가 아니면 로그인 쿠키가 안전하지 않아요');
     config.trustProxy ? pass('TRUST_PROXY=1') : warn('TRUST_PROXY', '리버스 프록시(nginx 등) 뒤에서 돌리면 1로 설정해야 접속 제한이 실제 IP로 동작해요. 프록시가 없으면 그대로 두세요.');
-    config.adminEmails.length ? pass('ADMIN_EMAILS', config.adminEmails.length + '개') : fail('ADMIN_EMAILS', '관리자 이메일이 없어요. 관리자 페이지를 쓸 수 없어요.');
+    config.adminEmails.length ? pass('ADMIN_EMAILS', config.adminEmails.length + '개 — 메일 인증을 마친 계정에만 권한이 생겨요. 메일이 없으면 npm run make-admin -- 이메일') : fail('ADMIN_EMAILS', '관리자 이메일이 없어요. 관리자 페이지를 쓸 수 없어요.');
 
     // mail
     const mailOk = (config.mailTransport === 'smtp' && config.smtpHost && config.mailFrom) || (config.mailTransport === 'webhook' && config.mailWebhookUrl);
@@ -77,7 +77,7 @@ function run(env) {
     }
 
     // legal placeholders and pages
-    const need = ['index.html', 'studio.html', 'login.html', 'signup.html', 'account.html', 'forgot.html', 'reset.html', 'verify.html', 'contact.html', 'privacy.html', 'terms.html', 'chart.html', 'publish.html', 'embed.html', 'admin.html', 'styles.css', 'md-client.js', 'md-dsp.js'];
+    const need = ['index.html', 'studio.html', 'login.html', 'signup.html', 'account.html', 'forgot.html', 'reset.html', 'verify.html', 'contact.html', 'privacy.html', 'terms.html', 'chart.html', 'publish.html', 'embed.html', 'admin.html', 'styles.css', 'md-client.js', 'md-preview.js', 'md-dsp.js'];
     const missing = need.filter((f) => !fs.existsSync(path.join(config.siteDir, f)));
     missing.length ? fail('사이트 파일', '없는 파일: ' + missing.join(', ')) : pass('사이트 파일', need.length + '개 확인');
     for (const f of ['privacy.html', 'terms.html']) {

@@ -148,6 +148,7 @@ function openDb() {
   // additive migrations for databases created by earlier versions
   const cols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
   if (!cols.includes('email_verified_at')) db.exec('ALTER TABLE users ADD COLUMN email_verified_at INTEGER');
+  if (!cols.includes('blocked_at')) db.exec('ALTER TABLE users ADD COLUMN blocked_at INTEGER');
   const pcols = db.prepare('PRAGMA table_info(track_plays)').all().map((c) => c.name);
   if (!pcols.includes('weight')) db.exec('ALTER TABLE track_plays ADD COLUMN weight REAL NOT NULL DEFAULT 1');
   if (!pcols.includes('ip_hash')) db.exec("ALTER TABLE track_plays ADD COLUMN ip_hash TEXT NOT NULL DEFAULT ''");
