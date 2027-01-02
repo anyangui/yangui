@@ -129,10 +129,16 @@ a { color: inherit; }
   border: none;
 }
 .nav-btn.primary:hover { filter: brightness(1.08); }
-.nav-btn-chart { display: none; }
-@media (max-width: 720px) {
+.site-nav-links a[aria-current=page] { color: var(--text); background: var(--bg-raised); }
+.site-nav-actions { position: relative; margin-left: auto; }
+.nav-btn-menu { display: none; }
+.nav-menu { position: absolute; top: calc(100% + 10px); right: 0; min-width: 210px; padding: 6px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--bg-panel); box-shadow: 0 20px 50px -12px #000; display: grid; z-index: 60; }
+.nav-menu[hidden] { display: none; }
+.nav-menu a, .nav-menu button { font: 500 15px var(--font-body); text-align: left; color: var(--text); text-decoration: none; background: none; border: 0; border-radius: 8px; padding: 11px 12px; cursor: pointer; }
+.nav-menu a:hover, .nav-menu button:hover, .nav-menu a[aria-current=page] { background: var(--bg-raised); }
+@media (max-width: 1100px) {
   .site-nav-links { display: none; }
-  .nav-btn-chart { display: inline-block; }
+  .nav-btn-menu { display: inline-block; }
 }
 @media (max-width: 480px) {
   .site-nav-inner { gap: 8px; }
@@ -140,8 +146,8 @@ a { color: inherit; }
   .site-logo svg { width: 17px; height: 17px; }
   .nav-btn { font-size: 13px; padding: 7px 10px; }
   .nav-user { display: none; }
-  /* three buttons fit; logout and admin live on the account page, signup is linked from the login page */
-  .nav-btn-admin, .nav-btn-logout, .nav-btn-signup { display: none; }
+  /* three buttons fit; logout and signup are in the menu */
+  .nav-btn-logout, .nav-btn-signup { display: none; }
 }
 @media (max-width: 380px) {
   .site-logo svg { display: none; }
@@ -344,6 +350,27 @@ details.faq p { color: var(--text-dim); font-size: 14px; line-height: 1.7; margi
   .adm-layout td:first-child, .adm-dlg td:first-child { min-width: 96px; }
   .adm-nav { position: static; flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
 }
+/* admin console has its own bar, so it never looks like a member page */
+.adm-top { position: fixed; z-index: 50; top: 0; left: 0; right: 0; height: var(--nav-height); display: flex; align-items: center; background: var(--bg-panel); border-bottom: 2px solid var(--warn); }
+.adm-top-inner { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; gap: 10px; }
+.adm-tag { font: 700 12px var(--font-body); color: #1c1204; background: var(--warn); border-radius: 6px; padding: 4px 8px; white-space: nowrap; }
+.adm-who { font-size: 13px; color: var(--text-dim); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+@media (max-width: 620px) { .adm-who, .adm-pw { display: none; } .adm-tag { margin-right: auto; } .adm-top-inner { gap: 8px; } }
+/* ---- member page ---- */
+.page.mem { max-width: 1080px; }
+.mem .page-title { margin-bottom: 22px; }
+.mem button.stat { text-align: left; color: var(--text); font: inherit; cursor: pointer; }
+.mem button.stat:hover { border-color: var(--border-strong); }
+.mem-go { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 14px; }
+.mem-go a { border: 1px solid var(--border); background: var(--bg-app); border-radius: 12px; padding: 14px; text-decoration: none; }
+.mem-go a:hover { border-color: var(--accent); }
+.mem-go small { display: block; color: var(--text-dim); font-size: 12.5px; margin-top: 4px; }
+.mem-sec { font: 600 13px var(--font-body); color: var(--text-dim); margin: 18px 0 0; }
+.mem-go a.main { border-color: var(--accent); background: var(--accent-soft); }
+.mem-num { font-size: 13px; color: var(--text-dim); white-space: nowrap; } .mem-num b { color: var(--text); font-size: 15px; }
+.preview-switch { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.preview-switch .btn { margin: 0; }
+.preview-switch .btn[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
 /* ---- site notices (admin > 공지) ---- */
 .site-notices { position: fixed; z-index: 60; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(360px, calc(100vw - 32px)); display: grid; gap: 8px; }
 .site-notices > div { background: var(--bg-raised); border: 1px solid var(--border-strong); border-radius: 12px; padding: 12px 40px 12px 14px; font-size: 13.5px; line-height: 1.55; position: relative; box-shadow: 0 12px 40px -12px #000; }

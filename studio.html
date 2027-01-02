@@ -28,29 +28,23 @@
     width: 100%;
     min-width: 0;
     max-width: 1560px;
-    height: calc(100vh - var(--nav-height) - 40px);
-    /* A 640px floor overflowed the viewport on real laptop screens — Windows
-       display scaling (125-150%, common on 14" panels) shrinks the effective
-       CSS viewport well below what the raw screen resolution suggests, and a
-       hard floor combined with this box's own overflow:hidden meant whatever
-       didn't fit (often everything below the mixer) was simply invisible,
-       with no scrollbar to reach it. 420px is low enough to fit that case. */
-    min-height: 420px;
+    /* The page scrolls; nothing inside is cut to the window height. A fixed-height shell used to crop the
+       channel faders and hid the mastering start button under an inner scrollbar. */
+    min-height: calc(100vh - var(--nav-height) - 40px);
     display: flex;
     flex-direction: column;
     background: var(--bg-app);
     border: 1px solid var(--border);
     border-radius: 20px;
     box-shadow: 0 30px 80px -24px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.025) inset;
-    overflow: hidden;
+    overflow: clip; /* rounds the corners without becoming a scroll box, so the transport bar can stick */
   }
-  @media (max-width: 1300px) {
-    .app-shell { height: auto; min-height: 0; }
-  }
+  #step-mix, #step-master, #step-export { scroll-margin-top: calc(var(--nav-height) + 84px); }
 
   /* ---------- Topbar ---------- */
   .topbar {
     flex: 0 0 auto;
+    position: sticky; top: var(--nav-height); z-index: 20;
     display: flex;
     align-items: center;
     gap: 20px;
@@ -120,19 +114,8 @@
     70% { box-shadow: 0 0 0 6px rgba(239,91,107,0); }
     100% { box-shadow: 0 0 0 0 rgba(239,91,107,0); }
   }
-  .meta-pills { display: flex; gap: 8px; margin-left: 8px; }
-  .meta-pill {
-    font-family: var(--font-mono);
-    font-size: 13.5px;
-    color: var(--text-dim);
-    background: var(--bg-raised);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 4px 10px;
-  }
   @media (max-width: 560px) {
     .topbar { padding: 10px 14px; gap: 10px 16px; }
-    .meta-pills { display: none; }
   }
 
   /* ---------- Timeline (whole-song waveform + loop) ---------- */
@@ -186,7 +169,7 @@
 
   /* ---------- Workspace split ---------- */
   .workspace { flex: 1; display: flex; min-height: 0; min-width: 0; }
-  @media (max-width: 1300px) {
+  @media (max-width: 1000px) {
     .workspace { flex-direction: column; }
   }
 
@@ -207,6 +190,13 @@
   .wf-text small { font-size: 12px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wf-step.stale .wf-text small { color: var(--warn); }
   .project-note { font-size: 12px; color: var(--text-dim); line-height: 1.5; margin: 6px 2px 0; }
+  .start-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; flex: 0 0 auto; }
+  .start-card { display: flex; flex-direction: column; gap: 4px; text-align: left; font-family: inherit; color: var(--text); background: var(--bg-raised); border: 1px solid var(--border-strong); border-radius: 12px; padding: 14px 16px; cursor: pointer; }
+  .start-card:hover, .start-card:focus-within { border-color: var(--accent); }
+  .start-card.main { border-color: var(--accent); background: var(--accent-soft); }
+  .start-card b { font-size: 15px; } .start-card small { font-size: 12.5px; color: var(--text-dim); line-height: 1.5; }
+  .start-card:disabled { opacity: .6; cursor: default; }
+  .master-more { margin: 2px 0 10px; } .master-more summary { cursor: pointer; font-size: 13px; color: var(--text-dim); padding: 6px 0; } .master-more summary:hover { color: var(--text); }
   .mobile-tabbar { display: none; }
   .mobile-tip { display: none; }
   @media (max-width: 860px) {
@@ -246,10 +236,9 @@
     gap: 12px;
     padding: 18px;
     border-right: 1px solid var(--border);
-    overflow: hidden;
   }
-  @media (max-width: 1300px) {
-    .mixer-pane { flex: 1 1 auto; border-right: none; border-bottom: 1px solid var(--border); overflow: visible; }
+  @media (max-width: 1000px) {
+    .mixer-pane { flex: 1 1 auto; border-right: none; border-bottom: 1px solid var(--border); }
   }
   .mixer-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; row-gap: 4px; flex: 0 0 auto; }
   .mixer-title { font-family: var(--font-display); font-weight: 600; font-size: 17.5px; }
@@ -368,7 +357,9 @@
 
   .mixer-body { display: flex; gap: 12px; flex: 1; min-height: 0; min-width: 0; }
   @media (max-width: 1300px) {
-    .mixer-body { flex-direction: column; }
+    /* channels and master side by side, the selected channel's controls underneath */
+    .mixer-body { flex-wrap: wrap; flex: 0 0 auto; }
+    .channels-col { flex: 1 1 0 !important; min-width: 55% !important; }
   }
 
   /* ---------- Inspector (selected-channel EQ/Pan) ---------- */
@@ -385,7 +376,13 @@
     align-items: center;
     overflow-y: auto;
   }
-  @media (max-width: 1300px) { .inspector-panel { flex: 0 0 auto; width: 100%; } }
+  @media (max-width: 1300px) {
+    .inspector-panel { order: 3; flex: 1 1 100%; width: 100%; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 14px 20px; }
+    .inspector-panel .inspector-eq { flex: 0 1 auto; width: auto; flex-direction: row; gap: 20px; }
+    .inspector-panel .inspector-pan { flex: 1 1 180px; width: auto; max-width: 320px; }
+    .inspector-panel .inspector-fx-box { flex-direction: row; justify-content: center; gap: 28px; max-width: 360px; }
+    .inspector-panel .inspector-humanize-box { max-width: 640px; }
+  }
   .inspector-panel.inspector-empty { justify-content: center; align-items: center; text-align: center; }
   .inspector-hint { font-size: 13px; color: var(--text-faint); line-height: 1.5; }
   .inspector-head { display: flex; align-items: center; gap: 8px; width: 100%; }
@@ -474,10 +471,11 @@
     border-color: rgba(57,230,192,0.35);
   }
   .channel-strip.is-empty { opacity: 0.5; }
+  .channel-strip.is-master.is-empty { opacity: 1; } /* it carries the whole mix even when no finished song is loaded on it */
   .channel-strip.is-empty:hover { opacity: 0.75; }
   .channel-strip.is-empty.is-selected { opacity: 0.8; }
   .channel-strip.is-pinned { flex: 0 0 196px; min-width: 196px; max-width: 208px; }
-  @media (max-width: 1300px) { .channel-strip.is-pinned { flex: 0 0 auto; width: 100%; max-width: none; } }
+  @media (max-width: 860px) { .mixer-body { flex-direction: column; flex-wrap: nowrap; } .channels-col { flex: 0 0 auto !important; } .channel-strip.is-pinned { flex: 0 0 auto; width: 100%; max-width: none; } }
 
   .channels-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
   @media (max-width: 860px) {
@@ -749,9 +747,8 @@
     background: var(--bg-panel);
     min-height: 0;
   }
-  @media (max-width: 1300px) {
-    .assistant-pane { flex: 1 1 auto; min-width: 0; max-width: none; max-height: 640px; }
-  }
+  @media (max-width: 1300px) { .assistant-pane { flex: 0 0 340px; } }
+  @media (max-width: 1000px) { .assistant-pane { flex: 1 1 auto; min-width: 0; max-width: none; } }
 
   .ai-header { display: flex; align-items: center; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--border); flex: 0 0 auto; }
   .ai-avatar {
@@ -771,20 +768,7 @@
     border-radius: 14px;
     border: 1px solid rgba(57,230,192,0.3);
     background: linear-gradient(155deg, rgba(57,230,192,0.12), rgba(140,123,255,0.08));
-    flex: 0 1 auto;
-    min-height: 150px;
-    /* This card grew a lot (GR graphs, presets) without ever getting its own
-       scroll — being a plain flex:0 0 auto block, it simply took whatever
-       height its content needed, squeezing the chat area below it until the
-       chat input row got pushed past the app shell's fixed height and
-       clipped (overflow:hidden there, with no scrollbar to reach it). Capping
-       it and scrolling internally keeps the chat input always reachable. */
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    /* It used to be capped at 52vh, which left the chat log only ~50px once the
-       measurement report was open (messages were squeezed into a sliver under the
-       card). Now the card is the part that shrinks and scrolls, and the chat log
-       below keeps a guaranteed readable height. */
+    flex: 0 0 auto; /* always whole: targets, start button, report and export are the point of this page */
   }
   .master-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
   .master-card-title { font-family: var(--font-display); font-weight: 600; font-size: 16px; }
@@ -885,17 +869,7 @@
   .preset-btn-lufs { font-family: var(--font-mono); font-size: 10px; color: var(--text-faint); }
   .preset-btn.active .preset-btn-lufs { color: var(--accent); }
 
-  .chat-scroll { flex: 1 1 200px; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; min-height: 200px; }
-  @media (max-width: 860px) {
-    /* At this width the page already scrolls freely (app-shell's height is
-       auto, not a fixed viewport box — see the 1300px breakpoint above), so
-       capping the assistant pane at a small fixed height just starves the
-       chat log for space under the (much taller) master-card content above
-       it. Let the pane grow naturally and give the chat log a real minimum
-       instead, so there's always room to actually see/send messages. */
-    .assistant-pane { max-height: none; }
-    .chat-scroll { min-height: 240px; }
-  }
+  .chat-scroll { flex: 1 1 260px; max-height: 420px; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; min-height: 200px; }
   .msg-row { display: flex; gap: 8px; max-width: 90%; }
   .msg-row.user { align-self: flex-end; flex-direction: row-reverse; }
   .msg-avatar {
@@ -1035,8 +1009,8 @@
       Mix<span>Deck</span> AI
     </a>
     <div class="site-nav-links">
-      <a href="index.html#features">서비스 소개</a>
-      <a href="index.html#about">회사 소개</a>
+      <a href="chart.html">차트</a>
+      <a href="contact.html">문의하기</a>
     </div>
     <div class="site-nav-actions" id="navAuthSlot"></div>
   </div>
@@ -6077,7 +6051,7 @@ function App() {
       const el = document.getElementById(target);
       if (el && el.scrollIntoView) el.scrollIntoView({
         behavior: 'smooth',
-        block: 'nearest'
+        block: 'start'
       });
     }, 60);
   };
@@ -6350,6 +6324,21 @@ function App() {
     const all = [...TRACKS.map(t => buffers[t.id]), buffers.master];
     setTimelinePeaks(computeAggregatePeaks(all, duration, 360));
   }, [buffers, duration]);
+  const openSong = async file => {
+    if (!file) return;
+    await handleFileLoad('master', file);
+    goToStep(2);
+  };
+  const [demoLoading, setDemoLoading] = useState(false);
+  const loadDemo = async () => {
+    setDemoLoading(true);
+    await new Promise(res => setTimeout(res, 30));
+    try {
+      await handleBatchFiles(window.MD.demoStems());
+    } finally {
+      setDemoLoading(false);
+    }
+  };
   const handleBatchFiles = async fileList => {
     const files = Array.from(fileList || []);
     if (!files.length) return;
@@ -6399,7 +6388,7 @@ function App() {
       if (entry.error) {
         unmatched.push(shortName + ' (압축 해제 실패)');
       } else {
-        const trackId = matchTrackId(entry.name);
+        const trackId = matchTrackId(entry.name) || (entries.length === 1 ? 'master' : null);
         if (!trackId) {
           unmatched.push(shortName);
         } else {
@@ -6797,12 +6786,15 @@ function App() {
       const u = await window.MD.me();
       if (cancelled) return;
       setServerUser(u);
-      const jobId = new URLSearchParams(location.search).get('job');
+      const qs = new URLSearchParams(window.location.search),
+        jobId = qs.get('job');
       if (jobId && u && /^[a-f0-9]{8,32}$/.test(jobId)) {
         setShowStemModal(true);
         loadJobStems(jobId);
       }
     })();
+    const openStep = Number(new URLSearchParams(window.location.search).get('step'));
+    if (openStep === 2 || openStep === 3) goToStep(openStep);
     return () => {
       cancelled = true;
     };
@@ -6990,13 +6982,7 @@ function App() {
     title: "\uB2E4\uC2DC\uC2E4\uD589 (X)"
   }, React.createElement(IconRedo, null)), React.createElement("span", {
     className: "time-readout font-mono"
-  }, React.createElement("b", null, formatTime(elapsed)), " / ", formatTime(duration)), React.createElement("div", {
-    className: "meta-pills"
-  }, React.createElement("span", {
-    className: "meta-pill"
-  }, "128 BPM"), React.createElement("span", {
-    className: "meta-pill"
-  }, "C minor")))), React.createElement("div", {
+  }, React.createElement("b", null, formatTime(elapsed)), " / ", formatTime(duration)))), React.createElement("div", {
     className: "timeline-bar"
   }, React.createElement("div", {
     className: "timeline-controls"
@@ -7077,9 +7063,9 @@ function App() {
     type: "button",
     className: 'mobile-tab' + (mobileTab === 'chat' ? ' active' : ''),
     onClick: () => setMobileTab('chat')
-  }, "\uD83D\uDCAC AI \uC5B4\uC2DC\uC2A4\uD134\uD2B8")), mobileTab === 'mixer' && React.createElement("div", {
+  }, "\uB9C8\uC2A4\uD130\uB9C1 \xB7 AI \uCC44\uD305")), mobileTab === 'mixer' && React.createElement("div", {
     className: "mobile-tip"
-  }, "\uC190\uAC00\uB77D\uC73C\uB85C \uB178\uBE0C \uB3CC\uB9AC\uAE30 \uC5B4\uB824\uC6B0\uBA74, \"AI \uC5B4\uC2DC\uC2A4\uD134\uD2B8\" \uD0ED\uC5D0\uC11C \uB9D0\uB85C \uC9C0\uC2DC\uD558\uAC70\uB098 \uCD94\uCC9C \uBC84\uD2BC\uC744 \uD0ED \uD558\uC138\uC694"), React.createElement("div", {
+  }, "\uC190\uAC00\uB77D\uC73C\uB85C \uB178\uBE0C \uB3CC\uB9AC\uAE30 \uC5B4\uB824\uC6B0\uBA74, \"\uB9C8\uC2A4\uD130\uB9C1 \xB7 AI \uCC44\uD305\" \uD0ED\uC5D0\uC11C \uB9D0\uB85C \uC9C0\uC2DC\uD558\uAC70\uB098 \uCD94\uCC9C \uBC84\uD2BC\uC744 \uD0ED \uD558\uC138\uC694"), React.createElement("div", {
     className: "workspace"
   }, React.createElement("section", {
     id: "step-mix",
@@ -7090,7 +7076,29 @@ function App() {
     className: "mixer-title"
   }, "\uBBF9\uC11C"), React.createElement("div", {
     className: "mixer-sub"
-  }, "13 \uC2A4\uD15C + 4 \uBBF9\uC2A4 \uADF8\uB8F9 + \uB9C8\uC2A4\uD130 \uBC84\uC2A4 \xB7 \uCC44\uB110\uC744 \uD074\uB9AD\uD574 EQ\xB7\uD32C\uC744 \uC870\uC808\uD558\uC138\uC694"))), React.createElement(BatchUploadZone, {
+  }, "13 \uC2A4\uD15C + 4 \uBBF9\uC2A4 \uADF8\uB8F9 + \uB9C8\uC2A4\uD130 \uBC84\uC2A4 \xB7 \uCC44\uB110\uC744 \uD074\uB9AD\uD574 EQ\xB7\uD32C\uC744 \uC870\uC808\uD558\uC138\uC694"))), !hasAnyAudio && React.createElement("div", {
+    className: "start-panel",
+    "aria-label": "\uC2DC\uC791\uD558\uAE30"
+  }, React.createElement("label", {
+    className: "start-card main"
+  }, React.createElement("b", null, "\uC644\uC131\uB41C \uACE1 \uB9C8\uC2A4\uD130\uB9C1"), React.createElement("small", null, "\uACE1 \uD30C\uC77C 1\uAC1C\uB97C \uC62C\uB9AC\uBA74 \uBC14\uB85C \uB9C8\uC2A4\uD130\uB9C1\uC73C\uB85C \uAC00\uC694"), React.createElement("input", {
+    type: "file",
+    accept: "audio/*",
+    className: "hidden-input",
+    onChange: e => {
+      openSong(e.target.files[0]);
+      e.target.value = '';
+    }
+  })), React.createElement("button", {
+    type: "button",
+    className: "start-card",
+    onClick: () => document.getElementById('batch-file-input').click()
+  }, React.createElement("b", null, "\uC2A4\uD15C\xB7ZIP\uC73C\uB85C \uBBF9\uC2F1\uBD80\uD130"), React.createElement("small", null, "Suno ZIP\uC774\uB098 \uC545\uAE30\uBCC4 \uD30C\uC77C\uC744 \uCC44\uB110\uC5D0 \uB098\uB220 \uB2F4\uC544\uC694")), window.MD && window.MD.demoStems && React.createElement("button", {
+    type: "button",
+    className: "start-card",
+    onClick: loadDemo,
+    disabled: demoLoading
+  }, React.createElement("b", null, demoLoading ? '예시 곡 만드는 중…' : '예시 곡으로 먼저 해보기'), React.createElement("small", null, "\uD30C\uC77C\uC774 \uC5C6\uC5B4\uB3C4 \uBBF9\uC2F1\uACFC \uB9C8\uC2A4\uD130\uB9C1\uC744 \uB20C\uB7EC\uBCFC \uC218 \uC788\uC5B4\uC694 (\uD569\uC131\uC74C)"))), React.createElement(BatchUploadZone, {
     onFiles: handleBatchFiles,
     status: batchStatus
   }), isMasterOnly && React.createElement("div", {
@@ -7351,7 +7359,7 @@ function App() {
     width: "12",
     height: "12",
     className: "text-[var(--text-faint)]"
-  }), "\uCC44\uB110\uC744 \uD074\uB9AD\uD558\uBA74 \uC67C\uCABD \uD328\uB110\uC5D0\uC11C EQ\xB7\uD32C\uC744 \uC870\uC808\uD560 \uC218 \uC788\uC5B4\uC694. \uBE48 \uC2AC\uB86F\uC744 \uD074\uB9AD\uD558\uAC70\uB098 \uD30C\uC77C\uC744 \uB4DC\uB86D\uD574\uC11C \uC5C5\uB85C\uB4DC\uD558\uC138\uC694.")), React.createElement("aside", {
+  }), "\uCC44\uB110\uC744 \uD074\uB9AD\uD558\uBA74 \uCC44\uB110 \uD328\uB110\uC5D0\uC11C EQ\xB7\uD32C\uC744 \uC870\uC808\uD560 \uC218 \uC788\uC5B4\uC694. \uBE48 \uC2AC\uB86F\uC744 \uD074\uB9AD\uD558\uAC70\uB098 \uD30C\uC77C\uC744 \uB4DC\uB86D\uD574\uC11C \uC5C5\uB85C\uB4DC\uD558\uC138\uC694.")), React.createElement("aside", {
     className: 'assistant-pane' + (mobileTab !== 'chat' ? ' mobile-hidden' : '')
   }, React.createElement("div", {
     className: "ai-header"
@@ -7387,7 +7395,28 @@ function App() {
     className: "preset-btn-label"
   }, TARGET_PRESETS[key].label), React.createElement("span", {
     className: "preset-btn-lufs"
-  }, TARGET_PRESETS[key].lufs)))), React.createElement("div", {
+  }, TARGET_PRESETS[key].lufs)))), React.createElement("button", {
+    className: 'master-btn' + (masteringStatus === 'done' ? ' is-done' : ''),
+    onClick: startMastering,
+    disabled: !hasAnyAudio || masteringStatus === 'running',
+    title: !hasAnyAudio ? '먼저 트랙이나 믹스 파일을 업로드해주세요' : undefined
+  }, masteringStatus === 'idle' && React.createElement(React.Fragment, null, React.createElement(IconSpark, {
+    width: "14",
+    height: "14"
+  }), " \uB9C8\uC2A4\uD130\uB9C1 \uC2DC\uC791\uD558\uAE30"), masteringStatus === 'running' && '마스터링 진행 중...', masteringStatus === 'done' && React.createElement(React.Fragment, null, React.createElement(IconCheck, null), " \uC644\uB8CC \xB7 \uB2E4\uC2DC \uC2E4\uD589")), masteringStatus === 'running' && React.createElement(React.Fragment, null, React.createElement("div", {
+    className: "master-progress"
+  }, React.createElement("div", {
+    className: "master-progress-fill",
+    style: {
+      width: masteringProgress + '%'
+    }
+  })), React.createElement("div", {
+    className: "master-step"
+  }, masteringStep)), masteringStatus !== 'running' && React.createElement(MasteringReport, {
+    report: masterReport
+  }), React.createElement("details", {
+    className: "master-more"
+  }, React.createElement("summary", null, "\uC138\uBD80 \uC870\uC815 (\uB2E4\uC774\uB0B4\uBBF9 \xB7 \uD3EC\uD654 \xB7 \uACE0\uC74C)"), React.createElement("div", {
     className: "dyn-row"
   }, React.createElement("span", {
     className: "gr-label"
@@ -7433,26 +7462,7 @@ function App() {
     className: "gr-label"
   }, "\uCD94\uC815 GR (\uBC84\uC2A4 \uCEF4\uD504\uB808\uC11C\uB9CC, dB)"), React.createElement(GrBars, {
     curve: masterGrCurve
-  })), React.createElement("button", {
-    className: 'master-btn' + (masteringStatus === 'done' ? ' is-done' : ''),
-    onClick: startMastering,
-    disabled: !hasAnyAudio || masteringStatus === 'running',
-    title: !hasAnyAudio ? '먼저 트랙이나 믹스 파일을 업로드해주세요' : undefined
-  }, masteringStatus === 'idle' && React.createElement(React.Fragment, null, React.createElement(IconSpark, {
-    width: "14",
-    height: "14"
-  }), " \uB9C8\uC2A4\uD130\uB9C1 \uC2DC\uC791\uD558\uAE30"), masteringStatus === 'running' && '마스터링 진행 중...', masteringStatus === 'done' && React.createElement(React.Fragment, null, React.createElement(IconCheck, null), " \uC644\uB8CC \xB7 \uB2E4\uC2DC \uC2E4\uD589")), masteringStatus === 'running' && React.createElement(React.Fragment, null, React.createElement("div", {
-    className: "master-progress"
-  }, React.createElement("div", {
-    className: "master-progress-fill",
-    style: {
-      width: masteringProgress + '%'
-    }
-  })), React.createElement("div", {
-    className: "master-step"
-  }, masteringStep)), masteringStatus !== 'running' && React.createElement(MasteringReport, {
-    report: masterReport
-  }), React.createElement("div", {
+  }))), React.createElement("div", {
     className: "export-row",
     id: "step-export"
   }, React.createElement("label", null, "WAV \uD615\uC2DD", React.createElement("select", {

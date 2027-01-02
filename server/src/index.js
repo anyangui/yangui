@@ -18,6 +18,8 @@ const MIME = {
 };
 // only flat, whitelisted site files are public — never server/, .git, data/ or dotfiles
 const PUBLIC_FILE = /^[a-z0-9_-]+\.(html|css|js|svg|png|ico|txt|webp)$/;
+// the admin console is handed out to signed-in admins only (its API checks the role again on every call)
+const ADMIN_FILE = new Set(['admin.html', 'admin.js']);
 
 function createApp() {
   const db = openDb();
@@ -37,6 +39,15 @@ function createApp() {
   function serveStatic(req, res, pathname) {
     const name = pathname === '/' ? 'index.html' : pathname.replace(/^\//, '');
     if (!PUBLIC_FILE.test(name)) throw new HttpError(404, 'not_found', 'Not found');
+    const adminOnly = ADMIN_FILE.has(name);
+    if (adminOnly) {
+      const u = auth.getUser(req);
+      if (!u || u.role !== 'admin') {
+        if (name !== 'admin.html') throw new HttpError(404, 'not_found', 'Not found');
+        res.writeHead(302, { Location: u ? '/account.html' : '/login.html?next=admin.html', 'Cache-Control': 'no-store' });
+        return res.end();
+      }
+    }
     const file = path.join(config.siteDir, name);
     let stat;
     try { stat = fs.statSync(file); } catch (e) { throw new HttpError(404, 'not_found', 'Not found'); }
@@ -44,7 +55,7 @@ function createApp() {
     res.writeHead(200, {
       'Content-Type': MIME[path.extname(name)] || 'application/octet-stream',
       'Content-Length': stat.size,
-      'Cache-Control': name.endsWith('.html') ? 'no-cache' : 'public, max-age=300',
+      'Cache-Control': adminOnly ? 'private, no-store' : name.endsWith('.html') ? 'no-cache' : 'public, max-age=300',
     });
     if (req.method === 'HEAD') return res.end();
     fs.createReadStream(file).pipe(res);

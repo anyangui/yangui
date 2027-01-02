@@ -14,6 +14,7 @@ const INQUIRY_CATEGORIES = new Set(['general', 'bug', 'account', 'privacy', 'bus
 
 function createRoutes({ db, auth, storage, jobs, mailer, usage }) {
   const qInq = {
+    mine: db.prepare('SELECT id, category, message, status, reply, replied_at, created_at FROM inquiries WHERE user_id = ? ORDER BY id DESC LIMIT 100'),
     insert: db.prepare('INSERT INTO inquiries (user_id, email, name, category, message, created_at, ip) VALUES (?,?,?,?,?,?,?)'),
   };
   const qUserDelete = db.prepare('DELETE FROM users WHERE id = ?');
@@ -232,6 +233,9 @@ function createRoutes({ db, auth, storage, jobs, mailer, usage }) {
     }
     return { status: 201, body: { ok: true, id: Number(info.lastInsertRowid) } };
   }, { json: true });
+
+  // the member's own inquiries with the answers; the operator's internal note is deliberately not selected
+  add('GET', '/api/me/inquiries', async (ctx) => ({ body: { inquiries: qInq.mine.all(needUser(ctx).id).map((i) => ({ id: i.id, category: i.category, message: i.message, status: i.status, reply: i.reply || '', repliedAt: i.replied_at, createdAt: i.created_at })) } }));
 
   // ---- AI engineer ----
   add('POST', '/api/assistant', async (ctx) => {

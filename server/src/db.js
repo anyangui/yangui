@@ -164,7 +164,7 @@ function openDb() {
   };
   addCols('users', { admin_note: 'TEXT', block_reason: 'TEXT', jobs_per_day: 'INTEGER' });
   addCols('inquiries', { admin_note: 'TEXT', reply: 'TEXT', replied_at: 'INTEGER' });
-  addCols('tracks', { featured_at: 'INTEGER' });
+  addCols('tracks', { featured_at: 'INTEGER', hide_reason: 'TEXT' });
   const pcols = db.prepare('PRAGMA table_info(track_plays)').all().map((c) => c.name);
   if (!pcols.includes('weight')) db.exec('ALTER TABLE track_plays ADD COLUMN weight REAL NOT NULL DEFAULT 1');
   if (!pcols.includes('ip_hash')) db.exec("ALTER TABLE track_plays ADD COLUMN ip_hash TEXT NOT NULL DEFAULT ''");

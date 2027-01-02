@@ -130,7 +130,7 @@
   async function play(t) {
     if (current === t.id) { audio.paused ? audio.play() : audio.pause(); return; }
     current = t.id; counted = false; listened = 0; lastT = 0; token = null;
-    audio.src = '/api/tracks/' + t.id + '/stream'; 
+    audio.src = await MD.trackUrl(t.id);
     try { await audio.play(); } catch (e) { MD.toast('재생하지 못했어요.'); return; }
     document.getElementById('bar').classList.add('show');
     document.getElementById('npTitle').textContent = t.title;

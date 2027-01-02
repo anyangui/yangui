@@ -28,29 +28,23 @@
     width: 100%;
     min-width: 0;
     max-width: 1560px;
-    height: calc(100vh - var(--nav-height) - 40px);
-    /* A 640px floor overflowed the viewport on real laptop screens — Windows
-       display scaling (125-150%, common on 14" panels) shrinks the effective
-       CSS viewport well below what the raw screen resolution suggests, and a
-       hard floor combined with this box's own overflow:hidden meant whatever
-       didn't fit (often everything below the mixer) was simply invisible,
-       with no scrollbar to reach it. 420px is low enough to fit that case. */
-    min-height: 420px;
+    /* The page scrolls; nothing inside is cut to the window height. A fixed-height shell used to crop the
+       channel faders and hid the mastering start button under an inner scrollbar. */
+    min-height: calc(100vh - var(--nav-height) - 40px);
     display: flex;
     flex-direction: column;
     background: var(--bg-app);
     border: 1px solid var(--border);
     border-radius: 20px;
     box-shadow: 0 30px 80px -24px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.025) inset;
-    overflow: hidden;
+    overflow: clip; /* rounds the corners without becoming a scroll box, so the transport bar can stick */
   }
-  @media (max-width: 1300px) {
-    .app-shell { height: auto; min-height: 0; }
-  }
+  #step-mix, #step-master, #step-export { scroll-margin-top: calc(var(--nav-height) + 84px); }
 
   /* ---------- Topbar ---------- */
   .topbar {
     flex: 0 0 auto;
+    position: sticky; top: var(--nav-height); z-index: 20;
     display: flex;
     align-items: center;
     gap: 20px;
@@ -120,19 +114,8 @@
     70% { box-shadow: 0 0 0 6px rgba(239,91,107,0); }
     100% { box-shadow: 0 0 0 0 rgba(239,91,107,0); }
   }
-  .meta-pills { display: flex; gap: 8px; margin-left: 8px; }
-  .meta-pill {
-    font-family: var(--font-mono);
-    font-size: 13.5px;
-    color: var(--text-dim);
-    background: var(--bg-raised);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 4px 10px;
-  }
   @media (max-width: 560px) {
     .topbar { padding: 10px 14px; gap: 10px 16px; }
-    .meta-pills { display: none; }
   }
 
   /* ---------- Timeline (whole-song waveform + loop) ---------- */
@@ -186,7 +169,7 @@
 
   /* ---------- Workspace split ---------- */
   .workspace { flex: 1; display: flex; min-height: 0; min-width: 0; }
-  @media (max-width: 1300px) {
+  @media (max-width: 1000px) {
     .workspace { flex-direction: column; }
   }
 
@@ -207,6 +190,13 @@
   .wf-text small { font-size: 12px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wf-step.stale .wf-text small { color: var(--warn); }
   .project-note { font-size: 12px; color: var(--text-dim); line-height: 1.5; margin: 6px 2px 0; }
+  .start-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; flex: 0 0 auto; }
+  .start-card { display: flex; flex-direction: column; gap: 4px; text-align: left; font-family: inherit; color: var(--text); background: var(--bg-raised); border: 1px solid var(--border-strong); border-radius: 12px; padding: 14px 16px; cursor: pointer; }
+  .start-card:hover, .start-card:focus-within { border-color: var(--accent); }
+  .start-card.main { border-color: var(--accent); background: var(--accent-soft); }
+  .start-card b { font-size: 15px; } .start-card small { font-size: 12.5px; color: var(--text-dim); line-height: 1.5; }
+  .start-card:disabled { opacity: .6; cursor: default; }
+  .master-more { margin: 2px 0 10px; } .master-more summary { cursor: pointer; font-size: 13px; color: var(--text-dim); padding: 6px 0; } .master-more summary:hover { color: var(--text); }
   .mobile-tabbar { display: none; }
   .mobile-tip { display: none; }
   @media (max-width: 860px) {
@@ -246,10 +236,9 @@
     gap: 12px;
     padding: 18px;
     border-right: 1px solid var(--border);
-    overflow: hidden;
   }
-  @media (max-width: 1300px) {
-    .mixer-pane { flex: 1 1 auto; border-right: none; border-bottom: 1px solid var(--border); overflow: visible; }
+  @media (max-width: 1000px) {
+    .mixer-pane { flex: 1 1 auto; border-right: none; border-bottom: 1px solid var(--border); }
   }
   .mixer-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; row-gap: 4px; flex: 0 0 auto; }
   .mixer-title { font-family: var(--font-display); font-weight: 600; font-size: 17.5px; }
@@ -368,7 +357,9 @@
 
   .mixer-body { display: flex; gap: 12px; flex: 1; min-height: 0; min-width: 0; }
   @media (max-width: 1300px) {
-    .mixer-body { flex-direction: column; }
+    /* channels and master side by side, the selected channel's controls underneath */
+    .mixer-body { flex-wrap: wrap; flex: 0 0 auto; }
+    .channels-col { flex: 1 1 0 !important; min-width: 55% !important; }
   }
 
   /* ---------- Inspector (selected-channel EQ/Pan) ---------- */
@@ -385,7 +376,13 @@
     align-items: center;
     overflow-y: auto;
   }
-  @media (max-width: 1300px) { .inspector-panel { flex: 0 0 auto; width: 100%; } }
+  @media (max-width: 1300px) {
+    .inspector-panel { order: 3; flex: 1 1 100%; width: 100%; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 14px 20px; }
+    .inspector-panel .inspector-eq { flex: 0 1 auto; width: auto; flex-direction: row; gap: 20px; }
+    .inspector-panel .inspector-pan { flex: 1 1 180px; width: auto; max-width: 320px; }
+    .inspector-panel .inspector-fx-box { flex-direction: row; justify-content: center; gap: 28px; max-width: 360px; }
+    .inspector-panel .inspector-humanize-box { max-width: 640px; }
+  }
   .inspector-panel.inspector-empty { justify-content: center; align-items: center; text-align: center; }
   .inspector-hint { font-size: 13px; color: var(--text-faint); line-height: 1.5; }
   .inspector-head { display: flex; align-items: center; gap: 8px; width: 100%; }
@@ -474,10 +471,11 @@
     border-color: rgba(57,230,192,0.35);
   }
   .channel-strip.is-empty { opacity: 0.5; }
+  .channel-strip.is-master.is-empty { opacity: 1; } /* it carries the whole mix even when no finished song is loaded on it */
   .channel-strip.is-empty:hover { opacity: 0.75; }
   .channel-strip.is-empty.is-selected { opacity: 0.8; }
   .channel-strip.is-pinned { flex: 0 0 196px; min-width: 196px; max-width: 208px; }
-  @media (max-width: 1300px) { .channel-strip.is-pinned { flex: 0 0 auto; width: 100%; max-width: none; } }
+  @media (max-width: 860px) { .mixer-body { flex-direction: column; flex-wrap: nowrap; } .channels-col { flex: 0 0 auto !important; } .channel-strip.is-pinned { flex: 0 0 auto; width: 100%; max-width: none; } }
 
   .channels-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
   @media (max-width: 860px) {
@@ -749,9 +747,8 @@
     background: var(--bg-panel);
     min-height: 0;
   }
-  @media (max-width: 1300px) {
-    .assistant-pane { flex: 1 1 auto; min-width: 0; max-width: none; max-height: 640px; }
-  }
+  @media (max-width: 1300px) { .assistant-pane { flex: 0 0 340px; } }
+  @media (max-width: 1000px) { .assistant-pane { flex: 1 1 auto; min-width: 0; max-width: none; } }
 
   .ai-header { display: flex; align-items: center; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--border); flex: 0 0 auto; }
   .ai-avatar {
@@ -771,20 +768,7 @@
     border-radius: 14px;
     border: 1px solid rgba(57,230,192,0.3);
     background: linear-gradient(155deg, rgba(57,230,192,0.12), rgba(140,123,255,0.08));
-    flex: 0 1 auto;
-    min-height: 150px;
-    /* This card grew a lot (GR graphs, presets) without ever getting its own
-       scroll — being a plain flex:0 0 auto block, it simply took whatever
-       height its content needed, squeezing the chat area below it until the
-       chat input row got pushed past the app shell's fixed height and
-       clipped (overflow:hidden there, with no scrollbar to reach it). Capping
-       it and scrolling internally keeps the chat input always reachable. */
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    /* It used to be capped at 52vh, which left the chat log only ~50px once the
-       measurement report was open (messages were squeezed into a sliver under the
-       card). Now the card is the part that shrinks and scrolls, and the chat log
-       below keeps a guaranteed readable height. */
+    flex: 0 0 auto; /* always whole: targets, start button, report and export are the point of this page */
   }
   .master-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
   .master-card-title { font-family: var(--font-display); font-weight: 600; font-size: 16px; }
@@ -885,17 +869,7 @@
   .preset-btn-lufs { font-family: var(--font-mono); font-size: 10px; color: var(--text-faint); }
   .preset-btn.active .preset-btn-lufs { color: var(--accent); }
 
-  .chat-scroll { flex: 1 1 200px; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; min-height: 200px; }
-  @media (max-width: 860px) {
-    /* At this width the page already scrolls freely (app-shell's height is
-       auto, not a fixed viewport box — see the 1300px breakpoint above), so
-       capping the assistant pane at a small fixed height just starves the
-       chat log for space under the (much taller) master-card content above
-       it. Let the pane grow naturally and give the chat log a real minimum
-       instead, so there's always room to actually see/send messages. */
-    .assistant-pane { max-height: none; }
-    .chat-scroll { min-height: 240px; }
-  }
+  .chat-scroll { flex: 1 1 260px; max-height: 420px; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; min-height: 200px; }
   .msg-row { display: flex; gap: 8px; max-width: 90%; }
   .msg-row.user { align-self: flex-end; flex-direction: row-reverse; }
   .msg-avatar {
@@ -1035,8 +1009,8 @@
       Mix<span>Deck</span> AI
     </a>
     <div class="site-nav-links">
-      <a href="index.html#features">서비스 소개</a>
-      <a href="index.html#about">회사 소개</a>
+      <a href="chart.html">차트</a>
+      <a href="contact.html">문의하기</a>
     </div>
     <div class="site-nav-actions" id="navAuthSlot"></div>
   </div>
@@ -4683,7 +4657,7 @@ function App() {
   const goToStep = (n) => {
     const target = n === 1 ? 'step-mix' : n === 2 ? 'step-master' : 'step-export';
     if (n === 1) setMobileTab('mixer'); else setMobileTab('chat');
-    setTimeout(() => { const el = document.getElementById(target); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 60);
+    setTimeout(() => { const el = document.getElementById(target); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
   };
 
   const exportProject = () => {
@@ -4886,6 +4860,13 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [buffers, duration]);
 
+  const openSong = async (file) => { if (!file) return; await handleFileLoad('master', file); goToStep(2); };
+  const [demoLoading, setDemoLoading] = useState(false);
+  const loadDemo = async () => {
+    setDemoLoading(true);
+    await new Promise((res) => setTimeout(res, 30)); // let the label paint before the synthesis blocks
+    try { await handleBatchFiles(window.MD.demoStems()); } finally { setDemoLoading(false); }
+  };
   const handleBatchFiles = async (fileList) => {
     const files = Array.from(fileList || []);
     if (!files.length) return;
@@ -4920,7 +4901,8 @@ function App() {
       if (entry.error) {
         unmatched.push(shortName + ' (압축 해제 실패)');
       } else {
-        const trackId = matchTrackId(entry.name);
+        // one file that names no instrument is a finished song: it belongs on the master channel
+        const trackId = matchTrackId(entry.name) || (entries.length === 1 ? 'master' : null);
         if (!trackId) {
           unmatched.push(shortName);
         } else {
@@ -5131,9 +5113,11 @@ function App() {
       const u = await window.MD.me();
       if (cancelled) return;
       setServerUser(u);
-      const jobId = new URLSearchParams(location.search).get('job');
+      const qs = new URLSearchParams(window.location.search), jobId = qs.get('job');
       if (jobId && u && /^[a-f0-9]{8,32}$/.test(jobId)) { setShowStemModal(true); loadJobStems(jobId); }
     })();
+    const openStep = Number(new URLSearchParams(window.location.search).get('step'));
+    if (openStep === 2 || openStep === 3) goToStep(openStep);
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -5259,10 +5243,6 @@ function App() {
             <IconRedo />
           </button>
           <span className="time-readout font-mono"><b>{formatTime(elapsed)}</b> / {formatTime(duration)}</span>
-          <div className="meta-pills">
-            <span className="meta-pill">128 BPM</span>
-            <span className="meta-pill">C minor</span>
-          </div>
         </div>
       </header>
 
@@ -5316,9 +5296,9 @@ function App() {
 
       <div className="mobile-tabbar">
         <button type="button" className={'mobile-tab' + (mobileTab === 'mixer' ? ' active' : '')} onClick={() => setMobileTab('mixer')}>믹서</button>
-        <button type="button" className={'mobile-tab' + (mobileTab === 'chat' ? ' active' : '')} onClick={() => setMobileTab('chat')}>💬 AI 어시스턴트</button>
+        <button type="button" className={'mobile-tab' + (mobileTab === 'chat' ? ' active' : '')} onClick={() => setMobileTab('chat')}>마스터링 · AI 채팅</button>
       </div>
-      {mobileTab === 'mixer' && <div className="mobile-tip">손가락으로 노브 돌리기 어려우면, "AI 어시스턴트" 탭에서 말로 지시하거나 추천 버튼을 탭 하세요</div>}
+      {mobileTab === 'mixer' && <div className="mobile-tip">손가락으로 노브 돌리기 어려우면, "마스터링 · AI 채팅" 탭에서 말로 지시하거나 추천 버튼을 탭 하세요</div>}
 
       <div className="workspace">
         <section id="step-mix" className={'mixer-pane' + (mobileTab !== 'mixer' ? ' mobile-hidden' : '')}>
@@ -5328,6 +5308,22 @@ function App() {
               <div className="mixer-sub">13 스템 + 4 믹스 그룹 + 마스터 버스 · 채널을 클릭해 EQ·팬을 조절하세요</div>
             </div>
           </div>
+          {!hasAnyAudio && (
+            <div className="start-panel" aria-label="시작하기">
+              <label className="start-card main">
+                <b>완성된 곡 마스터링</b><small>곡 파일 1개를 올리면 바로 마스터링으로 가요</small>
+                <input type="file" accept="audio/*" className="hidden-input" onChange={(e) => { openSong(e.target.files[0]); e.target.value = ''; }} />
+              </label>
+              <button type="button" className="start-card" onClick={() => document.getElementById('batch-file-input').click()}>
+                <b>스템·ZIP으로 믹싱부터</b><small>Suno ZIP이나 악기별 파일을 채널에 나눠 담아요</small>
+              </button>
+              {window.MD && window.MD.demoStems && (
+                <button type="button" className="start-card" onClick={loadDemo} disabled={demoLoading}>
+                  <b>{demoLoading ? '예시 곡 만드는 중…' : '예시 곡으로 먼저 해보기'}</b><small>파일이 없어도 믹싱과 마스터링을 눌러볼 수 있어요 (합성음)</small>
+                </button>
+              )}
+            </div>
+          )}
           <BatchUploadZone onFiles={handleBatchFiles} status={batchStatus} />
           {isMasterOnly && (
             <div className="stem-banner">
@@ -5522,7 +5518,7 @@ function App() {
           </div>
           <div className="mixer-foot">
             <IconSpark width="12" height="12" className="text-[var(--text-faint)]" />
-            채널을 클릭하면 왼쪽 패널에서 EQ·팬을 조절할 수 있어요. 빈 슬롯을 클릭하거나 파일을 드롭해서 업로드하세요.
+            채널을 클릭하면 채널 패널에서 EQ·팬을 조절할 수 있어요. 빈 슬롯을 클릭하거나 파일을 드롭해서 업로드하세요.
           </div>
         </section>
 
@@ -5554,6 +5550,19 @@ function App() {
                 </button>
               ))}
             </div>
+            <button className={'master-btn' + (masteringStatus === 'done' ? ' is-done' : '')} onClick={startMastering} disabled={!hasAnyAudio || masteringStatus === 'running'} title={!hasAnyAudio ? '먼저 트랙이나 믹스 파일을 업로드해주세요' : undefined}>
+              {masteringStatus === 'idle' && (<><IconSpark width="14" height="14" /> 마스터링 시작하기</>)}
+              {masteringStatus === 'running' && '마스터링 진행 중...'}
+              {masteringStatus === 'done' && (<><IconCheck /> 완료 · 다시 실행</>)}
+            </button>
+            {masteringStatus === 'running' && (
+              <>
+                <div className="master-progress"><div className="master-progress-fill" style={{ width: masteringProgress + '%' }} /></div>
+                <div className="master-step">{masteringStep}</div>
+              </>
+            )}
+            {masteringStatus !== 'running' && <MasteringReport report={masterReport} />}
+            <details className="master-more"><summary>세부 조정 (다이내믹 · 포화 · 고음)</summary>
             <div className="dyn-row">
               <span className="gr-label">다이내믹 복원 · 곡의 큰 흐름(벌스↔후렴) 키우기 {dynRestore}%</span>
               <IntensitySlider value={dynRestore} onChange={setDynRestore} size="sm" />
@@ -5578,18 +5587,7 @@ function App() {
                 <GrBars curve={masterGrCurve} />
               </div>
             )}
-            <button className={'master-btn' + (masteringStatus === 'done' ? ' is-done' : '')} onClick={startMastering} disabled={!hasAnyAudio || masteringStatus === 'running'} title={!hasAnyAudio ? '먼저 트랙이나 믹스 파일을 업로드해주세요' : undefined}>
-              {masteringStatus === 'idle' && (<><IconSpark width="14" height="14" /> 마스터링 시작하기</>)}
-              {masteringStatus === 'running' && '마스터링 진행 중...'}
-              {masteringStatus === 'done' && (<><IconCheck /> 완료 · 다시 실행</>)}
-            </button>
-            {masteringStatus === 'running' && (
-              <>
-                <div className="master-progress"><div className="master-progress-fill" style={{ width: masteringProgress + '%' }} /></div>
-                <div className="master-step">{masteringStep}</div>
-              </>
-            )}
-            {masteringStatus !== 'running' && <MasteringReport report={masterReport} />}
+            </details>
             <div className="export-row" id="step-export">
               <label>WAV 형식
                 <select value={exportBits} onChange={(e) => setExportBits(e.target.value)} aria-label="WAV 비트 깊이">

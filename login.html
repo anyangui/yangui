@@ -50,11 +50,13 @@
     return /^[a-z0-9_-]+\.html(\?[A-Za-z0-9_=&.%-]*)?$/i.test(n) ? n : 'account.html';
   }
   var next = safeNext();
+  // admins and members have separate pages; an explicit next (studio, chart...) still wins
+  function dest(u) { if (u && u.role === 'admin') return next === 'account.html' && !/[?&]next=/.test(location.search) ? 'admin.html' : next; return next === 'admin.html' ? 'account.html' : next; }
   document.getElementById('toSignup').href = 'signup.html?next=' + encodeURIComponent(next);
   var nav = await MD.mountNav();
   var box = document.getElementById('box'), form = document.getElementById('form');
   if (!nav.health) { MD.noServerNotice(box); return; }
-  if (nav.user) { location.replace(next); return; }
+  if (nav.user) { location.replace(dest(nav.user)); return; }
   form.hidden = false;
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
@@ -62,8 +64,8 @@
     err.textContent = '';
     btn.disabled = true;
     try {
-      await MD.api('POST', '/api/auth/login', { json: { email: document.getElementById('email').value, password: document.getElementById('password').value } });
-      location.href = next;
+      var r = await MD.api('POST', '/api/auth/login', { json: { email: document.getElementById('email').value, password: document.getElementById('password').value } });
+      location.href = dest(r.user);
     } catch (ex) { err.textContent = ex.message; btn.disabled = false; }
   });
 })();

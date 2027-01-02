@@ -201,11 +201,14 @@ function registerAdmin({ add, db, auth, storage, jobs, mailer, usage, tracks, se
   act('POST', '/api/admin/inquiries/:id/reply', async (ctx, me) => {
     const i = findInquiry(ctx), text = String(ctx.body.text || '').replace(/\r\n/g, '\n').trim();
     if (text.length < 2 || text.length > 5000) throw bad('답장 내용을 2자 이상 5,000자 이하로 적어주세요.');
-    needMail();
-    try { await mailer.send({ to: i.email, subject: '[MixDeck AI] 문의하신 내용에 답변드려요', text: (i.name || '고객') + '님, 안녕하세요.\n\n' + text + '\n\n----- 보내주신 문의 -----\n' + i.message + '\n\n— MixDeck AI' }); }
+    // a member also reads the answer under 내 계정 > 내 문의, so only an answer to a visitor strictly needs mail
+    const mailed = mailer.available();
+    if (!mailed && !i.user_id) needMail();
+    if (mailed) try { await mailer.send({ to: i.email, subject: '[MixDeck AI] 문의하신 내용에 답변드려요', text: (i.name || '고객') + '님, 안녕하세요.\n\n' + text + '\n\n----- 보내주신 문의 -----\n' + i.message + '\n\n— MixDeck AI' }); }
     catch (e) { console.error('reply mail failed:', e.message); throw new HttpError(502, 'mail_failed', '답장을 보내지 못했어요. 메일 설정을 확인해주세요.'); }
     q.replied.run(text, Date.now(), i.id);
-    log.add(me, 'inquiry_replied', '#' + i.id, i.email);
+    log.add(me, 'inquiry_replied', '#' + i.id, i.email + (mailed ? '' : ' / 메일 없이 회원 페이지에만'));
+    return { ok: true, mailed };
   });
   act('DELETE', '/api/admin/inquiries/:id', (ctx, me) => { const i = findInquiry(ctx); q.delInquiry.run(i.id); log.add(me, 'inquiry_deleted', '#' + i.id, i.email); });
 

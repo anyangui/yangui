@@ -156,3 +156,52 @@ test('dashboard numbers match what happened', async () => {
   assert.equal(o.week.signups.now, o.series.signups.slice(23).reduce((a, b) => a + b, 0));
   assert.equal(o.system.mail, true); assert.ok(o.system.disk.freeBytes > 0);
 });
+
+test('the admin console files are only handed to admins', async () => {
+  const m = await mk('looker@example.com'); let mc = '', ac = '';
+  const login = async (email) => (await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'X-MixDeck': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: PW }) })).headers.getSetCookie()[0].split(';')[0];
+  mc = await login('looker@example.com'); ac = await login('boss@example.com');
+  const get = (p, cookie) => fetch(base + p, { redirect: 'manual', headers: cookie ? { Cookie: cookie } : {} });
+  let r = await get('/admin.html'); assert.equal(r.status, 302); assert.equal(r.headers.get('location'), '/login.html?next=admin.html'); assert.equal(await r.text(), '');
+  r = await get('/admin.html', mc); assert.equal(r.status, 302); assert.equal(r.headers.get('location'), '/account.html');
+  for (const c of ['', mc]) assert.equal((await get('/admin.js', c)).status, 404);
+  for (const p of ['/admin.html', '/admin.js']) { r = await get(p, ac); assert.equal(r.status, 200); assert.match(r.headers.get('cache-control'), /no-store/); }
+  for (const p of ['/%61dmin.js', '/./admin.js', '/ADMIN.js', '/admin.js/']) assert.notEqual((await get(p, mc)).status, 200, p);
+  assert.equal(m.id > 0, true);
+});
+
+test('members see their own inquiries with answers, never notes or other people\'s', async () => {
+  const a = await mk('asker@example.com'), b = await mk('other@example.com');
+  assert.equal((await client()('GET', '/api/me/inquiries')).status, 401);
+  await a('POST', '/api/inquiries', { category: 'bug', message: '내 문의입니다' });
+  await client()('POST', '/api/inquiries', { email: 'asker@example.com', category: 'bug', message: '남이 내 이메일로 보낸 문의' });
+  const i = (await admin('GET', '/api/admin/inquiries?q=내 문의입니다')).data.inquiries[0];
+  await admin('PATCH', '/api/admin/inquiries/' + i.id, { note: '내부메모' });
+  assert.equal((await admin('POST', '/api/admin/inquiries/' + i.id + '/reply', { text: '답변입니다' })).data.mailed, true);
+  const r = (await a('GET', '/api/me/inquiries')).data;
+  assert.equal(r.inquiries.length, 1, 'only what was sent while logged in'); assert.equal(r.inquiries[0].reply, '답변입니다'); assert.ok(!JSON.stringify(r).includes('내부메모'));
+  assert.deepEqual((await b('GET', '/api/me/inquiries')).data.inquiries, []);
+});
+
+test('without mail a member can still be answered on the site, a visitor cannot', async () => {
+  const a = await mk('nomail@example.com'), real = app.mailer.available;
+  await a('POST', '/api/inquiries', { category: 'bug', message: '메일 없는 문의' });
+app.db.prepare("INSERT INTO inquiries (email, category, message, created_at) VALUES ('v@example.com', 'bug', '방문자 메일 없는 문의', ?)").run(Date.now()); // direct: the per-address form limit is used up by now
+  const list = (await admin('GET', '/api/admin/inquiries?q=메일 없는')).data.inquiries;
+  app.mailer.available = () => false;
+  try {
+    const mine = list.find((i) => i.email === 'nomail@example.com'), visitor = list.find((i) => i.email === 'v@example.com');
+    assert.equal((await admin('POST', '/api/admin/inquiries/' + mine.id + '/reply', { text: '사이트 답변' })).data.mailed, false);
+    assert.equal((await admin('POST', '/api/admin/inquiries/' + visitor.id + '/reply', { text: '사이트 답변' })).status, 503);
+  } finally { app.mailer.available = real; }
+  assert.equal((await a('GET', '/api/me/inquiries')).data.inquiries[0].reply, '사이트 답변'); assert.equal(mailsTo('nomail@example.com').filter((m) => /답변/.test(m.subject)).length, 0);
+});
+
+test('the reason for hiding a track is shown to its owner only', async () => {
+  const o = await mk('hid@example.com'), x = await mk('nosy@example.com'); const t = (await publish(o, '숨긴 곡')).data.track;
+  await admin('PATCH', '/api/admin/tracks/' + t.id, { status: 'hidden', reason: '권리 확인' });
+  assert.equal((await o('GET', '/api/me/tracks')).data.tracks[0].hideReason, '권리 확인');
+  assert.ok(!JSON.stringify((await x('GET', '/api/tracks/' + t.id)).data).includes('권리 확인'));
+  await admin('PATCH', '/api/admin/tracks/' + t.id, { status: 'published' });
+  assert.ok(!JSON.stringify((await o('GET', '/api/me/tracks')).data).includes('권리 확인'), 'cleared when published again');
+});

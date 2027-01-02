@@ -3,7 +3,7 @@
    then; a real server never uses it. Everything here is sample data kept in this browser. Passwords are never read or
    stored: the password boxes are filled with a fixed sample value and locked. */
 (function () {
-  var KEY = 'mixdeck_preview_v2', H = 3600000, D = 24 * H, SAMPLE_PW = 'preview-only';
+  var KEY = 'mixdeck_preview_v3', H = 3600000, D = 24 * H, SAMPLE_PW = 'preview-only';
   var now = Date.now();
   function seed() {
     return {
@@ -14,15 +14,16 @@
         { id: 3, email: 'member2@example.com', name: '예시 회원 2', role: 'user', createdAt: now - 3 * D, lastLoginAt: now - D, emailVerified: false, blocked: false }
       ],
       inquiries: [
-        { id: 1, email: 'member1@example.com', name: '예시 회원 1', category: 'bug', message: '(예시 문의) 스템 분리가 중간에 멈췄어요.', status: 'new', createdAt: now - 3 * H },
+        { id: 1, email: 'member1@example.com', name: '예시 회원 1', category: 'bug', message: '(예시 문의) 스템 분리가 중간에 멈췄어요.', status: 'new', createdAt: now - 3 * H, userId: 2 },
+        { id: 3, userId: 2, email: 'member1@example.com', name: '예시 회원 1', category: 'general', message: '(예시 문의) 마스터링한 곡을 차트에 올리려면 어떻게 하나요?', status: 'done', createdAt: now - 4 * D, reply: '(예시 답변) 스튜디오에서 내보낸 뒤 "차트에 올리기"를 누르시면 돼요.', repliedAt: now - 3 * D },
         { id: 2, email: 'visitor@example.com', name: '', category: 'business', message: '(예시 문의) 제휴 문의드립니다.', status: 'read', createdAt: now - 2 * D }
       ],
       tracks: [
-        { id: 'a1a1a1a1a1a1a1a1a1a1', userId: 2, title: '예시 곡 A', artist: '예시 회원 1', genre: 'ballad', country: 'KR', mood: '', vocal: 'ai', lyrics: 'human', composition: 'ai', tool: 'Suno', duration: 184, createdAt: now - 2 * D, plays: 24, likes: 5, liked: false, status: 'published' },
-        { id: 'b2b2b2b2b2b2b2b2b2b2', userId: 3, title: '예시 곡 B', artist: '예시 회원 2', genre: 'edm', country: 'US', mood: '', vocal: 'ai', lyrics: 'ai', composition: 'ai', tool: '', duration: 142, createdAt: now - 9 * D, plays: 11, likes: 2, liked: false, status: 'published' }
+        { id: 'a1a1a1a1a1a1a1a1a1a1', userId: 2, title: '예시 곡 A', artist: '예시 회원 1', genre: 'ballad', country: 'KR', mood: '', vocal: 'ai', lyrics: 'human', composition: 'ai', tool: 'Suno', duration: 30, createdAt: now - 2 * D, plays: 24, likes: 5, liked: false, status: 'published' },
+        { id: 'b2b2b2b2b2b2b2b2b2b2', userId: 3, title: '예시 곡 B', artist: '예시 회원 2', genre: 'edm', country: 'US', mood: '', vocal: 'ai', lyrics: 'ai', composition: 'ai', tool: '', duration: 30, createdAt: now - 9 * D, plays: 11, likes: 2, liked: false, status: 'published' }
       ],
       reports: [{ id: 1, trackId: 'b2b2b2b2b2b2b2b2b2b2', reason: 'copyright', message: '(예시 신고) 제 곡과 비슷해요.', status: 'new', createdAt: now - 6 * H }],
-      notices: [{ id: 1, title: '(예시 공지) 베타 서비스 안내', body: '관리자 > 공지에서 끄거나 바꿀 수 있어요.', level: 'info', active: true, endsAt: null, createdAt: now - D }],
+      notices: [{ id: 1, title: '(예시 공지) 베타 서비스 안내', body: '베타 기간에는 모든 기능이 무료예요.', level: 'info', active: true, endsAt: null, createdAt: now - D }],
       settings: { signupOpen: true, separationOpen: true, chartUploadOpen: true, assistantOpen: true, maxJobsPerDay: 10, maxTrackUploadsPerDay: 5, assistantPerDay: 30 },
       jobs: [{ id: 'j1', userId: 2, email: 'member1@example.com', status: 'done', engine: 'demucs-htdemucs', retention: 'once', createdAt: now - 4 * H, startedAt: now - 4 * H, finishedAt: now - 4 * H + 210e3 }, { id: 'j2', userId: 3, email: 'member2@example.com', status: 'failed', engine: 'demucs-htdemucs', retention: '24h', error: '(예시) 오디오를 읽을 수 없어요.', createdAt: now - 9 * H, startedAt: now - 9 * H, finishedAt: now - 9 * H + 8e3 }],
       log: [{ id: 1, admin: 'admin@example.com', action: 'notice_created', target: '(예시 공지) 베타 서비스 안내', detail: '', at: now - D }]
@@ -41,6 +42,21 @@
   function track(id) { return S.tracks.filter(function (t) { return t.id === id && t.status !== 'removed'; })[0] || fail(404, 'not_found', '찾을 수 없어요.'); }
   function dto(t) { var u = me(), mine = !!u && u.id === t.userId; return Object.assign({}, t, { mine: mine, score: t.plays + 3 * t.likes }); }
 
+  // uploaded songs stay in this browser so they can be played back after changing pages
+  function audioStore(mode, fn) {
+    return new Promise(function (res) {
+      if (!window.indexedDB) return res(null);
+      var q = indexedDB.open('mixdeck-preview-audio', 1);
+      q.onupgradeneeded = function () { q.result.createObjectStore('a'); }; q.onerror = function () { res(null); };
+      q.onsuccess = function () { var tx = q.result.transaction('a', mode), r = fn(tx.objectStore('a')); tx.oncomplete = function () { res(r.result || null); q.result.close(); }; tx.onerror = function () { res(null); }; };
+    });
+  }
+  async function trackUrl(id) {
+    var f = await audioStore('readonly', function (st) { return st.get(id); });
+    if (!f) { var k = S.tracks.map(function (t) { return t.id; }).indexOf(id); f = window.MD.demoSong(30, 3 + Math.max(0, k) * 4); }
+    return URL.createObjectURL(f);
+  }
+
   function handle(method, path, o) {
     var url = new URL(path, 'http://x'), p = url.pathname, b = o.json || {}, m, u, t;
     var is = function (k) { return method + ' ' + p === k; };
@@ -50,13 +66,12 @@
       var email = String(b.email || '').trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) fail(400, 'bad_email', '이메일 형식을 확인해주세요.');
       if (S.users.some(function (x) { return x.email === email; })) fail(409, 'email_taken', '이미 가입된 이메일이에요.');
-      // the person trying the preview is its owner, so their first account may open the admin page too
-      u = { id: S.nextId++, email: email, name: String(b.name || '').trim().slice(0, 60), role: S.users.some(function (x) { return x.own; }) ? 'user' : 'admin', own: true, createdAt: Date.now(), lastLoginAt: Date.now(), emailVerified: false, blocked: false };
+      u = { id: S.nextId++, email: email, name: String(b.name || '').trim().slice(0, 60), role: 'user', own: true, createdAt: Date.now(), lastLoginAt: Date.now(), emailVerified: false, blocked: false };
       S.users.unshift(u); S.me = u.id; save(); return { user: u };
     }
     if (is('POST /api/auth/login')) {
       u = S.users.filter(function (x) { return x.email === String(b.email || '').trim().toLowerCase(); })[0];
-      if (!u) fail(401, 'bad_credentials', '미리보기에 없는 이메일이에요. 먼저 가입하거나 admin@example.com으로 들어가 보세요.');
+      if (!u) fail(401, 'bad_credentials', '미리보기에 없는 이메일이에요. 먼저 가입해 주세요.');
       if (u.blocked) fail(403, 'account_blocked', '이용이 정지된 계정이에요. 문의하기로 연락해주세요.');
       u.lastLoginAt = Date.now(); S.me = u.id; save(); return { user: u };
     }
@@ -66,7 +81,7 @@
     if (is('GET /api/jobs')) { need(); return { jobs: [] }; }
     if (is('GET /api/files')) { need(); return { files: [] }; }
     if (is('GET /api/audit')) { need(); return { entries: [] }; }
-    if (is('POST /api/inquiries')) { S.inquiries.unshift({ id: S.nextId++, email: b.email, name: b.name || '', category: b.category || 'general', message: String(b.message || ''), status: 'new', createdAt: Date.now() }); save(); return { ok: true }; }
+    if (is('POST /api/inquiries')) { u = me(); S.inquiries.unshift({ id: S.nextId++, userId: u ? u.id : null, email: b.email, name: b.name || '', category: b.category || 'general', message: String(b.message || ''), status: 'new', createdAt: Date.now() }); save(); return { ok: true }; }
 
     if (is('GET /api/tracks')) {
       var q = url.searchParams, sort = q.get('sort'), list = S.tracks.filter(function (x) {
@@ -76,16 +91,20 @@
       list.sort(function (a, c) { return sort === 'new' ? c.createdAt - a.createdAt : sort === 'discover' ? a.plays - c.plays : c.score - a.score; });
       return { tracks: list };
     }
+    if (is('GET /api/me/inquiries')) { u = need(); return { inquiries: S.inquiries.filter(function (x) { return x.userId === u.id; }).map(function (x) { return { id: x.id, category: x.category, message: x.message, status: x.status, reply: x.reply || '', repliedAt: x.repliedAt, createdAt: x.createdAt }; }) }; }
     if (is('GET /api/me/tracks')) { u = need(); return { tracks: S.tracks.filter(function (x) { return x.userId === u.id && x.status !== 'removed'; }).map(dto) }; }
     if (is('POST /api/tracks')) {
       u = need(); var meta = JSON.parse(decodeURIComponent((o.headers || {})['X-Meta'] || '%7B%7D'));
       t = { id: (Date.now().toString(16) + '00000000000000000000').slice(0, 20), userId: u.id, title: meta.title, artist: meta.artist, genre: meta.genre, country: meta.country || '', mood: meta.mood || '', vocal: meta.vocal, lyrics: meta.lyrics, composition: meta.composition, tool: meta.tool || '', duration: 0, createdAt: Date.now(), plays: 0, likes: 0, liked: false, status: 'published' };
-      S.tracks.unshift(t); save(); return { track: dto(t) };
+      S.tracks.unshift(t); save(); if (o.body) audioStore('readwrite', function (st) { return st.put(o.body, t.id); });
+      return { track: dto(t) };
     }
     if ((m = /^\/api\/tracks\/([0-9a-f]+)(?:\/([a-z-]+))?$/.exec(p))) {
       t = track(m[1]);
       if (!m[2] && method === 'GET') return { track: dto(t) };
       if (!m[2] && method === 'DELETE') { S.tracks.splice(S.tracks.indexOf(t), 1); save(); return { ok: true }; }
+      if (m[2] === 'play-start') return { token: t.id, minSeconds: 15 };
+      if (m[2] === 'play') { t.plays += 1; save(); return { counted: true }; }
       if (m[2] === 'like') { need(); var on = method === 'POST'; if (on !== t.liked) { t.liked = on; t.likes += on ? 1 : -1; save(); } return { ok: true }; }
       if (m[2] === 'report') { S.reports.unshift({ id: S.nextId++, trackId: t.id, reason: b.reason, message: b.message || '', status: 'new', createdAt: Date.now() }); save(); return { ok: true }; }
     }
@@ -132,14 +151,14 @@
       }
       if ((m = /^\/api\/admin\/inquiries\/(\d+)(\/reply)?$/.exec(p))) {
         var iq = S.inquiries.filter(function (x) { return x.id === Number(m[1]); })[0] || fail(404, 'not_found', '찾을 수 없어요.');
-        if (m[2]) fail(503, 'mail_unavailable', '미리보기에서는 메일을 보내지 않아요. 서버에서 메일을 설정하면 답장이 발송돼요.');
+        if (m[2]) { if (!iq.userId) fail(503, 'mail_unavailable', '미리보기에서는 메일을 보내지 않아요. 회원이 보낸 문의에는 답장을 남길 수 있어요.'); iq.reply = b.text; iq.repliedAt = Date.now(); iq.status = 'done'; log('inquiry_replied', '#' + iq.id, iq.email); return { ok: true, mailed: false }; }
         if (method === 'DELETE') { S.inquiries.splice(S.inquiries.indexOf(iq), 1); log('inquiry_deleted', '#' + iq.id); return { ok: true }; }
         if (b.status && b.status !== iq.status) { iq.status = b.status; log('inquiry_status', '#' + iq.id, b.status); } if (b.note !== undefined) iq.note = b.note; save(); return { ok: true };
       }
       if ((m = /^\/api\/admin\/tracks\/([0-9a-f]+)$/.exec(p))) {
         t = track(m[1]);
         if (b.featured !== undefined) { t.featured = b.featured; log(b.featured ? 'track_featured' : 'track_unfeatured', t.title); return { ok: true }; }
-        t.status = b.status; if (b.status !== 'published') t.featured = false; S.reports.forEach(function (x) { if (x.trackId === t.id) x.status = 'done'; }); log('track_' + b.status, t.title, b.reason); return { ok: true, notified: false };
+        t.status = b.status; t.hideReason = b.status === 'hidden' ? b.reason || '' : ''; if (b.status !== 'published') t.featured = false; S.reports.forEach(function (x) { if (x.trackId === t.id) x.status = 'done'; }); log('track_' + b.status, t.title, b.reason); return { ok: true, notified: false };
       }
       if ((m = /^\/api\/admin\/users\/(\d+)(?:\/(logout|mail))?$/.exec(p))) {
         u = S.users.filter(function (x) { return x.id === Number(m[1]); })[0] || fail(404, 'not_found', '찾을 수 없어요.');
@@ -160,12 +179,20 @@
   window.MDPreview = {
     health: { ok: true, preview: true, version: 'preview', auth: true, mail: { available: false }, requireVerifiedEmail: false, assistant: { available: false }, separation: { available: false, engine: 'preview', note: '미리보기에서는 쓸 수 없어요' }, limits: { maxUploadMB: 200, maxDurationSec: 900, maxJobsPerDay: 10, retentionHours: 24, maxTrackMB: 60 } },
     api: function (method, path, opts) { return new Promise(function (res, rej) { setTimeout(function () { try { res(JSON.parse(JSON.stringify(handle(method, path, opts || {})))); } catch (e) { rej(e); } }, 120); }); },
+    trackUrl: trackUrl,
     decorate: function () {
       var main = document.querySelector('main.page');
       if (main && !document.getElementById('previewBanner')) {
         var d = document.createElement('div'); d.className = 'notice warn preview-banner'; d.id = 'previewBanner';
-        d.innerHTML = '<b>미리보기 · 예시 데이터</b> 서버 없이 화면과 흐름을 눌러보는 모드예요. 실제 회원가입이 아니고, 입력한 내용은 이 브라우저에만 남아요. <button type="button" class="btn btn-ghost btn-sm">처음 상태로</button>';
-        d.querySelector('button').addEventListener('click', function () { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } S = seed(); location.href = 'signup.html' + (/[?&]preview=1/.test(location.search) ? '?preview=1' : ''); });
+        var adm = (me() || {}).role === 'admin', qs = /[?&]preview=1/.test(location.search) ? '?preview=1' : '';
+        d.innerHTML = '<b>미리보기 · 예시 데이터</b> 실제 회원가입이 아니고, 입력한 내용은 이 브라우저에만 남아요. 실제 사이트에는 아래 전환 버튼이 없어요.<div class="preview-switch"><button type="button" class="btn btn-ghost btn-sm" data-as="user" aria-pressed="' + (!!me() && !adm) + '">회원으로 보기</button><button type="button" class="btn btn-ghost btn-sm" data-as="admin" aria-pressed="' + adm + '">관리자로 보기</button><button type="button" class="btn btn-ghost btn-sm" data-as="">처음 상태로</button></div>';
+        d.addEventListener('click', function (e) {
+          var as = e.target.getAttribute('data-as'); if (as === null) return;
+          if (!as) { try { localStorage.removeItem(KEY); } catch (x) { /* ignore */ } S = seed(); location.href = 'signup.html' + qs; return; }
+          // as a member: the account made here, or the sample member; as an admin: the sample operator
+          var u = S.users.filter(function (x) { return !x.blocked && (as === 'admin' ? x.role === 'admin' : x.own && x.role === 'user'); })[0] || S.users.filter(function (x) { return !x.blocked && x.role === as; })[0];
+          if (!u) return; S.me = u.id; save(); location.href = (as === 'admin' ? 'admin.html' : 'account.html') + qs;
+        });
         main.insertBefore(d, main.firstChild);
       }
       document.querySelectorAll('input[type=password]').forEach(function (i) {
@@ -173,7 +200,7 @@
         if (!i.parentNode.querySelector('.preview-pw')) i.insertAdjacentHTML('afterend', '<p class="field-hint preview-pw">미리보기용 값이에요. 실제 비밀번호는 입력받지 않아요.</p>');
       });
       var em = document.getElementById('email');
-      if (em && !em.value && /login\.html/.test(location.pathname)) { var own = S.users.filter(function (x) { return x.own; })[0]; em.value = own ? own.email : 'admin@example.com'; }
+      if (em && !em.value && /login\.html/.test(location.pathname)) { var own = S.users.filter(function (x) { return x.own; })[0]; em.value = /next=admin/.test(location.search) ? 'admin@example.com' : own ? own.email : 'member1@example.com'; }
     }
   };
   syncHealth();

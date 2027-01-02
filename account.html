@@ -22,39 +22,76 @@
     <div class="site-nav-actions" id="navAuthSlot"><a class="nav-btn primary" href="studio.html">스튜디오 열기</a></div>
   </div>
 </nav>
-<main class="page">
+<main class="page mem">
 
-<h1 class="page-title">내 계정</h1>
-<p class="page-sub">서버에 올린 곡과 스템 분리 결과를 확인하고 언제든 직접 삭제할 수 있어요.</p>
+<h1 class="page-title" id="hello">내 계정</h1>
 <div id="box"></div>
-<div id="app" hidden>
-  <div class="card">
-    <div class="row space"><div><h2>내 곡 · 스템 분리 작업</h2><p class="card-sub" style="margin-bottom:0">모든 파일은 올린 시점부터 <b id="retHours">24</b>시간이 지나면 자동으로 삭제돼요. 원본은 분리가 끝나면 바로 삭제되고, 결과(스템)만 남아요.</p></div>
-      <button class="btn btn-danger btn-sm" id="delAll" type="button">내 파일 전부 지금 삭제</button></div>
-    <div id="jobs" style="margin-top:16px"></div>
-  </div>
-  <div class="card">
-    <h2>삭제 기록</h2>
-    <p class="card-sub">삭제가 실제로 이루어진 시각을 확인할 수 있어요. (최근 100건)</p>
-    <div class="table-wrap"><table class="table"><thead><tr><th>시각</th><th>내용</th><th>대상</th></tr></thead><tbody id="audit"></tbody></table></div>
-  </div>
-  <div class="card">
-    <div class="row space"><h2>내 정보</h2><div class="row"><a class="btn btn-ghost btn-sm" id="adminLink" href="admin.html" hidden>관리자</a><button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">로그아웃</button></div></div>
-    <p class="card-sub" style="margin-bottom:6px">이메일: <b id="meEmail"></b> <span id="verBadge" class="faint"></span></p>
-    <div id="verRow" hidden style="margin-bottom:14px"><button class="btn btn-ghost btn-sm" id="resendVer" type="button">인증 메일 다시 받기</button></div>
-    <div class="field"><label for="meName">닉네임</label><div class="row"><input class="input grow" id="meName" maxlength="60"><button class="btn btn-ghost btn-sm" id="saveName" type="button">저장</button></div></div>
-    <h2 style="margin-top:20px">비밀번호 변경</h2>
-    <div class="field" style="margin-top:10px"><label for="pwCur">현재 비밀번호</label><input class="input" id="pwCur" type="password" autocomplete="current-password"></div>
-    <div class="field"><label for="pwNew">새 비밀번호 (8자 이상)</label><input class="input" id="pwNew" type="password" autocomplete="new-password"></div>
-    <p class="form-error" id="pwErr"></p>
-    <button class="btn btn-ghost btn-sm" id="savePw" type="button">비밀번호 변경</button>
-  </div>
-  <div class="card danger">
-    <h2>계정 삭제</h2>
-    <p class="card-sub">계정, 서버에 남아 있는 모든 파일, 로그인 정보를 삭제해요. 되돌릴 수 없어요.</p>
-    <div class="field"><label for="delPw">비밀번호 확인</label><input class="input" id="delPw" type="password" autocomplete="current-password"></div>
-    <p class="form-error" id="delErr"></p>
-    <button class="btn btn-danger btn-sm" id="delAccount" type="button">계정과 모든 데이터 삭제</button>
+<div id="app" class="adm-layout" hidden>
+  <nav class="adm-nav" id="menu" aria-label="내 계정 메뉴">
+    <button data-tab="home" type="button">홈</button>
+    <button data-tab="songs" type="button">내 곡</button>
+    <button data-tab="files" type="button">스템 분리</button>
+    <button data-tab="ask" type="button">내 문의</button>
+    <button data-tab="me" type="button">내 정보</button>
+  </nav>
+  <div>
+  <section data-view="home" hidden>
+    <div id="alerts"></div>
+    <div class="stat-grid" id="stats"></div>
+    <div class="card" style="margin-top:18px"><h2>만들기</h2><p class="card-sub" style="margin-bottom:0" id="resume">설치 없이 브라우저에서 바로 작업해요.</p>
+      <div class="mem-go">
+        <a class="main" href="studio.html?step=2"><b>자동 마스터링</b><small>목표 음량(LUFS)에 맞추고 결과를 수치로 확인해요</small></a>
+        <a href="studio.html"><b>믹서</b><small>13개 채널의 볼륨·EQ·팬·리버브를 조절해요</small></a>
+        <a href="studio.html"><b>AI 보컬 질감 보정</b><small>쇳소리와 기계적인 느낌을 줄여요</small></a>
+        <a href="studio.html?step=2"><b>말로 믹싱하기</b><small>채팅이나 음성으로 "보컬 키워줘"라고 말해요</small></a>
+        <a href="studio.html"><b>스템 자동 분리</b><small>완성곡을 보컬·드럼·베이스·기타로 나눠요</small></a>
+        <a href="abtest.html"><b>비교 청취</b><small>원곡과 결과를 이름을 가리고 들어봐요</small></a>
+      </div>
+    </div>
+    <div class="card"><h2>공개하고 듣기</h2>
+      <div class="mem-go"><a href="publish.html"><b>차트에 곡 올리기</b><small>완성한 곡을 공개해요</small></a><a href="chart.html"><b>차트 듣기</b><small>신곡과 인기곡, 나라별 차트를 들어요</small></a><a href="contact.html"><b>문의하기</b><small>궁금한 점을 물어봐요</small></a></div>
+    </div>
+  </section>
+  <section data-view="songs" hidden>
+    <div class="card"><div class="row space"><div><h2>차트에 올린 내 곡</h2><p class="card-sub" style="margin-bottom:0">청취자와 좋아요 수는 차트와 같은 기준으로 세요.</p></div><a class="btn btn-primary btn-sm" href="publish.html">새 곡 올리기</a></div><div id="songs" style="margin-top:16px"></div></div>
+  </section>
+  <section data-view="files" hidden>
+    <div class="card">
+      <div class="row space"><div class="grow"><h2>스템 분리 작업과 파일</h2><p class="card-sub" style="margin-bottom:0">모든 파일은 올린 시점부터 <b id="retHours">24</b>시간이 지나면 자동으로 삭제돼요. 원본은 분리가 끝나면 바로 삭제되고, 결과(스템)만 남아요.</p></div>
+        <button class="btn btn-danger btn-sm" id="delAll" type="button">내 파일 전부 지금 삭제</button></div>
+      <div id="jobs" style="margin-top:16px"></div>
+    </div>
+    <div class="card">
+      <h2>활동·삭제 기록</h2>
+      <p class="card-sub">파일이 실제로 삭제된 시각을 확인할 수 있어요. (최근 100건)</p>
+      <div class="table-wrap"><table class="table"><thead><tr><th>시각</th><th>내용</th><th>대상</th></tr></thead><tbody id="audit"></tbody></table></div>
+    </div>
+  </section>
+  <section data-view="ask" hidden>
+    <div class="card"><div class="row space"><div><h2>내 문의</h2><p class="card-sub" style="margin-bottom:0">로그인한 상태로 보낸 문의와 답변이 여기에 모여요.</p></div><a class="btn btn-primary btn-sm" href="contact.html">새 문의 보내기</a></div><div id="asks" style="margin-top:16px"></div></div>
+  </section>
+  <section data-view="me" hidden>
+    <div class="card">
+      <div class="row space"><h2>내 정보</h2><button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">로그아웃</button></div>
+      <p class="card-sub" style="margin-bottom:6px">이메일: <b id="meEmail"></b> <span id="verBadge" class="faint"></span></p>
+      <div id="verRow" hidden style="margin-bottom:14px"><button class="btn btn-ghost btn-sm" id="resendVer" type="button">인증 메일 다시 받기</button></div>
+      <div class="field"><label for="meName">닉네임</label><div class="row"><input class="input grow" id="meName" maxlength="60"><button class="btn btn-ghost btn-sm" id="saveName" type="button">저장</button></div></div>
+    </div>
+    <div class="card">
+      <h2>비밀번호 변경</h2>
+      <div class="field" style="margin-top:10px"><label for="pwCur">현재 비밀번호</label><input class="input" id="pwCur" type="password" autocomplete="current-password"></div>
+      <div class="field"><label for="pwNew">새 비밀번호 (8자 이상)</label><input class="input" id="pwNew" type="password" autocomplete="new-password"></div>
+      <p class="form-error" id="pwErr"></p>
+      <button class="btn btn-ghost btn-sm" id="savePw" type="button">비밀번호 변경</button>
+    </div>
+    <div class="card danger">
+      <h2>계정 삭제</h2>
+      <p class="card-sub">계정, 차트에 올린 곡, 서버에 남아 있는 모든 파일, 로그인 정보를 삭제해요. 되돌릴 수 없어요.</p>
+      <div class="field"><label for="delPw">비밀번호 확인</label><input class="input" id="delPw" type="password" autocomplete="current-password"></div>
+      <p class="form-error" id="delErr"></p>
+      <button class="btn btn-danger btn-sm" id="delAccount" type="button">계정과 모든 데이터 삭제</button>
+    </div>
+  </section>
   </div>
 </div>
 
@@ -72,14 +109,15 @@
   if (!nav.health) { MD.noServerNotice(box); return; }
   if (!nav.user) { location.replace('login.html?next=account.html'); return; }
   app.hidden = false;
+  var unverified = false;
   document.getElementById('retHours').textContent = nav.health.limits.retentionHours;
   document.getElementById('meEmail').textContent = nav.user.email;
-  document.getElementById('adminLink').hidden = nav.user.role !== 'admin';
+  document.getElementById('hello').textContent = (nav.user.name || '회원') + '님, 안녕하세요';
   document.getElementById('logoutBtn').addEventListener('click', async function () { try { await MD.api('POST', '/api/auth/logout'); } catch (e) { /* ignore */ } location.href = 'index.html'; });
   (function () {
     var badge = document.getElementById('verBadge'), row = document.getElementById('verRow');
     if (nav.user.emailVerified) { badge.textContent = '· 인증 완료'; return; }
-    badge.textContent = '· 인증 전';
+    badge.textContent = '· 인증 전'; unverified = true;
     if (nav.health.mail && nav.health.mail.available) {
       row.hidden = false;
       document.getElementById('resendVer').addEventListener('click', async function () {
@@ -92,7 +130,7 @@
   var timer = null;
   var ACTION = {
     upload_received: '파일 업로드', input_deleted_after_job: '원본 삭제 (분리 완료 직후)', deleted_after_download: '다운로드 후 삭제',
-    user_deleted: '직접 삭제', expired_deleted: '보관 기간 만료로 자동 삭제', account_deleted_file: '계정 삭제로 파일 삭제', account_deleted: '계정 삭제'
+    user_deleted: '직접 삭제', expired_deleted: '보관 기간 만료로 자동 삭제', track_published: '차트에 곡 올림', track_deleted: '내 곡 삭제', track_auto_hidden: '신고로 곡이 비공개됨', track_removed_by_admin: '운영자가 곡 삭제', password_reset: '비밀번호 재설정', account_blocked: '이용 정지됨', account_unblocked: '이용 정지 해제됨', account_deleted_file: '계정 삭제로 파일 삭제', account_deleted: '계정 삭제'
   };
   var STATUS = { queued: ['대기 중', 'warn'], running: ['분리 중', 'warn'], done: ['완료', 'ok'], failed: ['실패', 'bad'] };
   var STEM = { vocals: '보컬', drums: '드럼', bass: '베이스', other: '기타(그 외 악기)' };
@@ -136,7 +174,53 @@
     }).join('') : '<tr><td colspan="3" class="muted">아직 기록이 없어요.</td></tr>';
   }
   async function refresh() { await loadJobs(); await loadAudit(); }
-  await refresh();
+
+  var $ = function (id) { return document.getElementById(id); }, esc = MD.esc;
+  var CAT = { general: '일반', bug: '오류', account: '계정', privacy: '개인정보', business: '제휴', copyright: '저작권·곡 신고' };
+  var songs = [], asks = [];
+  function songBadge(t) { return t.status === 'published' ? '<span class="badge ok">공개 중</span>' : '<span class="badge warn">비공개</span>'; }
+  function hideText(t) { return t.hideReason ? '운영자가 비공개로 바꿨어요. 사유: ' + t.hideReason : '신고 확인 중이거나 운영자가 비공개로 바꾼 상태예요. 궁금한 점은 문의하기로 알려주세요.'; }
+  async function loadSongs() {
+    songs = (await MD.api('GET', '/api/me/tracks')).tracks;
+    $('songs').innerHTML = songs.length ? songs.map(function (t) {
+      return '<div class="job"><div class="row space"><div class="grow"><b>' + esc(t.title) + '</b> ' + songBadge(t) + '<div class="faint" style="font-size:12.5px;margin-top:3px">' + esc(t.artist) + ' · ' + MD.fmtDate(t.createdAt) + '</div></div>' +
+        '<span class="mem-num"><b>' + t.plays + '</b> 청취자</span><span class="mem-num"><b>' + t.likes + '</b> 좋아요</span>' +
+        (t.status === 'published' ? '<a class="btn btn-ghost btn-sm" href="chart.html#t=' + esc(t.id) + '">차트에서 보기</a>' : '') + '<button class="btn btn-danger btn-sm" data-del-song="' + esc(t.id) + '" type="button">삭제</button></div>' +
+        (t.status === 'hidden' ? '<p class="adm-note" style="margin:10px 0 0">' + esc(hideText(t)) + '</p>' : '') + '</div>';
+    }).join('') : '<p class="muted">아직 올린 곡이 없어요. 스튜디오에서 마스터링한 곡을 차트에 올려보세요.</p>';
+  }
+  async function loadAsks() {
+    asks = (await MD.api('GET', '/api/me/inquiries')).inquiries;
+    $('asks').innerHTML = asks.length ? asks.map(function (i) {
+      var st = i.reply ? ['답변 완료', 'ok'] : i.status === 'new' ? ['접수됨', 'warn'] : i.status === 'read' ? ['확인 중', 'warn'] : ['처리 완료', 'ok'];
+      return '<div class="job"><div class="row space"><div><span class="badge">' + (CAT[i.category] || '일반') + '</span> <span class="badge ' + st[1] + '">' + st[0] + '</span></div><span class="faint" style="font-size:12.5px">' + MD.fmtDate(i.createdAt) + '</span></div><p class="adm-msg">' + esc(i.message) + '</p>' +
+        (i.reply ? '<div class="adm-reply" style="margin:0"><b>답변</b> <span class="faint">' + MD.fmtDate(i.repliedAt) + '</span><p class="adm-msg" style="margin-bottom:0">' + esc(i.reply) + '</p></div>' : '') + '</div>';
+    }).join('') : '<p class="muted">보낸 문의가 없어요.</p>';
+  }
+  function drawHome() {
+    var sum = function (k) { return songs.reduce(function (a, t) { return a + (t[k] || 0); }, 0); };
+    var stat = function (label, n, tab) { return '<button type="button" class="stat" data-go="' + tab + '"><span class="muted">' + label + '</span><b>' + n.toLocaleString('ko-KR') + '</b></button>'; };
+    $('stats').innerHTML = stat('올린 곡', songs.length, 'songs') + stat('곡별 청취자 합계', sum('plays'), 'songs') + stat('받은 좋아요', sum('likes'), 'songs') + stat('답변 온 문의', asks.filter(function (i) { return i.reply; }).length, 'ask');
+    var a = [], hid = songs.filter(function (t) { return t.status === 'hidden'; });
+    if (unverified && nav.health.mail && nav.health.mail.available) a.push('<b>이메일 인증 전이에요.</b> 인증 메일의 링크를 열어주세요. <button type="button" class="btn btn-ghost btn-sm" data-go="me">인증 메일 다시 받기</button>');
+    try { var pre = JSON.parse(localStorage.getItem('mixdeck_presets_v1') || '[]'); if (localStorage.getItem('mixdeck_mix_v1')) $('resume').textContent = '이 브라우저에 마지막 믹스 설정이 저장돼 있어요.' + (pre.length ? ' 내 프리셋 ' + pre.length + '개' : '') + ' 스튜디오를 열고 같은 파일을 올리면 이어서 작업할 수 있어요.'; } catch (e) { /* storage blocked */ }
+    if (hid.length) a.push('<b>비공개 상태인 곡이 ' + hid.length + '곡 있어요.</b> <button type="button" class="btn btn-ghost btn-sm" data-go="songs">사유 보기</button>');
+    $('alerts').innerHTML = a.map(function (t) { return '<div class="notice warn">' + t + '</div>'; }).join('');
+  }
+  var TABS = ['home', 'songs', 'files', 'ask', 'me'];
+  function go(t) {
+    if (TABS.indexOf(t) < 0) t = 'home';
+    if (location.hash !== '#' + t) history.replaceState(null, '', location.pathname + location.search + '#' + t);
+    document.querySelectorAll('[data-view]').forEach(function (v) { v.hidden = v.getAttribute('data-view') !== t; });
+    document.querySelectorAll('#menu [data-tab]').forEach(function (b) { var on = b.getAttribute('data-tab') === t; b.classList.toggle('active', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  }
+  app.addEventListener('click', function (e) { var b = e.target.closest('[data-tab],[data-go]'); if (b) go(b.getAttribute('data-tab') || b.getAttribute('data-go')); });
+  window.addEventListener('hashchange', function () { go(location.hash.slice(1)); });
+  go(location.hash.slice(1));
+  $('songs').addEventListener('click', async function (e) {
+    var id = e.target.getAttribute('data-del-song'); if (!id || !confirm('이 곡을 차트와 서버에서 영구 삭제할까요? 되돌릴 수 없어요.')) return;
+    try { await MD.api('DELETE', '/api/tracks/' + id); MD.toast('삭제했어요'); await loadSongs(); drawHome(); await loadAudit(); } catch (ex) { MD.toast(ex.message); }
+  });
 
   document.getElementById('jobs').addEventListener('click', async function (e) {
     var f = e.target.getAttribute('data-del-file'), j = e.target.getAttribute('data-del-job');
@@ -156,7 +240,7 @@
     var err = document.getElementById('pwErr'); err.textContent = '';
     try {
       await MD.api('POST', '/api/me/password', { json: { current: document.getElementById('pwCur').value, next: document.getElementById('pwNew').value } });
-      alert('비밀번호를 바꿨어요. 다시 로그인해주세요.'); location.href = 'login.html?next=account.html';
+      alert('비밀번호를 바꿨어요. 다시 로그인해주세요.'); location.href = 'login.html';
     } catch (ex) { err.textContent = ex.message; }
   });
   document.getElementById('delAccount').addEventListener('click', async function () {
@@ -165,6 +249,8 @@
     try { await MD.api('DELETE', '/api/me', { json: { password: document.getElementById('delPw').value } }); alert('계정을 삭제했어요.'); location.href = 'index.html'; }
     catch (ex) { err.textContent = ex.message; }
   });
+  try { await Promise.all([refresh(), loadSongs(), loadAsks()]); } catch (ex) { MD.toast(ex.message); }
+  drawHome();
 })();
 </script>
 </body>

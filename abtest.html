@@ -59,6 +59,7 @@
 <div id="toast-root"></div>
 <script src="md-client.js"></script>
 <script>
+MD.mountNav();
 (function () {
   var ctx = null, versions = [], order = [], current = -1, playing = false, startedAt = 0, pausedAt = 0, sources = [], gains = [], picks = [], raf = 0;
   var $ = function (id) { return document.getElementById(id); };

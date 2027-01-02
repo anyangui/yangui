@@ -93,6 +93,7 @@ function createTracks({ db, storage, helpers, add, usage, mailer, settings, log 
     liked: liked ? liked.has(t.id) : false,
     mine: !!(ctx && ctx.user && ctx.user.id === t.user_id),
     status: ctx && ctx.user && ctx.user.id === t.user_id ? t.status : undefined,
+    hideReason: ctx && ctx.user && ctx.user.id === t.user_id && t.status === 'hidden' ? t.hide_reason || '' : undefined, // owner only
   });
 
   function viewerKey(ctx) {
@@ -295,6 +296,7 @@ function createTracks({ db, storage, helpers, add, usage, mailer, settings, log 
   const qAdminUser = adminTracks('t.user_id = ? ORDER BY t.created_at DESC LIMIT 50');
   const adminDto = (t) => ({ id: t.id, title: t.title, artist: t.artist, genre: t.genre, country: t.country, vocal: t.vocal, lyrics: t.lyrics, composition: t.composition, tool: t.tool, plan: t.plan, status: t.status, featured: !!t.featured_at, duration: t.duration, size: t.size, createdAt: t.created_at, ownerId: t.user_id, ownerEmail: t.owner_email, plays: t.plays_all, likes: t.likes_all, reports: t.reports_all });
   const setFeatured = db.prepare('UPDATE tracks SET featured_at = ? WHERE id = ?');
+  const setHideReason = db.prepare('UPDATE tracks SET hide_reason = ? WHERE id = ?');
   const ownerMail = db.prepare('SELECT email, name FROM users WHERE id = ?');
 
   // ---- admin moderation ----
@@ -330,7 +332,7 @@ function createTracks({ db, storage, helpers, add, usage, mailer, settings, log 
     if (!['published', 'hidden', 'removed'].includes(status)) throw new HttpError(400, 'bad_status', '상태 값이 올바르지 않아요.');
     const reason = clampText(b.reason, 300), owner = ownerMail.get(row.user_id);
     if (status === 'removed') removeTrack(row, 'track_removed_by_admin', ctx.ip);
-    else { q.setStatus.run(status, row.id); if (status === 'hidden') setFeatured.run(null, row.id); }
+    else { q.setStatus.run(status, row.id); setHideReason.run(status === 'hidden' ? reason || null : null, row.id); if (status === 'hidden') setFeatured.run(null, row.id); }
     q.reportsDone.run(row.id);
     log.add(me, 'track_' + status, row.title, row.id + (reason ? ' / ' + reason : ''));
     let notified = false;

@@ -52,7 +52,7 @@
     var n = new URLSearchParams(location.search).get('next') || '';
     return /^[a-z0-9_-]+\.html(\?[A-Za-z0-9_=&.%-]*)?$/i.test(n) ? n : 'account.html';
   }
-  var next = safeNext();
+  var next = safeNext(); if (next === 'admin.html') next = 'account.html'; // signing up never leads to the admin console
   document.getElementById('toLogin').href = 'login.html?next=' + encodeURIComponent(next);
   var nav = await MD.mountNav();
   var box = document.getElementById('box'), form = document.getElementById('form');

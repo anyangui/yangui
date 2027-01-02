@@ -35,7 +35,7 @@
   <div class="field"><label for="email">답변 받을 이메일</label><input class="input" id="email" type="email" autocomplete="email" required></div>
   <div class="field"><label for="message">문의 내용</label><textarea class="textarea" id="message" maxlength="5000" placeholder="어떤 화면에서 무엇을 했을 때 어떤 일이 생겼는지 적어주시면 빨리 확인할 수 있어요."></textarea><div class="field-hint">음원 파일 자체는 첨부하지 않아도 돼요. 필요하면 답변 메일로 따로 요청드릴게요.</div></div>
   <p class="form-error" id="err" role="alert"></p>
-  <p class="form-ok" id="ok" hidden>문의가 접수됐어요. 남겨주신 이메일로 답변드릴게요.</p>
+  <p class="form-ok" id="ok" hidden>문의가 접수됐어요. 남겨주신 이메일로 답변드릴게요.<span id="okMember" hidden> 답변은 <a href="account.html#ask">내 문의</a>에서도 볼 수 있어요.</span></p>
   <button class="btn btn-primary" id="submit" type="submit">보내기</button>
 </form>
 <h2 class="page-title" style="font-size:22px;margin:36px 0 14px">자주 묻는 질문</h2>
@@ -68,7 +68,7 @@
     err.textContent = ''; ok.hidden = true; btn.disabled = true;
     try {
       await MD.api('POST', '/api/inquiries', { json: { category: document.getElementById('category').value, name: document.getElementById('name').value, email: document.getElementById('email').value, message: document.getElementById('message').value } });
-      ok.hidden = false; document.getElementById('message').value = '';
+      ok.hidden = false; document.getElementById('okMember').hidden = !nav.user; document.getElementById('message').value = '';
     } catch (ex) { err.textContent = ex.message; }
     btn.disabled = false;
   });

@@ -1,10 +1,12 @@
 /* Admin console. All data comes from /api/admin/* (or md-preview.js when there is no server). */
 (async function () {
-  var nav = await MD.mountNav();
+  var health = await MD.health(), nav = { health: health, user: health ? await MD.me() : null };
   var $ = function (id) { return document.getElementById(id); }, esc = MD.esc, panel = $('panel'), dlg = $('dlg'), tip = $('tip');
   if (!nav.health) { MD.noServerNotice($('box')); return; }
   if (!nav.user) { location.replace('login.html?next=admin.html'); return; }
-  if (nav.user.role !== 'admin') { $('box').innerHTML = '<div class="notice warn">관리자 권한이 필요한 페이지예요.</div>'; return; }
+  if (nav.user.role !== 'admin') { location.replace('account.html'); return; } // members have their own page
+  $('who').textContent = nav.user.email;
+  $('out').addEventListener('click', async function () { try { await MD.api('POST', '/api/auth/logout'); } catch (e) { /* ignore */ } location.href = 'index.html'; });
   $('app').hidden = false;
 
   var CAT = { general: '일반', bug: '오류', account: '계정', privacy: '개인정보', business: '제휴', copyright: '저작권·곡 신고' };
@@ -194,12 +196,12 @@
     'track-set': async function (d) {
       var body = { status: d.v };
       if (d.v !== 'published') {
-        var gone = d.v === 'removed', v = await ask({ title: '"' + d.title + '" ' + (gone ? '영구 삭제' : '비공개'), text: gone ? '서버에서 파일까지 지워지고 되돌릴 수 없어요.' : '차트에서 숨겨지고, 나중에 다시 공개할 수 있어요.', danger: gone, ok: gone ? '영구 삭제' : '비공개', fields: [{ name: 'reason', label: '사유', type: 'area', max: 300 }, { name: 'notify', label: '올린 회원에게 사유를 메일로 알리기', type: 'check', value: true }] });
+        var gone = d.v === 'removed', v = await ask({ title: '"' + d.title + '" ' + (gone ? '영구 삭제' : '비공개'), text: gone ? '서버에서 파일까지 지워지고 되돌릴 수 없어요.' : '차트에서 숨겨지고, 나중에 다시 공개할 수 있어요.', danger: gone, ok: gone ? '영구 삭제' : '비공개', fields: [{ name: 'reason', label: gone ? '사유' : '사유 (올린 회원의 내 곡 화면에도 보여요)', type: 'area', max: 300 }, { name: 'notify', label: '올린 회원에게 사유를 메일로 알리기', type: 'check', value: true }] });
         if (!v) return reopen(d); body.reason = v.reason; body.notify = v.notify;
       }
       await call('PATCH', '/api/admin/tracks/' + d.id, body, function (r) { return '처리했어요' + (body.notify ? (r.notified ? ' · 메일을 보냈어요' : ' · 메일은 보내지 못했어요') : ''); }); after(d);
     },
-    reply: async function (d) { var v = await ask({ title: '답장하기', text: d.email + '(으)로 메일을 보내고, 문의를 처리 완료로 바꿔요. 원래 문의 내용도 함께 들어가요.', ok: '보내기', fields: [{ name: 'text', label: '답장 내용', type: 'area', required: true, max: 5000 }] }); if (v && await call('POST', '/api/admin/inquiries/' + d.id + '/reply', { text: v.text }, '답장을 보냈어요')) render(); },
+    reply: async function (d) { var v = await ask({ title: '답장하기', text: d.email + '(으)로 메일을 보내고, 문의를 처리 완료로 바꿔요. 회원이 보낸 문의라면 회원의 내 문의 화면에도 답장이 보여요.', ok: '보내기', fields: [{ name: 'text', label: '답장 내용', type: 'area', required: true, max: 5000 }] }); if (v && await call('POST', '/api/admin/inquiries/' + d.id + '/reply', { text: v.text }, function (r) { return r.mailed === false ? '답장을 저장했어요 · 메일은 안 나가고 회원의 내 문의 화면에만 보여요' : '답장을 보냈어요'; })) render(); },
     'inq-status': async function (d) { await call('PATCH', '/api/admin/inquiries/' + d.id, { status: d.v }, '상태를 바꿨어요'); render(); },
     'inq-note': async function (d) { var v = await ask({ title: '문의 메모', text: '문의한 사람에게는 보이지 않아요.', fields: [{ name: 'note', label: '메모', type: 'area', value: d.note, max: 1000 }], ok: '저장' }); if (v) { await call('PATCH', '/api/admin/inquiries/' + d.id, { note: v.note }, '저장했어요'); render(); } },
     'inq-del': async function (d) { if (await ask({ title: '문의 삭제', text: '문의 내용과 연락처가 지워지고 되돌릴 수 없어요.', danger: true, ok: '삭제' })) { await call('DELETE', '/api/admin/inquiries/' + d.id, {}, '삭제했어요'); render(); } },
