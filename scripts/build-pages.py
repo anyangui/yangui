@@ -38,7 +38,10 @@ SYM={'chat':('18','1.5','M3 4.5A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5v6a1.5
 'list':('24','2','M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'),
 'folder':('24','1.5','M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z'),
 'edit':('24','2','M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z'),
-'info':('24','2','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 16v-4M12 8h.01')}
+'info':('24','2','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 16v-4M12 8h.01'),
+'alert':('24','2','M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01'),
+'eye':('24','2','M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'),
+'refresh':('24','2','M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15')}
 ic=lambda n:f'<svg class="icon" aria-hidden="true"><use href="#i-{n}"/></svg>'
 sprite='<!-- 아이콘 모음 — 마스터 페이지에 한 번만 넣는다 -->\n<svg width="0" height="0" style="position:absolute" aria-hidden="true">\n'+'\n'.join(f'  <symbol id="i-{k}" viewBox="0 0 {v} {v}" '+('style="stroke-width:var(--icon-w, 1.167)"' if k=='search' else f'stroke-width="{w}"')+f'><path d="{d}"/></symbol>' for k,(v,w,d) in SYM.items())+'\n</svg>\n'
 M=[('서비스 안내','file',['서비스 안내','이용가이드']),('문자 발송','send',['일반 문자','광고 문자']),('요금 충전','card',['요금 충전','계산서 안내']),('주소록','users',['주소록 관리','주소록 등록']),('전송 결과','bar',['예약 관리','문자 전송 결과','알림톡']),('고객 센터','headset',['자주 찾는 질문','1:1 상담','공지사항','이벤트']),('마이페이지','user',['서비스 관리','발신번호 등록','나의 정보 관리','비밀번호 변경','사용요금 내역','서비스 탈퇴'])]
@@ -631,19 +634,19 @@ def addr_row(n,t,g,d,memo=''): return f'''              <tr data-group="{g}" dat
                 <td class="c-name" title="{memo}">{n}</td><td class="c-phone" title="{g}">{t}</td><td class="c-group"><span class="addr-tag">{g}</span></td><td class="c-date">{d}</td>
                 <td class="c-act"><button type="button" aria-label="{n} 수정" data-edit>{ic("edit")}</button><button type="button" aria-label="{n} 삭제" data-delete>{ic("trash")}</button></td>
               </tr>'''
-def dialog(id,title,body,ok,kind='danger',attr=''): return f'''<dialog class="modal addr-modal" id="{id}" aria-labelledby="{id}-title">
+def dialog(id,title,body,ok,kind='danger',attr='',no='취소',cls='addr-modal',sub='secondary'): return f'''<dialog class="modal {cls}" id="{id}" aria-labelledby="{id}-title">
   <div class="modal-header"><h2 class="modal-title" id="{id}-title">{title}</h2>{XMARK}</div>
   <div class="modal-body">{body}</div>
-  <div class="modal-footer"><button type="button" class="btn btn--secondary btn--m" data-modal-close>취소</button><button type="button" class="btn btn--{kind} btn--m" {attr}>{ok}</button></div>
+  <div class="modal-footer"><button type="button" class="btn btn--{sub} btn--m" data-modal-close>{no}</button><button type="button" class="btn btn--{kind} btn--m" {attr}>{ok}</button></div>
 </dialog>
 '''
-def addr_shell(cur,desc,body): return f'''<div class="app">
-{side(True,("주소록",cur))}
+def addr_shell(cur,desc,body,group='주소록',menu=None,cls='addr-title'): return f'''<div class="app">
+{side(True,(group,menu or cur))}
   <div class="app-main">
 {topbar}
     <main class="app-content" id="content" tabindex="-1">
-      <nav class="breadcrumb" aria-label="현재 위치"><ol><li><a href="#">홈</a></li><li><a href="#">주소록</a></li><li aria-current="page">{cur}</li></ol><a class="breadcrumb-back" href="#">이전</a></nav>
-      <header class="page-title addr-title"><h1>{cur}</h1><p>{desc}</p></header>
+      <nav class="breadcrumb" aria-label="현재 위치"><ol><li><a href="#">홈</a></li><li><a href="#">{group.replace("전송 결과","전송결과")}</a></li><li aria-current="page">{cur}</li></ol><a class="breadcrumb-back" href="#">이전</a></nav>
+      <header class="page-title {cls}"><h1>{cur}</h1><p>{desc}</p></header>
 {body}
     </main>
 {footer("    ")}
@@ -804,3 +807,160 @@ def addr_page(name,title,note,html,js): page('pages/'+name,title+' — 비즈문
 addr_page('address.html','주소록 관리','화면 E-1 주소록 관리.\n     상태마다 바로 열어 보기(미리보기용): address.html#add 새 주소 추가 · #edit 주소 수정 · #picked 연락처 고름 · #group 그룹 추가 · #none 결과 없음 · #delete 삭제 확인',address(),['modal'])
 addr_page('address-add.html','주소록 등록','화면 E-2 주소록 등록.\n     방식마다 바로 열어 보기(미리보기용): address-add.html#excel 엑셀 일괄 등록 · #import 주소록에서 가져오기 · #added 등록한 뒤',address_add(),['modal','file-upload'])
 addr_page('address-help.html','주소록 등록대행','화면 E-4 주소록 등록대행.\n     바로 열어 보기(미리보기용): address-help.html#done 접수 완료',address_help(),['modal'])
+
+# ───────────── 전송 결과 (E-5·E-6·S-13 문자 · E-7 알림톡 · E-8·S-11 예약관리) ─────────────
+RES=json.load(open(SRC+'partials/result-samples.json')) # 견본 줄(scripts/build-samples.js). 실제 사이트에서는 서버 목록으로 바뀐다
+def guide2(a,b):
+    li=lambda L:'<ul>'+''.join(f'<li>{i}</li>' for i in L)+'</ul>'
+    return f'''      <details class="guide guide--two" open>
+        <summary>{ic("info")}<span>이용안내</span>{ic("chevron")}</summary>
+        <div>{li(a)}{li(b)}</div>
+      </details>'''
+def stats3(L,unit=''): return '<dl class="result-stats">'+''.join(f'<div><dt>{ic(i) if i else ""}{t}</dt><dd><span data-stat="{k}">{v}</span>{f"<small>{unit}</small>" if unit else ""}</dd></div>' for k,i,t,v in L)+'</dl>'
+def filters(future,on,ph,export):
+    P=[(1,'오늘'),(7,'7일'),(30,'1개월'),(90,'3개월')]
+    day=lambda t:f'<span class="field-wrap field-wrap--date"><input type="text" class="input input--m" placeholder="연도.월.일" aria-label="{t}" aria-describedby="result-date-error" data-date></span>'
+    return f'''<div class="filter-bar filter-bar--compact" role="search" aria-label="기간 조회">
+          <span class="filter-label">발송대상 기간</span>
+          <div class="date-field" data-date-picker="range">{day("시작일")} ~ {day("종료일")}</div>
+          <div class="segmented" role="group" aria-label="기간">{"".join(f'<button type="button" aria-pressed="{"true" if n==on else "false"}" data-period="{"+" if future else ""}{n}">{t}</button>' for n,t in P)}</div>
+          <button type="button" class="btn btn--primary btn--s filter-submit" data-search>{ic("search")}조회하기</button>
+          <span class="filter-count" role="status" data-count>0건</span>
+          {msg("result-date-error","조회할 기간을 확인해 주세요.")}
+        </div>
+        <div class="filter-bar filter-bar--search" role="search" aria-label="제목 검색">
+          <span class="field-wrap field-wrap--select"><select class="select select--s select--outlined" aria-label="검색 항목" data-field><option value="title">메시지제목</option></select></span>
+          <input type="text" class="input input--m" placeholder="{ph}" aria-label="검색어" autocomplete="off" data-query>
+          <button type="button" class="btn btn--primary btn--m" data-search>{ic("search")}검색</button>{f'<button type="button" class="btn btn--secondary btn--m" data-export>{ic("download")}내보내기</button>' if export else ''}
+        </div>'''
+def listing(title,cols,rows,none,right=''): return f'''<section class="result-list" aria-labelledby="result-h" data-list>
+            <header><h2 id="result-h">{title} <span data-list-count>(0)</span></h2>{right}</header>
+            <div class="table-wrap"><table class="table table--cards result-table" role="table">
+              <thead role="rowgroup"><tr role="row">{"".join(f'<th scope="col" role="columnheader" class="{c}">{t}</th>' for c,t in cols)}</tr></thead>
+              <tbody role="rowgroup" data-rows>
+{rows}
+              </tbody>
+            </table></div>
+            <p class="result-none" role="status" data-none hidden>{none}</p>
+            <nav class="pagination" aria-label="페이지" data-pages hidden></nav>
+          </section>'''
+def row_attrs(**k): return ' '.join(f'data-{a}="{html.escape(str(v))}"' for a,v in k.items() if v not in (None,''))
+DETAIL_BTN=lambda t:f'<button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="{html.escape(t)} 상세보기" data-detail>상세보기</button>'
+def result_row(i,r):
+    wait=r['wait']>0;n=lambda v:f'{v:,}'
+    return f'''                <tr role="row" {row_attrs(id=i,dt=r['dt'],kind=r['kind'],total=r['total'],ok=r['ok'],fail=r['fail'],wait=r['wait'],price=r['price'],**{'from':r['from']},tmpl=r.get('tmpl'),fallback={True:'SMS 전환',False:'미설정'}.get(r.get('fallback')),message=r['text'])}>
+                  <td role="cell" class="cell-meta c-dt">{r['dt']}</td><td role="cell" class="c-kind" data-label="종류">{r['kind']}</td><td role="cell" class="cell-title">{r['title']}</td><td role="cell" class="c-total" data-label="수신">{n(r['total'])}</td><td role="cell" class="c-num" data-label="성공">{n(r['ok'])}</td><td role="cell" class="c-num" data-label="실패">{n(r['fail'])}</td><td role="cell" class="c-num" data-label="성공률">{"100" if r['ok']==r['total'] else f"{r['ok']/r['total']*100:.1f}"}%</td><td role="cell" class="cell-badge"><span class="badge badge--{"info" if wait else "success"}">{"발송중" if wait else "완료"}</span></td>
+                  <td role="cell" class="cell-actions c-act">{DETAIL_BTN(r['title'])}</td>
+                </tr>'''
+def kv(L): return '<dl class="result-kv">'+''.join(f'<div><dt>{t}</dt><dd data-d="{k}"></dd></div>' for k,t in L)+'</dl>'
+def panel_head(i,id,t,extra): return f'<header><h2 id="{id}" tabindex="-1">{ic(i)}<span>{t}</span></h2>{extra}</header>'
+def sms_box(ph,btns): return f'''<section class="result-sms">
+                <h3>메시지 내용 <span data-bytes>0 / 2,000 byte</span></h3>
+                <div class="sms"><p><strong>메시지</strong><span data-d="from"></span></p>
+                  <textarea class="sms-text" rows="4" placeholder="메시지 내용을 입력하세요." aria-label="메시지 내용" aria-describedby="result-text-error" data-text data-lock></textarea>
+                  <span data-d="dt"></span></div>
+                {msg("result-text-error","메시지 내용을 입력해 주세요.")}
+                <input type="text" class="input input--m" placeholder="{ph}" aria-label="문자저장 제목" autocomplete="off" aria-describedby="result-save-error" data-save-title data-lock>
+                {msg("result-save-error","문자저장 제목을 입력해 주세요.")}
+                <div class="result-btns">{btns}</div>
+              </section>'''
+CLOSE='<button type="button" class="modal-close" aria-label="상세 닫기" data-close></button>'
+def result(alim):
+    name='알림톡 전송결과' if alim else '문자 전송 결과';rows=RES['alim' if alim else 'sms']
+    g=guide2(["실패된 건은 전송된 날로부터 <b>최대 3일</b> 후 자동환불 처리가 완료됩니다.","전송결과 상태는 <b>전송대기, 전송완료</b>로 구분됩니다.<p>- <b>전송대기</b> : 예약문자 전송의 <mark>전송전 대기상태</mark></p><p>- <b>전송완료</b> : 이통사로 전송의뢰 완료 후 <mark>결과값 수신 대기상태</mark></p>"],["예약취소는 해당 메시지를 삭제하거나 예약목록 창에서 <b>예약취소</b> 버튼을 클릭 하시면 됩니다.<p><em>( 예약취소의 경우 현재 시점보다 10분 이후에 예약된 메시지만 삭제가 가능하니 참고 바랍니다 )</em></p>"])
+    cols=[('c-dt','발송일시'),('c-kind','종류'),('c-title','메시지제목'),('c-total','수신'),('c-num','성공'),('c-num','실패'),('c-num','성공률'),('c-state','상태'),('c-act','상세보기')]
+    info=[('title','메시지제목'),('req','등록일시'),('when','구분'),('dt','전송일시'),('kind','종류'),('from','발신프로필' if alim else '전송번호')]+([('tmpl','템플릿코드'),('fallback','대체발송')] if alim else [])
+    body=f'''{g}
+      <!-- 숫자·목록은 서버 값으로 바꾼다. data-preview="견본 기준일": 미리보기용(견본 날짜를 오늘에 맞춰 옮긴다) — 서버에 붙일 때 지운다 -->
+      <div class="result" data-result="{name}" data-preview="2026-12-09">
+        {stats3([('total','chat','총 발송','0'),('rate','check','성공률','0%'),('fail','alert','실패 건수','0')])}
+        {filters(False,90,"발송 메시지 제목으로 검색",True)}
+        <div class="result-main">
+          <!-- 서버 목록(asp:Repeater) 자리. 줄마다 data-id를 꼭 채운다. 나머지 data-…는 미리보기에서 상세를 채우는 값 -->
+          {listing(name,cols,chr(10).join(result_row(i+1,r) for i,r in enumerate(rows)),"기간 내 전송내역이 없습니다.")}
+
+          <!-- 전송정보 상세 (Figma에 그림이 없어 원본 코드 기준). 서버가 채워서 보여 줄 때는 두 칸의 hidden을 빼고 그 줄(tr)에 is-open을 붙인다 -->
+          <section class="result-panel" id="result-detail" aria-labelledby="result-d" data-panel hidden>
+            {panel_head("eye","result-d","전송정보 상세",CLOSE)}
+            <div class="result-body">
+              <section><h3>보낸문자 <button type="button" class="btn btn--danger-outline btn--xs" data-delete>문자삭제</button></h3>{kv(info)}</section>
+              <section><h3>결제금액 <small>· 실제 발송 건 기준</small></h3>{kv([("sum","총 발송"),("failed","전송실패"),("pay","사용요금"),("refund","환불요금")])}</section>
+              {sms_box("문자저장 제목을 입력하세요.",f'<button type="button" class="btn btn--outline btn--m" data-save>{ic("save")}문자 저장</button>')}
+            </div>
+            <footer class="result-btns"><button type="button" class="btn btn--primary btn--m" data-resend>{ic("refresh")}재발송</button><button type="button" class="btn btn--secondary btn--m" data-close>닫기</button></footer>
+          </section>
+          <section class="result-panel" aria-labelledby="result-p" data-panel hidden>
+            {panel_head("users","result-p",'전송목록 <small data-d="people"></small>',f'<button type="button" class="btn btn--secondary btn--xs" data-export-failed>{ic("download")}실패건 내려받기</button>')}
+            <div class="result-tools">
+              <div class="segmented" role="group" aria-label="전송 상태">{"".join(f'<button type="button" aria-pressed="{"true" if t=="전체" else "false"}" data-state="{"" if t=="전체" else t}">{t}</button>' for t in ["전체","실패","성공","전송중"])}</div>
+              <input type="search" class="input input--s" placeholder="수신번호 검색" aria-label="수신번호 검색" autocomplete="off" data-people-query>
+            </div>
+            <div class="result-people" tabindex="0" role="region" aria-label="전송목록"><table>
+              <thead><tr><th scope="col">번호</th><th scope="col">수신번호</th><th scope="col">결과</th><th scope="col">미수신사유</th></tr></thead>
+              <tbody data-people></tbody></table>
+              <p class="result-none" data-people-none hidden>해당 수신자가 없습니다.</p></div>
+            <footer><span role="status" data-people-count></span><button type="button" class="btn btn--danger-outline btn--s" data-resend-failed>{ic("refresh")}실패 재발송</button></footer>
+          </section>
+        </div>
+      </div>'''
+    return addr_shell(name,'카카오 알림톡·친구톡 발송 결과를 확인하세요.' if alim else '문자 발송 결과를 확인하세요.',body,'전송 결과','알림톡' if alim else None,'result-title')+dialog('result-confirm','발송 문자 삭제','<p data-confirm-text></p>','삭제',attr='data-confirm-ok',cls='result-modal')
+RSV=[('2026-12-09 18:00','2026-12-08 17:22','단문 SMS','저녁 마감 안내',320,'[비즈SMS] 오늘 저녁 7시에 주문이 마감됩니다. 필요한 상품은 서둘러 주문해 주세요.'),('2026-12-12 09:00','2026-12-07 10:05','단문 SMS','12월 이벤트 안내',1248,'[비즈SMS] 12월 이벤트가 시작되었습니다. 자세한 내용은 홈페이지에서 확인해 주세요.'),('2026-12-15 14:30','2026-12-08 15:48','장문 LMS','연말 감사 인사',3520,'[비즈SMS] 한 해 동안 보내 주신 성원에 감사드립니다. 새해에도 더 나은 서비스로 보답하겠습니다.'),('2026-12-20 10:00','2026-12-08 09:14','광고 문자','신년 프로모션',8000,'(광고)[비즈SMS] 새해맞이 프로모션을 미리 만나 보세요. 무료수신거부 080-000-0000')]
+def reserve_row(i,r):
+    dt,req,kind,t,n,text=r
+    return f'''                <tr role="row" {row_attrs(id=i,dt=dt,req=req,kind=kind,total=n,**{'from':'02-1234-5678'},message=text)}>
+                  <td role="cell" class="cell-meta c-dt">{dt}</td><td role="cell" class="c-kind" data-label="종류">{kind}</td><td role="cell" class="cell-title">{t}</td><td role="cell" class="c-total" data-label="총전송">{n:,}건</td><td role="cell" class="cell-badge"><span class="badge badge--{"warning" if i==1 else "info"}">{"오늘 발송" if i==1 else "예약중"}</span></td>
+                  <td role="cell" class="cell-actions c-act">{DETAIL_BTN(t)}</td><td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--danger-outline btn--xs" aria-label="{t} 예약취소" data-cancel>예약취소</button></td>
+                </tr>'''
+def reserve():
+    g=guide2(["예약시간 <b>직전까지</b> 조회되며, 예약시간 이후에는 <b>전송결과</b>에서 확인하시기 바랍니다.","<b>상세보기 → 수정하기</b> 로 메시지 제목·예약전송일시·내번호를 변경할 수 있습니다."],["예약취소는 예약목록에서 <b>예약취소</b> 버튼을 클릭하시면 되며, 상태가 <b>전송취소</b>로 변경됩니다.","예약시간 <em><b>10분 전부터</b></em>는 예약취소 및 수정이 안되니, 미리 수정하시기 바랍니다."])
+    cols=[('c-dt','전송예정일시'),('c-kind','종류'),('c-title','메시지제목'),('c-total','총전송'),('c-state','상태'),('c-act','상세보기'),('c-act','예약취소')]
+    opts=''.join(f'<option value="{o.split(" ")[0]}">{o}</option>' for o in SENDERS)
+    body=f'''{g}
+      <!-- 숫자·목록은 서버 값으로 바꾼다. data-preview="견본 기준일": 미리보기용(견본 날짜를 오늘에 맞춰 옮긴다) — 서버에 붙일 때 지운다 -->
+      <div class="result" data-reserve="예약 발송 목록" data-preview="2026-12-09">
+        {stats3([('wait','','예약 발송','0'),('today','','오늘 발송 예정','0'),('cancel','','전송취소','0')],'건')}
+        {filters(True,30,"예약 메시지 제목으로 검색",False)}
+        <div class="result-main">
+          <!-- 서버 목록(asp:Repeater) 자리. 줄마다 data-id · data-dt(예약 일시)를 꼭 채운다. 반복예약은 data-repeat="매주 월요일" -->
+          {listing("예약 발송 목록",cols,chr(10).join(reserve_row(i+1,r) for i,r in enumerate(RSV)),"기간 내 예약 전송내역이 없습니다.",'<a class="btn btn--primary btn--xs" href="send.html#reserve">+ 예약 발송</a>').replace('result-table"','result-table result-table--two"')}
+
+          <!-- 예약정보 상세 (Figma에 그림이 없어 원본 코드 기준). 서버가 채워서 보여 줄 때는 두 칸의 hidden을 빼고 그 줄(tr)에 is-open을 붙인다 -->
+          <section class="result-panel" id="result-detail" aria-labelledby="result-d" data-panel hidden>
+            {panel_head("eye","result-d","예약정보 상세",CLOSE)}
+            <div class="result-body">
+              <p class="notice notice--danger" role="status" data-locked hidden><span class="notice-text" data-locked-text></span></p>
+              <section>{kv([("id","예약번호"),("title","메시지제목"),("req","예약의뢰일시"),("dt","예약전송일시"),("when","전송구분"),("kind","메시지종류"),("sum","총 발송"),("from","내번호"),("state","상태")])}
+                <button type="button" class="btn btn--primary btn--m btn--block" data-edit data-lock>{ic("edit")}수정하기</button></section>
+              {sms_box("문자저장 제목을 입력하세요.",f'<button type="button" class="btn btn--primary btn--m" data-update-text data-lock>{ic("edit")}문자 수정</button><button type="button" class="btn btn--outline btn--m" data-save data-lock>{ic("save")}문자 저장</button>')}
+            </div>
+            <footer class="result-btns"><button type="button" class="btn btn--danger-outline btn--m" data-cancel data-lock>예약취소</button><button type="button" class="btn btn--secondary btn--m" data-close>닫기</button></footer>
+          </section>
+          <section class="result-panel" aria-labelledby="result-p" data-panel hidden>
+            {panel_head("users","result-p",'예약목록 <small data-d="people"></small>','')}
+            <div class="result-tools">
+              <p>이름·수신번호를 직접 수정할 수 있습니다.</p>
+              <div><span class="field-wrap field-wrap--select"><select class="select select--s select--outlined" aria-label="검색 항목" data-people-field><option value="phone">수신번호</option><option value="name">이름</option></select></span><input type="search" class="input input--s" placeholder="검색어 입력" aria-label="예약목록 검색어" autocomplete="off" data-people-query></div>
+            </div>
+            <div class="result-people result-people--edit" tabindex="0" role="region" aria-label="예약목록"><table>
+              <thead><tr><th scope="col"><input type="checkbox" class="checkbox checkbox--s" aria-label="전체 선택" data-people-all data-lock></th><th scope="col">이름</th><th scope="col">수신번호</th><th scope="col"><span class="sr-only">삭제</span></th></tr></thead>
+              <tbody data-people></tbody></table>
+              <p class="result-none" data-people-none hidden>수신자가 없습니다.</p></div>
+            <footer><button type="button" class="btn btn--danger-outline btn--s" data-people-delete data-lock>{ic("trash")}선택삭제</button><button type="button" class="btn btn--secondary btn--s" data-people-add data-lock>+ 수신자 추가</button></footer>
+          </section>
+        </div>
+      </div>'''
+    edit=f'''
+    {field("re-title","메시지제목",'<input type="text" class="input input--m" id="re-title" placeholder="메시지 제목을 입력하세요." autocomplete="off" aria-describedby="re-title-error">',True,msg("re-title-error","메시지 제목을 입력해 주세요."))}
+    <!-- 날짜·시간은 S-21 예약 발송과 같은 부품 -->
+    <fieldset class="form-field"><legend class="form-label">예약전송일시 <span class="required" aria-hidden="true">*</span></legend>
+      <div class="date-field" data-date-picker="datetime" data-min="today" data-min-minutes="10" data-format="yyyy-mm-dd (w)"><span class="field-wrap field-wrap--date"><input class="input input--m" id="re-date" placeholder="날짜 선택" aria-label="예약 날짜" aria-describedby="re-date-error"></span><input class="input input--m reserve-time" id="re-time" placeholder="시간" aria-label="예약 시간" aria-describedby="re-date-error" data-date-time></div>
+      {msg("re-date-error","예약전송일시를 입력해 주세요.")}</fieldset>
+    {field("re-from","내번호",f'<span class="field-wrap field-wrap--select"><select class="select select--m" id="re-from">{opts}</select></span>',True)}
+  '''
+    return addr_shell('예약관리','예약된 발송 일정을 관리하세요.',body,'전송 결과','예약 관리','result-title')+\
+        '<!-- 예약 취소 확인: Figma 제안안 S-12 -->\n'+dialog('result-confirm','예약 발송을 취소할까요?','<p data-confirm-text></p>','예약 취소','primary','data-confirm-ok','돌아가기','result-modal--wide','outline')+\
+        '<!-- 예약정보 수정: 원본 코드 기준 -->\n'+dialog('reserve-edit','예약정보 수정',edit,'확인','primary','data-edit-ok',cls='result-edit')
+def res_page(name,menu,title,note,html,js): page('pages/'+name,title+' — 비즈문자',note+'\n     화면끼리 이어 둔 .html 주소는 미리보기용입니다.',html,drawer(True,('전송 결과',menu)),css=['pages/result'],js=[*js,'result'])
+res_page('result.html','문자 전송 결과','문자 전송 결과','화면 E-5 문자 전송결과 · S-13 내역 있음. 대시보드판 E-6(#26)도 같은 화면을 쓴다.\n     상태마다 바로 열어 보기(미리보기용): result.html#none 내역 없음(E-5) · #detail 상세보기 · #delete 삭제 확인',result(False),['modal','date-picker'])
+res_page('result-alim.html','알림톡','알림톡 전송결과','화면 E-7 알림톡 전송결과.\n     상태마다 바로 열어 보기(미리보기용): result-alim.html#none 내역 없음 · #detail 상세보기 · #delete 삭제 확인',result(True),['modal','date-picker'])
+res_page('reserve.html','예약 관리','예약관리','화면 E-8 예약관리 · S-11 예약 내역 있음 · S-12 취소 확인(제안안).\n     상태마다 바로 열어 보기(미리보기용): reserve.html#none 내역 없음(E-8) · #detail 상세보기 · #edit 예약정보 수정 · #cancel 취소 확인 · #cancelled 취소한 뒤',reserve(),['modal','date-picker'])

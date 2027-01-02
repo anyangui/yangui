@@ -124,6 +124,9 @@ src/
 | E-1 주소록 관리 | `address.html` | `src/styles/pages/address.css`, `src/scripts/address.js` |
 | E-2 주소록 등록 (개별 · 엑셀 · 가져오기) | `address-add.html` | 위와 같음 |
 | E-4 주소록 등록대행 | `address-help.html` | 위와 같음 |
+| E-5 · E-6 문자 전송 결과, S-13 내역 있음 | `result.html` | `src/styles/pages/result.css`, `src/scripts/result.js` |
+| E-7 알림톡 전송결과 | `result-alim.html` | 위와 같음 |
+| E-8 예약관리, S-11 내역 있음, S-12 취소 확인(제안안) | `reserve.html` | 위와 같음 |
 
 로그인·찾기·회원가입은 `auth.css`와 `auth.js`를 함께 쓴다. `auth.css`는 `layout.css` 다음에, `auth.js`는 `layout.js` 다음에 넣는다.
 
@@ -179,3 +182,16 @@ src/
 - 검색·그룹·중복번호 제거·내보내기는 지금 화면에 있는 줄만 대상으로 한다. 실제 연락처는 수천 건이므로 운영에서는 서버가 처리해야 한다.
 - **화면의 검사는 안내일 뿐이다.** 번호 형식, 중복, 수신거부, 파일 형식과 크기, 동의 여부는 서버가 다시 검사한다.
 - 운영 전 확인할 것은 FIGMA_PAGES 138의 「확인 필요」.
+
+### 전송 결과
+- 불러오는 순서: `layout.js` → `modal.js` → `date-picker.js` → `result.js`. 세 화면이 `result.css`와 `result.js`를 함께 쓴다.
+- **상태마다 바로 열어 보기**(미리보기용): `result.html`·`result-alim.html` 뒤에 `#none` 내역 없음 · `#detail` 상세보기 · `#delete` 삭제 확인 / `reserve.html` 뒤에 `#none` · `#detail` · `#edit` 예약정보 수정 · `#cancel` 취소 확인 · `#cancelled` 취소한 뒤.
+- **서버에 붙일 때 `.result`의 `data-preview="2026-12-09"`를 지운다.** 이 값은 견본 날짜의 기준일로, 견본 목록을 오늘 날짜에 맞춰 옮기는 데 쓴다. 지우면 화면은 목록을 스스로 바꾸지 않고 이벤트만 알린다.
+- 이벤트(`.result`에서 받음): 문자·알림톡은 `result:` + `search` `page` `detail` `export` `delete` `save` `resend` `resend-failed` `export-failed`, 예약은 `reserve:` + `search` `page` `detail` `cancel` `update` `text` `save` `people`. 안에 들어 있는 값은 `result.js` 맨 위 설명 참고.
+- 목록 줄: 서버가 `<tr data-id="번호" data-dt="2026-12-09 10:20">`로 채운다. 숫자 세 칸(`data-stat`), 건수(`data-count`·`data-list-count`), 페이지 번호(`data-pages`)도 서버가 채운다. 한 화면은 7줄.
+- 상세: 서버가 채워 돌려줄 때는 두 `data-panel`의 `hidden`을 빼고, 그 줄에 `class="is-open"`을 붙인다. 값 자리는 `data-d="…"`, 받는 사람은 `data-people` 안의 줄(`data-person="번호"`)이다. 받는 사람의 상태 거르기와 번호 검색은 지금 화면에 있는 줄만 대상으로 한다.
+- 예약 취소·수정은 예약 10분 전부터 막는다(화면의 시계 기준). 전송취소된 예약은 모든 입력이 잠긴다.
+- 표는 화면 폭이 아니라 **목록 칸의 폭**에 맞춰 칸을 줄인다(`container-type`). 768px 이하에서는 카드 모양이 된다.
+- **화면의 검사는 안내일 뿐이다.** 기간, 예약 10분 규칙, 번호 형식, 글자 수, 권한은 서버가 다시 검사한다.
+- 바뀐 공통 부품: 이용안내 `.guide`를 `address.css`에서 `patterns.css`로 옮기고 두 줄 모양 `.guide--two`를 더함. 아이콘 `alert` `eye` `refresh` 추가.
+- 운영 전 확인할 것은 FIGMA_PAGES 140의 「확인 필요」.

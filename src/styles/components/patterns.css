@@ -12,6 +12,7 @@
  *   기간 묶음 버튼        .segmented > button
  *   Payment Method Card  label.pay-card (여러 장을 .pay-grid로 감싸면 F-1 화면 모양)
  *   Date Picker          .date-field[data-date-picker]   (달력 .date-panel은 date-picker.js가 만든다)
+ *   이용안내 상자          details.guide > summary + ul   (넓은 화면 두 단은 .guide--two)
  *   File Upload·File Item  .file-upload > .file-drop + .file-list > .file-item
  */
 
@@ -127,6 +128,36 @@
   .filter-bar--compact .field-wrap--date .input { --field-r: var(--radius-12); }
   .filter-bar--search .field-wrap--select { width: 121px; }
   .filter-bar--search > .input { flex-basis: 140px; }
+}
+
+/* ─────────────── 이용안내 (접는 안내 상자) ─────────────── */
+/* <details class="guide" open><summary>아이콘<span>이용안내</span>아이콘</summary><ul><li>…</li></ul></details>
+ * 두 단: <details class="guide guide--two" open><summary>…</summary><div><ul>…</ul><ul>…</ul></div></details> */
+.guide { border: 1px solid var(--color-border-default); border-radius: var(--radius-16); background: var(--color-surface-base); overflow: hidden; }
+.guide > summary { display: flex; align-items: center; gap: var(--space-8); height: 50px; padding: 0 var(--space-20); list-style: none; cursor: pointer; font-size: 15px; line-height: 18px; font-weight: var(--font-weight-bold); color: var(--color-text-primary); }
+.guide > summary::-webkit-details-marker { display: none; }
+.guide > summary .icon { width: 18px; height: 18px; color: var(--color-brand-primary); }
+.guide > summary .icon:last-child { width: 12px; height: 12px; margin-left: auto; color: var(--color-text-tertiary); transition: transform .15s; }
+.guide[open] > summary .icon:last-child { transform: rotate(180deg); }
+.guide > ul { display: flex; flex-direction: column; gap: var(--space-10); margin: 0; padding: var(--space-24); border-top: 1px solid var(--color-border-default); list-style: none; }
+.guide li { position: relative; padding-left: 17px; font-size: 13px; line-height: 19px; color: var(--color-text-strong); }
+.guide li::before { content: "✓"; position: absolute; left: 0; font-size: 12px; font-weight: var(--font-weight-bold); color: var(--color-brand-primary); }
+.guide li b { font-weight: var(--font-weight-bold); }
+.guide li:has(> .btn) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8) var(--space-12); }
+.guide li:has(> .btn)::before { top: 50%; transform: translateY(-50%); }
+.guide--wide > ul { gap: var(--space-12); padding: 17px var(--space-20); }
+.guide--wide li { padding-left: var(--space-20); }
+.guide summary:focus-visible { box-shadow: inset 0 0 0 2px var(--color-brand-primary); border-radius: 15px; } /* 바깥이 잘리므로 안쪽에 그림 */
+.guide--two > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-32); padding: var(--space-18) var(--space-20); border-top: 1px solid var(--color-border-default); }
+.guide--two ul { display: flex; flex-direction: column; gap: var(--space-14); margin: 0; padding: 0; list-style: none; }
+.guide--two li { padding-left: var(--space-20); line-height: 20px; }
+.guide--two li > p { margin-top: var(--space-6); font-size: 12px; }
+.guide--two li mark { background: none; color: var(--color-brand-primary); font-weight: var(--font-weight-bold); }
+.guide--two li em { font-style: normal; color: var(--color-status-danger-bright); }
+@media (max-width: 768px) {
+  .guide > ul { padding: var(--space-24) var(--space-20); }
+  .guide--wide > ul { padding: 17px var(--space-20); }
+  .guide--two > div { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ─────────────── Payment Method Card (결제수단 고르기) ─────────────── */

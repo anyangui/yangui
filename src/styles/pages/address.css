@@ -3,25 +3,9 @@
 .addr-title { margin-top: var(--space-24); }
 .app-content > .addr, .guide, .help-hero { margin-top: var(--space-20); }
 .addr-title + .guide, .addr-title + .help-hero { margin-top: var(--space-32); }
-.addr :is(button, a):focus-visible, .guide summary:focus-visible { box-shadow: var(--focus-ring); }
+.addr :is(button, a):focus-visible { box-shadow: var(--focus-ring); }
 .addr .field-msg:not([hidden]) { margin: 0; }
 .addr-list, .addr-card, .addr-groups, .addr-form { min-width: 0; }
-
-/* ─────────────── 이용안내 ─────────────── */
-.guide { border: 1px solid var(--color-border-default); border-radius: var(--radius-16); background: var(--color-surface-base); overflow: hidden; }
-.guide > summary { display: flex; align-items: center; gap: var(--space-8); height: 50px; padding: 0 var(--space-20); list-style: none; cursor: pointer; font-size: 15px; line-height: 18px; font-weight: var(--font-weight-bold); color: var(--color-text-primary); }
-.guide > summary::-webkit-details-marker { display: none; }
-.guide > summary .icon { width: 18px; height: 18px; color: var(--color-brand-primary); }
-.guide > summary .icon:last-child { width: 12px; height: 12px; margin-left: auto; color: var(--color-text-tertiary); transition: transform .15s; }
-.guide[open] > summary .icon:last-child { transform: rotate(180deg); }
-.guide > ul { display: flex; flex-direction: column; gap: var(--space-10); margin: 0; padding: var(--space-24); border-top: 1px solid var(--color-border-default); list-style: none; }
-.guide li { position: relative; padding-left: 17px; font-size: 13px; line-height: 19px; color: var(--color-text-strong); }
-.guide li::before { content: "✓"; position: absolute; left: 0; font-size: 12px; font-weight: var(--font-weight-bold); color: var(--color-brand-primary); }
-.guide li b { font-weight: var(--font-weight-bold); }
-.guide li:has(> .btn) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8) var(--space-12); }
-.guide li:has(> .btn)::before { top: 50%; transform: translateY(-50%); }
-.guide--wide > ul { gap: var(--space-12); padding: 17px var(--space-20); }
-.guide--wide li { padding-left: var(--space-20); }
 
 /* ─────────────── E-1 숫자 · 세 칸 ─────────────── */
 .addr-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-12); margin: 0 0 var(--space-20); }
@@ -264,8 +248,6 @@
   .addr-search .field-wrap { flex-basis: 100%; }
   .addr-search .btn { flex: 1 1 calc(50% - 5px); }
   .addr-search .btn--primary { flex-basis: 100%; }
-  .guide > ul { padding: var(--space-24) var(--space-20); }
-  .guide--wide > ul { padding: 17px var(--space-20); }
   .guide .btn--xs { --btn-h: 48px; }
   .guide li > span { flex-basis: 100%; }
   .guide li:has(> .btn)::before { top: 0; transform: none; }
