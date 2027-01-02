@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주소록 등록 — 비즈문자</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles/tokens.css">
+<link rel="stylesheet" href="../styles/base.css">
+<link rel="stylesheet" href="../styles/components/forms.css">
+<link rel="stylesheet" href="../styles/components/display.css">
+<link rel="stylesheet" href="../styles/components/navigation.css">
+<link rel="stylesheet" href="../styles/components/patterns.css">
+<link rel="stylesheet" href="../styles/components/layout.css">
+<link rel="stylesheet" href="../styles/pages/address.css">
+</head>
+<body>
+<!-- 화면 E-2 주소록 등록.
+     방식마다 바로 열어 보기(미리보기용): address-add.html#excel 엑셀 일괄 등록 · #import 주소록에서 가져오기 · #added 등록한 뒤
+     화면끼리 이어 둔 .html 주소는 미리보기용입니다.
+     href="#"는 자리표시입니다. 실제 .aspx 주소는 확인된 뒤에 넣습니다. -->
+<!-- 아이콘 모음 — 마스터 페이지에 한 번만 넣는다 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chat" viewBox="0 0 18 18" stroke-width="1.5"><path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5v6a1.5 1.5 0 0 1-1.5 1.5H8l-3 2.5V12h-.5A1.5 1.5 0 0 1 3 10.5z"/></symbol>
+  <symbol id="i-chat-round" viewBox="0 0 20 20" stroke-width="1.667"><path d="M17.5 10a7.5 7.5 0 0 1-9.667 5.917l-4.5.75.834-3.833A7.5 7.5 0 1 1 17.5 10z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 16 16" stroke-width="1.333"><path d="M9.333 1.333H4a1.333 1.333 0 0 0-1.333 1.334v10.666A1.333 1.333 0 0 0 4 14.667h8a1.333 1.333 0 0 0 1.333-1.334v-8zM9.333 1.333v4h4"/></symbol>
+  <symbol id="i-send" viewBox="0 0 16 16" stroke-width="1.333"><path d="M14.667 1.333L7.333 8.667M7.333 8.667l-6-2.667 13.334-4.667L10 14.667z"/></symbol>
+  <symbol id="i-card" viewBox="0 0 16 16" stroke-width="1.333"><path d="M1.333 3.333h13.334v9.334H1.333zM1.333 6.667h13.334"/></symbol>
+  <symbol id="i-users" viewBox="0 0 16 16" stroke-width="1.333"><path d="M10.667 14v-1.333A2.667 2.667 0 0 0 8 10H4a2.667 2.667 0 0 0-2.667 2.667V14M8.667 4.667a2.667 2.667 0 1 1-5.334 0 2.667 2.667 0 0 1 5.334 0zM14.667 14v-1.334a2.667 2.667 0 0 0-2-2.58M10.667 2.086a2.667 2.667 0 0 1 0 5.167"/></symbol>
+  <symbol id="i-bar" viewBox="0 0 16 16" stroke-width="1.333"><path d="M2 2v12h12M6 11.333V6M9.333 11.333v-8M12.667 11.333V8.667"/></symbol>
+  <symbol id="i-headset" viewBox="0 0 16 16" stroke-width="1.333"><path d="M2 12V8a6 6 0 1 1 12 0v4M14 12.667A1.333 1.333 0 0 1 12.667 14H12V9.333h2zM2 12.667A1.333 1.333 0 0 0 3.333 14H4V9.333H2z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 16 16" stroke-width="1.333"><path d="M13.333 14v-1.333A2.667 2.667 0 0 0 10.667 10H5.333a2.667 2.667 0 0 0-2.666 2.667V14M10.667 4.667a2.667 2.667 0 1 1-5.334 0 2.667 2.667 0 0 1 5.334 0z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 14 14" style="stroke-width:var(--icon-w, 1.167)"><path d="M10.5 6.417a4.083 4.083 0 1 1-8.167 0 4.083 4.083 0 0 1 8.167 0zM12.25 12.25L9.712 9.712"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 18 18" stroke-width="1.8"><path d="M3.5 5h11M3.5 9h11M3.5 13h11"/></symbol>
+  <symbol id="i-close" viewBox="0 0 16 16" stroke-width="1.5"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></symbol>
+  <symbol id="i-phone-support" viewBox="0 0 26 26" stroke-width="1.95"><path d="M4.333 15.165V13a8.667 8.667 0 1 1 17.334 0v2.165M4.875 15.168h1.083a1.625 1.625 0 0 1 1.625 1.625v3.25a1.625 1.625 0 0 1-1.625 1.625H4.875a1.625 1.625 0 0 1-1.625-1.625v-3.25a1.625 1.625 0 0 1 1.625-1.625zM20.042 15.168h1.083a1.625 1.625 0 0 1 1.625 1.625v3.25a1.625 1.625 0 0 1-1.625 1.625h-1.083a1.625 1.625 0 0 1-1.625-1.625v-3.25a1.625 1.625 0 0 1 1.625-1.625z"/></symbol>
+  <symbol id="i-instagram" viewBox="0 0 16 16" stroke-width="1.8"><path d="M5.333 2.668h5.334a2.667 2.667 0 0 1 2.666 2.667v5.333a2.667 2.667 0 0 1-2.666 2.667H5.333a2.667 2.667 0 0 1-2.666-2.667V5.335a2.667 2.667 0 0 1 2.666-2.667zM10.333 8.001a2.333 2.333 0 1 1-4.666 0 2.333 2.333 0 0 1 4.666 0zM11.333 4.665h.01"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.37 1.9.72 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.59 2.81.72A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" stroke-width="2.2"><path d="M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-youtube" viewBox="0 0 16 16" stroke-width="1.8"><path d="M4 4h8a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 6.332v3.333l2.667-1.666z"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24" stroke-width="2"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24" stroke-width="2"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24" stroke-width="2"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM21 15l-5-5L5 21"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" stroke-width="2"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24" stroke-width="2"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24" stroke-width="2"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM5 5l14 14"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 1 0-7.07-7.07l-1 1M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" stroke-width="2"><path d="M12 2L4 5v7c0 5 3.8 9 8 10 4.2-1 8-5 8-10V5l-8-3z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24" stroke-width="1.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" stroke-width="2"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 16v-4M12 8h.01"/></symbol>
+</svg>
+
+<a class="skip-link" href="#content">본문으로 바로가기</a>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-top"><a class="logo" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></span><span>Biz <b>SMS</b></span></a></div>
+    <section class="user-card" aria-label="내 정보">
+      <div class="profile"><span class="profile-initial" aria-hidden="true">김</span><div class="profile-text"><strong>김민서</strong><span>minseo.kim@nexora.co.kr</span></div></div>
+      <dl class="user-info">
+        <div><dt>회원단가</dt><dd>10.0 / 36.0 / 100.0원</dd></div>
+        <div><dt>내번호</dt><dd>010-4827-9150</dd></div>
+        <div><dt>문자전송</dt><dd>정상</dd></div>
+        <div><dt>전용계좌</dt><dd>국민 484902-01-573829</dd></div>
+      </dl>
+      <div class="user-balance"><p>잔여 <strong>128,500</strong> 원</p><a class="btn btn--primary btn--xs" href="#">충전</a></div>
+      <div class="user-actions"><a class="btn btn--secondary btn--xs" href="#">발신번호 등록</a><a class="btn btn--secondary btn--xs" href="#">정보수정</a><a class="btn btn--secondary btn--xs" href="#">서비스관리</a><button type="button" class="btn btn--secondary btn--xs">로그아웃</button></div>
+    </section>
+    <nav class="side-menu" aria-label="주 메뉴">
+      <a class="side-item" href="#" data-keywords="홈 home dashboard"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>대시보드</span></a>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>서비스 안내</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="소개 가이드">서비스 안내</a></li><li><a href="#" data-keywords="사용법 시작 도움말">이용가이드</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg><span>문자 발송</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="SMS LMS MMS 발송 보내기 단문 장문">일반 문자</a></li><li><a href="#" data-keywords="마케팅 홍보 발송">광고 문자</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg><span>요금 충전</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="충전하기 결제 포인트">요금 충전</a></li><li><a href="#" data-keywords="세금계산서 현금영수증 입금확인증 발행">계산서 안내</a></li></ul></details>
+      <details open><summary class="side-item is-active"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg><span>주소록</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="연락처 고객">주소록 관리</a></li><li><a href="#" aria-current="page" data-keywords="추가 엑셀">주소록 등록</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-bar"/></svg><span>전송 결과</span><span class="side-count" aria-label="새 결과 5건">5</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="예약발송 스케줄">예약 관리</a></li><li><a href="#" data-keywords="통계 내역">문자 전송 결과</a></li><li><a href="#" data-keywords="카카오 카톡 친구톡">알림톡</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-headset"/></svg><span>고객 센터</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="FAQ 답변">자주 찾는 질문</a></li><li><a href="#" data-keywords="문의 채팅">1:1 상담</a></li><li><a href="#" data-keywords="알림">공지사항</a></li><li><a href="#" data-keywords="프로모션 혜택">이벤트</a></li><li><a href="#">고객의소리</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg><span>마이페이지</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="요금제 설정 알림">서비스 관리</a></li><li><a href="#" data-keywords="번호">발신번호 등록</a></li><li><a href="#" data-keywords="계정 프로필">나의 정보 관리</a></li><li><a href="#" data-keywords="패스워드 보안">비밀번호 변경</a></li><li><a href="#" data-keywords="사용내역 결제 청구 기록">사용요금 내역</a></li><li><a href="#" data-keywords="회원탈퇴">서비스 탈퇴</a></li></ul></details>
+    </nav>
+    <div class="menu-search"><label class="pill-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">메뉴 검색</span><input type="search" placeholder="검색어를 입력하세요" autocomplete="off" data-menu-search></label></div>
+    <nav class="side-links" aria-label="바로가기"><span class="side-label">바로가기</span><a href="#" data-keywords="사용법 시작 도움말">이용가이드</a><a href="#" data-keywords="대행 서비스">주소록 등록대행</a><a href="#">엑셀 가이드</a><a href="#">원격지원</a><a href="#" data-keywords="번호">발신번호 등록</a></nav>
+  </aside>
+  <div class="app-main">
+    <header class="topbar">
+      <a class="logo logo--l" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat-round"/></svg></span><span>Biz <b>SMS</b></span></a>
+      <button type="button" class="round-btn" aria-label="검색" aria-expanded="false" aria-controls="topbar-search" data-search-toggle><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <button type="button" class="round-btn round-btn--menu" aria-label="전체 메뉴 열기" data-drawer-open><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <div class="topbar-search" id="topbar-search" hidden><div class="menu-search"><label class="pill-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">메뉴 검색</span><input type="search" placeholder="검색어를 입력하세요" autocomplete="off" data-menu-search></label></div></div>
+    </header>
+    <main class="app-content" id="content" tabindex="-1">
+      <nav class="breadcrumb" aria-label="현재 위치"><ol><li><a href="#">홈</a></li><li><a href="#">주소록</a></li><li aria-current="page">주소록 등록</li></ol><a class="breadcrumb-back" href="#">이전</a></nav>
+      <header class="page-title addr-title"><h1>주소록 등록</h1><p>새로운 연락처를 추가하거나 엑셀로 일괄 등록하세요.</p></header>
+      <details class="guide" open>
+        <summary><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>이용안내</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+        <ul><li><b>개별 등록</b>은 한 명씩, <b>엑셀 일괄 등록</b>은 샘플 양식(이름·전화번호·그룹·메모)에 맞춰 한 번에 등록할 수 있습니다.</li><li>이미 등록된 번호는 <b>중복 확인 후 자동 제외</b>되며, 잘못된 형식의 번호는 등록 시 안내해 드립니다.</li><li>080 ARS수신거부로 등록된 수신거부번호는 주소록에 등록해도 발송 시 자동 제외됩니다.</li><li>등록이 어려우신 경우 <a href="address-help.html"><b>주소록 등록대행</b></a> 서비스를 무료로 이용하실 수 있습니다.</li></ul>
+      </details>
+      <!-- data-preview: 미리보기용 — 서버에 붙일 때 지운다 -->
+      <div class="addr" data-address-add data-preview>
+        <div class="mode-cards" role="group" aria-label="등록 방식"><button type="button" aria-pressed="true" data-mode="single"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg><span><strong>개별 등록</strong><small>한 명씩 직접 입력</small></span></button><button type="button" aria-pressed="false" data-mode="excel"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span><strong>엑셀 일괄 등록</strong><small>CSV / XLSX 파일 업로드</small></span></button><button type="button" aria-pressed="false" data-mode="import"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg><span><strong>주소록에서 가져오기</strong><small>Google / Outlook 연동</small></span></button></div>
+        <div class="addr-two" data-panel="single">
+          <section class="addr-card" aria-labelledby="aa-h" data-single>
+            <h2 id="aa-h">개별 등록</h2>
+            <div class="form-field"><label class="form-label" for="aa-name">이름 <span class="required" aria-hidden="true">*</span></label><input type="text" class="input input--m" id="aa-name" placeholder="홍길동" autocomplete="off" data-f="name" aria-required="true" aria-describedby="aa-name-error"><p class="field-msg field-msg--error" id="aa-name-error" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="5"/><path d="M6 6v2M6 4h0"/></svg>이름을 입력해 주세요.</p></div>
+            <div class="form-field"><label class="form-label" for="aa-phone">전화번호 <span class="required" aria-hidden="true">*</span></label><input type="tel" class="input input--m" id="aa-phone" placeholder="010-0000-0000" autocomplete="off" data-f="phone" inputmode="tel" aria-required="true" aria-describedby="aa-phone-error"><p class="field-msg field-msg--error" id="aa-phone-error" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="5"/><path d="M6 6v2M6 4h0"/></svg>전화번호를 입력해 주세요.</p></div>
+            <div class="form-field"><label class="form-label" for="aa-email">이메일</label><input type="email" class="input input--m" id="aa-email" placeholder="example@email.com (선택)" autocomplete="off" data-f="email"></div>
+            <div class="form-field"><label class="form-label" for="aa-group">그룹</label><span class="field-wrap field-wrap--select"><select class="select select--m select--outlined" id="aa-group" data-f="group"><option value="">그룹 선택</option><option>VIP 고객</option><option>신규 고객</option><option>일반 회원</option><option>휴면 회원</option><option>이벤트 참여</option></select></span></div>
+            <div class="form-field"><label class="form-label" for="aa-memo">메모</label><textarea class="textarea addr-memo" id="aa-memo" placeholder="메모 (선택)" data-f="memo"></textarea></div>
+            <div class="addr-btns"><button type="button" class="btn btn--secondary btn--l" data-single-reset>초기화</button><button type="button" class="btn btn--primary btn--l" data-single-save>등록</button></div>
+          </section>
+          <section class="addr-card" aria-labelledby="aa-d">
+            <header><h2 id="aa-d">방금 등록한 연락처</h2><a href="address.html" data-done-link hidden>주소록 관리 →</a></header>
+            <p class="done-empty" data-done-empty>아직 등록한 연락처가 없습니다.<br><span class="w-side">왼쪽</span><span class="w-top">위</span>에서 정보를 입력하고 등록해 보세요.</p>
+            <ul class="done-list" aria-live="polite" data-done hidden></ul>
+          </section>
+        </div>
+        <div class="addr-two addr-two--excel" data-panel="excel" hidden>
+          <div class="file-upload" data-file-upload data-max-mb="10" data-excel>
+            <label class="file-drop file-drop--plain"><span class="file-drop-icon"></span><strong class="file-drop-title">엑셀 파일을 드래그하거나 클릭하여 업로드</strong><span class="file-drop-help">.xlsx, .xls, .csv (최대 10MB)</span><span class="btn btn--secondary btn--s">파일 선택</span><input type="file" class="sr-only" id="aa-file" accept=".xlsx,.xls,.csv"></label>
+            <ul class="file-list"></ul>
+          </div>
+          <section class="addr-card excel-guide" aria-labelledby="aa-x">
+            <h2 id="aa-x">엑셀 양식 안내</h2>
+            <ul><li>첫 행은 헤더(이름, 전화번호, 이메일, 그룹)로 작성</li><li>전화번호는 010-1234-5678 형식</li><li>최대 50,000건까지 한 번에 업로드 가능</li></ul>
+            <button type="button" class="btn btn--outline btn--s" data-sample>샘플 엑셀 다운로드</button>
+            <p>등록이 어려우신가요? <a href="address-help.html"><b>주소록 등록대행</b></a>을 무료로 이용해 보세요.</p>
+          </section>
+        </div>
+        <div class="addr-two" data-panel="import" hidden><section class="addr-card import-card"><span class="import-icon"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></span><h2>Google 주소록</h2><p>Google 계정의 연락처를 불러옵니다.</p><button type="button" class="btn btn--primary btn--m btn--block" data-import="google">연동하고 가져오기</button></section><section class="addr-card import-card"><span class="import-icon"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></span><h2>Outlook 주소록</h2><p>Microsoft 계정의 연락처를 불러옵니다.</p><button type="button" class="btn btn--primary btn--m btn--block" data-import="outlook">연동하고 가져오기</button></section></div>
+      </div>
+    </main>
+    <footer class="footer"><div class="footer-inner">
+      <div class="footer-main">
+        <div class="footer-brand">
+          <a class="logo logo--l" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat-round"/></svg></span><span>Biz <b>SMS</b></span></a>
+          <p>신뢰할 수 있는 SMS 서비스로<br>효과적인 소통을 만들어드립니다.</p>
+          <div class="footer-hotline"><svg class="icon" aria-hidden="true"><use href="#i-phone-support"/></svg><div>고객센터<strong>1599-8898</strong></div></div>
+          <p class="footer-hours">평일 09:00 ~ 18:00 · 주말·공휴일 휴무</p>
+          <div class="footer-social"><a href="#" aria-label="인스타그램"><svg class="icon" aria-hidden="true"><use href="#i-instagram"/></svg></a><a href="#" aria-label="유튜브"><svg class="icon" aria-hidden="true"><use href="#i-youtube"/></svg></a></div>
+        </div>
+        <nav class="footer-links" aria-label="사이트 메뉴">
+          <div><h2>서비스 안내</h2><ul><li><a href="#">서비스 안내</a></li><li><a href="#">이용가이드</a></li></ul></div>
+          <div><h2>문자 발송</h2><ul><li><a href="#">일반 문자</a></li><li><a href="#">광고 문자</a></li></ul></div>
+          <div><h2>요금 충전</h2><ul><li><a href="#">요금 충전</a></li><li><a href="#">계산서 안내</a></li></ul></div>
+          <div><h2>주소록</h2><ul><li><a href="#">주소록 관리</a></li><li><a href="#">주소록 등록</a></li></ul></div>
+          <div><h2>전송 결과</h2><ul><li><a href="#">예약 관리</a></li><li><a href="#">문자 전송 결과</a></li><li><a href="#">알림톡</a></li></ul></div>
+          <div><h2>고객 센터</h2><ul><li><a href="#">자주 찾는 질문</a></li><li><a href="#">1:1 상담</a></li><li><a href="#">공지사항</a></li><li><a href="#">이벤트</a></li></ul></div>
+          <div><h2>마이페이지</h2><ul><li><a href="#">서비스 관리</a></li><li><a href="#">발신번호 등록</a></li><li><a href="#">나의 정보 관리</a></li><li><a href="#">비밀번호 변경</a></li><li><a href="#">사용요금 내역</a></li><li><a href="#">서비스 탈퇴</a></li></ul></div>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <ul class="footer-policy"><li><a href="#">회사소개</a></li><li><a href="#">이용약관</a></li><li><a href="#">개인정보처리방침</a></li><li><a href="#">스팸정책</a></li><li><a href="#">이메일무단수집거부</a></li></ul>
+        <address class="footer-company"><ul><li><b>(주)피알컴퍼니</b></li><li>대표이사 : 장관익</li><li>사업자번호 : 214-88-08045</li></ul><ul><li>서울특별시 송파구 송파대로 111 파크하비오 205동 504~506호</li><li>TEL : 1599-8898</li></ul><small>© 2026 Biz SMS. All rights reserved.</small></address>
+      </div>
+    </div></footer>
+  </div>
+</div>
+
+
+<dialog class="drawer" id="drawer" aria-label="전체 메뉴">
+  <div class="drawer-head"><a class="logo logo--l" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat-round"/></svg></span><span>Biz <b>SMS</b></span></a><button type="button" class="drawer-close" aria-label="메뉴 닫기" data-drawer-close><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <nav class="drawer-menu" aria-label="전체 메뉴">
+    <details class="drawer-group" open><summary>서비스 안내</summary><ul><li><a href="#">서비스 안내</a></li><li><a href="#">이용가이드</a></li></ul></details>
+    <details class="drawer-group" open><summary>문자 발송</summary><ul><li><a href="#">일반 문자</a></li><li><a href="#">광고 문자</a></li></ul></details>
+    <details class="drawer-group" open><summary>요금 충전</summary><ul><li><a href="#">요금 충전</a></li><li><a href="#">계산서 안내</a></li></ul></details>
+    <details class="drawer-group" open><summary>주소록</summary><ul><li><a href="#">주소록 관리</a></li><li><a href="#" aria-current="page">주소록 등록</a></li><li><a href="#">주소록 등록대행</a></li></ul></details>
+    <details class="drawer-group" open><summary>전송 결과</summary><ul><li><a href="#">예약 관리</a></li><li><a href="#">문자 전송 결과</a></li><li><a href="#">알림톡</a></li></ul></details>
+    <details class="drawer-group" open><summary>고객 센터</summary><ul><li><a href="#">자주 찾는 질문</a></li><li><a href="#">1:1 상담</a></li><li><a href="#">공지사항</a></li><li><a href="#">이벤트</a></li><li><a href="#">고객의소리</a></li></ul></details>
+    <details class="drawer-group" open><summary>마이페이지</summary><ul><li><a href="#">서비스 관리</a></li><li><a href="#">발신번호 등록</a></li><li><a href="#">나의 정보 관리</a></li><li><a href="#">비밀번호 변경</a></li><li><a href="#">사용요금 내역</a></li><li><a href="#">서비스 탈퇴</a></li></ul></details>
+  </nav>
+  <div class="drawer-foot"><div class="profile"><span class="profile-initial" aria-hidden="true">김</span><div class="profile-text"><strong>김민서</strong><span>minseo.kim@nexora.co.kr</span></div></div><a class="btn btn--primary btn--l" href="#">충전하기</a><button type="button" class="btn btn--secondary btn--l">로그아웃</button></div>
+</dialog>
+
+<script src="../scripts/layout.js"></script>
+<script src="../scripts/modal.js"></script>
+<script src="../scripts/file-upload.js"></script>
+<script src="../scripts/address.js"></script>
+</body>
+</html>

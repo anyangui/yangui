@@ -33,6 +33,11 @@ SYM={'chat':('18','1.5','M3 4.5A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5v6a1.5
 'chevron':('24','2','M6 9l6 6 6-6'),
 'check':('24','2.5','M20 6L9 17l-5-5'),
 'ban':('24','2','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM5 5l14 14'),
+'link':('24','2','M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 1 0-7.07-7.07l-1 1M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1'),
+'shield':('24','2','M12 2L4 5v7c0 5 3.8 9 8 10 4.2-1 8-5 8-10V5l-8-3z'),
+'list':('24','2','M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'),
+'folder':('24','1.5','M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z'),
+'edit':('24','2','M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z'),
 'info':('24','2','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 16v-4M12 8h.01')}
 ic=lambda n:f'<svg class="icon" aria-hidden="true"><use href="#i-{n}"/></svg>'
 sprite='<!-- 아이콘 모음 — 마스터 페이지에 한 번만 넣는다 -->\n<svg width="0" height="0" style="position:absolute" aria-hidden="true">\n'+'\n'.join(f'  <symbol id="i-{k}" viewBox="0 0 {v} {v}" '+('style="stroke-width:var(--icon-w, 1.167)"' if k=='search' else f'stroke-width="{w}"')+f'><path d="{d}"/></symbol>' for k,(v,w,d) in SYM.items())+'\n</svg>\n'
@@ -609,3 +614,193 @@ def send(ad):
 def send_page(name,title,note,ad): page('pages/'+name,title+' — 비즈문자',note+'\n     화면끼리 이어 둔 .html 주소는 미리보기용입니다.',send(ad)+send_dialogs(ad),drawer(True,('문자 발송','광고 문자' if ad else '일반 문자')),css=['pages/send'],js=['modal','date-picker','file-upload','send'])
 send_page('send.html','일반 문자','화면 D-2 일반 문자. 받는 사람 없이 「바로 발송」을 누르면 S-6, 보내면 S-8이 열린다. 예약 발송은 S-21, 특수문자·이모티콘·변수는 S-25.\n     탭마다 바로 열어 보기(미리보기용): send.html#long 장문 · #multi 멀티 · #excel 엑셀 · #reserve 예약 · #saved 저장문자 · #sent 보낸문자 · #emoji 이모티콘 · #var 변수 · #empty S-6 · #done S-8',False)
 send_page('send-ad.html','광고 문자','화면 D-3 광고 문자. D-2와 같은 틀에 (광고) 표시·080 수신거부가 켜져 있고 장문으로 시작한다.',True)
+
+# ───────────── 주소록 (E-1 관리 · E-2 등록 · E-4 등록대행) ─────────────
+ADDR=[('김민수','010-1234-5678','VIP 고객','2026-04-10'),('이서연','010-2345-6789','신규 고객','2026-04-09'),('박지훈','010-3456-7890','일반 회원','2026-04-08'),('최예린','010-4567-8901','VIP 고객','2026-04-07'),('정승호','010-5678-9012','이벤트 참여','2026-04-05'),('한가영','010-6789-0123','일반 회원','2026-04-03'),('김민수','010-1234-5678','VIP 고객','2026-04-02')]
+ADDR_G=[('전체','4827'),('VIP 고객','324'),('신규 고객','186'),('일반 회원','2901'),('휴면 회원','843'),('이벤트 참여','573')]
+XMARK='<button type="button" class="modal-close" data-modal-close aria-label="닫기"></button>'
+def guide(items,cls=''): return f'''      <details class="guide{cls}" open>
+        <summary>{ic("info")}<span>이용안내</span>{ic("chevron")}</summary>
+        <ul>{"".join(f"<li>{i}</li>" for i in items)}</ul>
+      </details>'''
+def g_opts(first): return f'<option value="">{first}</option>'+''.join(f'<option>{g}</option>' for g,_ in ADDR_G[1:])
+def field(id,label,ctl,req=False,help=''): return f'''<div class="form-field"><label class="form-label" for="{id}">{label}{' <span class="required" aria-hidden="true">*</span>' if req else ''}</label>{ctl}{help}</div>'''
+def inp(id,ph,key,typ='text',size='m',extra=''): return f'<input type="{typ}" class="input input--{size}" id="{id}" placeholder="{ph}" autocomplete="off" data-f="{key}"{extra}>'
+def addr_row(n,t,g,d,memo=''): return f'''              <tr data-group="{g}" data-memo="{memo}">
+                <td class="c-check"><input type="checkbox" class="checkbox addr-check" aria-label="{n} {t} 선택" data-check></td>
+                <td class="c-name" title="{memo}">{n}</td><td class="c-phone" title="{g}">{t}</td><td class="c-group"><span class="addr-tag">{g}</span></td><td class="c-date">{d}</td>
+                <td class="c-act"><button type="button" aria-label="{n} 수정" data-edit>{ic("edit")}</button><button type="button" aria-label="{n} 삭제" data-delete>{ic("trash")}</button></td>
+              </tr>'''
+def dialog(id,title,body,ok,kind='danger',attr=''): return f'''<dialog class="modal addr-modal" id="{id}" aria-labelledby="{id}-title">
+  <div class="modal-header"><h2 class="modal-title" id="{id}-title">{title}</h2>{XMARK}</div>
+  <div class="modal-body">{body}</div>
+  <div class="modal-footer"><button type="button" class="btn btn--secondary btn--m" data-modal-close>취소</button><button type="button" class="btn btn--{kind} btn--m" {attr}>{ok}</button></div>
+</dialog>
+'''
+def addr_shell(cur,desc,body): return f'''<div class="app">
+{side(True,("주소록",cur))}
+  <div class="app-main">
+{topbar}
+    <main class="app-content" id="content" tabindex="-1">
+      <nav class="breadcrumb" aria-label="현재 위치"><ol><li><a href="#">홈</a></li><li><a href="#">주소록</a></li><li aria-current="page">{cur}</li></ol><a class="breadcrumb-back" href="#">이전</a></nav>
+      <header class="page-title addr-title"><h1>{cur}</h1><p>{desc}</p></header>
+{body}
+    </main>
+{footer("    ")}
+  </div>
+</div>
+'''
+def address():
+    stats=''.join(f'<div><dt>{a}</dt><dd>{b}</dd></div>' for a,b in [('전체 연락처','4,827'),('그룹','12'),('최근 추가','38'),('이번 달 발송','45,820')])
+    groups=''.join(f'<li><button type="button" data-group-pick="{"" if i==0 else g}" aria-pressed="{"true" if i==0 else "false"}"><span>{g}</span><b>{n}</b></button></li>' for i,(g,n) in enumerate(ADDR_G))
+    menu=lambda k,t:f'<span class="pop-wrap"><button type="button" class="btn btn--secondary btn--s" aria-haspopup="true" aria-expanded="false" data-menu="{k}">{t}{ic("chevron")}</button><ul class="addr-menu" data-menu-list="{k}" hidden></ul></span>'
+    help_=f'<a class="btn btn--outline btn--xs" href="address-help.html">{ic("user")}주소록 등록대행</a>'
+    body=f'''{guide(["이름에 마우스를 올려 놓으면 메모가 표시되며, 핸드폰에 마우스를 올려 놓으면 그룹명이 표시됩니다.","<span>주소록등록에 어려움이 있으실 경우 대행해 드립니다.</span> "+help_,"080 ARS수신거부로 등록된 수신거부번호는 수정 및 삭제가 되지 않습니다."]," guide--wide")}
+      <!-- 숫자·그룹·연락처는 서버 값으로 바꾼다. data-preview: 미리보기용 — 서버에 붙일 때 지운다 -->
+      <div class="addr" data-address data-preview>
+        <dl class="addr-stats">{stats}</dl>
+        <div class="addr-main">
+          <section class="addr-groups" aria-labelledby="addr-g">
+            <h2 id="addr-g">그룹</h2>
+            <ul data-groups>{groups}</ul>
+            <div class="group-new" data-group-new hidden>
+              <label class="form-label" for="addr-group-new">새 그룹명</label>
+              <input type="text" class="input input--s" id="addr-group-new" placeholder="그룹명을 입력하세요" autocomplete="off" maxlength="30" aria-describedby="addr-group-error">
+              {msg("addr-group-error","그룹명을 입력해 주세요.")}
+              <div><button type="button" class="btn btn--primary btn--s" data-group-save>추가</button><button type="button" class="btn btn--secondary btn--s" data-group-cancel>취소</button></div>
+            </div>
+            <div class="group-btns"><button type="button" class="btn btn--secondary btn--s btn--dash" aria-expanded="false" data-group-open>+ 그룹 추가</button><a class="btn btn--secondary btn--s" href="#">{ic("link")}POS 연동</a></div>
+          </section>
+
+          <section class="addr-list" aria-label="연락처 목록">
+            <div class="addr-search"><span class="field-wrap field-wrap--icon">{ic("search")}<input type="search" class="input input--m" aria-label="이름·전화번호 검색" placeholder="이름·전화번호 검색" autocomplete="off" data-query></span>
+              <a class="btn btn--secondary btn--s" href="address-add.html#excel">{ic("upload")}엑셀 업로드</a><button type="button" class="btn btn--secondary btn--s" data-export>{ic("download")}내보내기</button><button type="button" class="btn btn--primary btn--s" aria-expanded="false" data-add-open>+ 새 주소 추가</button></div>
+            <div class="addr-tools"><span>주소록 도구</span><button type="button" class="btn btn--secondary btn--xs" data-dedupe>− 중복번호 제거</button><button type="button" class="btn btn--secondary btn--xs" data-tool="block">{ic("ban")}수신거부 등록</button><button type="button" class="btn btn--secondary btn--xs" data-tool="trash">{ic("trash")}수신거부 번호 휴지통</button></div>
+            <!-- 연락처를 고르면 나오는 줄 (Figma에 그림이 없어 원본 코드 기준) -->
+            <div class="addr-picked" role="group" aria-label="고른 연락처로 할 일" data-picked hidden>
+              <strong role="status">{ic("check")}<span data-picked-count>0명 선택됨</span></strong>
+              <button type="button" class="btn btn--primary btn--s" data-send="normal">{ic("chat")}일반문자 전송</button><button type="button" class="btn btn--navy btn--s" data-send="ad">{ic("send")}광고 문자 전송</button>
+              {menu("move","그룹으로 이동")}{menu("copy","그룹으로 복사")}
+              <button type="button" class="btn btn--secondary btn--s" data-block-picked>{ic("ban")}수신거부 등록</button><button type="button" class="btn btn--danger-outline btn--s" data-delete-picked>{ic("trash")}주소삭제</button>
+            </div>
+            <!-- 서버 목록(asp:Repeater) 자리. 줄마다 data-group(그룹) · data-memo(메모)를 채운다. 수정·삭제할 수 없는 080 수신거부 번호는 <tr data-locked> -->
+            <table class="addr-table">
+              <thead><tr><th class="c-check" scope="col"><label><input type="checkbox" class="checkbox addr-check" aria-label="전체 선택" data-check-all><span aria-hidden="true">전체 선택</span></label></th><th scope="col">이름</th><th scope="col">전화번호</th><th scope="col">그룹</th><th scope="col">등록일</th><th class="c-act" scope="col">작업</th></tr></thead>
+              <tbody data-rows>
+{chr(10).join(addr_row(*r,"단골 고객 · 오전 연락 선호" if i==0 else "") for i,r in enumerate(ADDR))}
+              </tbody>
+            </table>
+            <p class="addr-none" role="status" data-none hidden></p>
+            <!-- 10건이 넘으면 여기에 페이지 번호(nav.pagination)를 넣는다 -->
+          </section>
+
+          <!-- 새 주소 추가 · 주소 수정 (Figma에 그림이 없어 원본 코드 기준) -->
+          <section class="addr-form" aria-labelledby="addr-f" data-form hidden>
+            <header><h2 id="addr-f" data-form-title>주소 추가</h2><button type="button" class="modal-close" aria-label="닫기" data-form-close></button></header>
+            <div class="addr-form-body">
+              {field("af-phone","핸드폰",'<div class="with-btn">'+inp("af-phone","010-0000-0000","phone","tel","m",' inputmode="tel" aria-required="true" aria-describedby="af-phone-msg"')+'<button type="button" class="btn btn--outline btn--m" data-check-phone>번호 확인</button></div>',True,'<p class="field-msg" id="af-phone-msg" role="status" hidden></p>')}
+              {field("af-name","이름",inp("af-name","이름 입력","name",extra=' aria-required="true" aria-describedby="af-name-error"'),True,msg("af-name-error","이름을 입력해 주세요."))}
+              {field("af-fax","팩스번호",inp("af-fax","팩스번호 입력","fax","tel"))}
+              {field("af-email","이메일",inp("af-email","example@email.com","email","email"))}
+              {field("af-memo","메모",'<textarea class="textarea" id="af-memo" placeholder="메모 입력" data-f="memo"></textarea>')}
+              <div class="addr-form-group">
+                {field("af-group","그룹 선택",f'<span class="field-wrap field-wrap--select"><select class="select select--m" id="af-group" data-f="group">{g_opts("그룹을 선택하세요")}</select></span>')}
+                {field("af-new","또는 새 그룹명 입력",inp("af-new","새 그룹명 입력","newGroup",extra=' maxlength="30"'))}
+              </div>
+            </div>
+            <footer><button type="button" class="btn btn--secondary btn--m" data-form-clear>입력 지우기</button><button type="button" class="btn btn--secondary btn--m" data-form-close>취소</button><button type="button" class="btn btn--primary btn--m" data-form-save>추가</button></footer>
+          </section>
+        </div>
+      </div>'''
+    return addr_shell('주소록 관리','고객 정보를 체계적으로 관리하세요.',body)+dialog('addr-confirm','주소 삭제','<p data-confirm-text></p>','삭제',attr='data-confirm-ok')
+def address_add():
+    modes=[('single','user','개별 등록','한 명씩 직접 입력'),('excel','upload','엑셀 일괄 등록','CSV / XLSX 파일 업로드'),('import','users','주소록에서 가져오기','Google / Outlook 연동')]
+    hl='<a href="address-help.html"><b>주소록 등록대행</b></a>'
+    cards=''.join(f'<button type="button" aria-pressed="{"true" if k=="single" else "false"}" data-mode="{k}">{ic(i)}<span><strong>{t}</strong><small>{d}</small></span></button>' for k,i,t,d in modes)
+    imp=''.join(f'<section class="addr-card import-card"><span class="import-icon">{ic("users")}</span><h2>{n} 주소록</h2><p>{w} 계정의 연락처를 불러옵니다.</p><button type="button" class="btn btn--primary btn--m btn--block" data-import="{n.lower()}">연동하고 가져오기</button></section>' for n,w in [('Google','Google'),('Outlook','Microsoft')])
+    body=f'''{guide(["<b>개별 등록</b>은 한 명씩, <b>엑셀 일괄 등록</b>은 샘플 양식(이름·전화번호·그룹·메모)에 맞춰 한 번에 등록할 수 있습니다.","이미 등록된 번호는 <b>중복 확인 후 자동 제외</b>되며, 잘못된 형식의 번호는 등록 시 안내해 드립니다.","080 ARS수신거부로 등록된 수신거부번호는 주소록에 등록해도 발송 시 자동 제외됩니다.",f"등록이 어려우신 경우 {hl} 서비스를 무료로 이용하실 수 있습니다."])}
+      <!-- data-preview: 미리보기용 — 서버에 붙일 때 지운다 -->
+      <div class="addr" data-address-add data-preview>
+        <div class="mode-cards" role="group" aria-label="등록 방식">{cards}</div>
+        <div class="addr-two" data-panel="single">
+          <section class="addr-card" aria-labelledby="aa-h" data-single>
+            <h2 id="aa-h">개별 등록</h2>
+            {field("aa-name","이름",inp("aa-name","홍길동","name",extra=' aria-required="true" aria-describedby="aa-name-error"'),True,msg("aa-name-error","이름을 입력해 주세요."))}
+            {field("aa-phone","전화번호",inp("aa-phone","010-0000-0000","phone","tel",extra=' inputmode="tel" aria-required="true" aria-describedby="aa-phone-error"'),True,msg("aa-phone-error","전화번호를 입력해 주세요."))}
+            {field("aa-email","이메일",inp("aa-email","example@email.com (선택)","email","email"))}
+            {field("aa-group","그룹",f'<span class="field-wrap field-wrap--select"><select class="select select--m select--outlined" id="aa-group" data-f="group">{g_opts("그룹 선택")}</select></span>')}
+            {field("aa-memo","메모",'<textarea class="textarea addr-memo" id="aa-memo" placeholder="메모 (선택)" data-f="memo"></textarea>')}
+            <div class="addr-btns"><button type="button" class="btn btn--secondary btn--l" data-single-reset>초기화</button><button type="button" class="btn btn--primary btn--l" data-single-save>등록</button></div>
+          </section>
+          <section class="addr-card" aria-labelledby="aa-d">
+            <header><h2 id="aa-d">방금 등록한 연락처</h2><a href="address.html" data-done-link hidden>주소록 관리 →</a></header>
+            <p class="done-empty" data-done-empty>아직 등록한 연락처가 없습니다.<br><span class="w-side">왼쪽</span><span class="w-top">위</span>에서 정보를 입력하고 등록해 보세요.</p>
+            <ul class="done-list" aria-live="polite" data-done hidden></ul>
+          </section>
+        </div>
+        <div class="addr-two addr-two--excel" data-panel="excel" hidden>
+          <div class="file-upload" data-file-upload data-max-mb="10" data-excel>
+            <label class="file-drop file-drop--plain"><span class="file-drop-icon"></span><strong class="file-drop-title">엑셀 파일을 드래그하거나 클릭하여 업로드</strong><span class="file-drop-help">.xlsx, .xls, .csv (최대 10MB)</span><span class="btn btn--secondary btn--s">파일 선택</span><input type="file" class="sr-only" id="aa-file" accept=".xlsx,.xls,.csv"></label>
+            <ul class="file-list"></ul>
+          </div>
+          <section class="addr-card excel-guide" aria-labelledby="aa-x">
+            <h2 id="aa-x">엑셀 양식 안내</h2>
+            <ul><li>첫 행은 헤더(이름, 전화번호, 이메일, 그룹)로 작성</li><li>전화번호는 010-1234-5678 형식</li><li>최대 50,000건까지 한 번에 업로드 가능</li></ul>
+            <button type="button" class="btn btn--outline btn--s" data-sample>샘플 엑셀 다운로드</button>
+            <p>등록이 어려우신가요? {hl}을 무료로 이용해 보세요.</p>
+          </section>
+        </div>
+        <div class="addr-two" data-panel="import" hidden>{imp}</div>
+      </div>'''
+    return addr_shell('주소록 등록','새로운 연락처를 추가하거나 엑셀로 일괄 등록하세요.',body)
+def address_help():
+    rows=''.join(f'<tr><th scope="row">{a}</th><td>{b}</td></tr>' for a,b in [('수집 항목','아이디, 휴대폰번호, 첨부 주소록 파일(이름·연락처 등)'),('수집 목적','주소록 등록 대행 처리 및 완료 결과 안내'),('보유·이용기간','등록 대행 완료 후 즉시 파기 (관련 법령에 따른 보관분 제외)')])
+    info=''.join(f'<section><h2>{ic(i)}{t}</h2><p>{d}</p></section>' for i,t,d in [('shield','안전한 처리','비밀유지 서약한 전담 인력이 처리하며, 작업 완료 후 원본 파일은 즉시 폐기됩니다.'),('clock','빠른 처리','평균 1~2일 이내에 등록이 완료되며, 완료 시 등록하신 휴대폰으로 알림문자를 보내드립니다.'),('headset','전화 상담','<a href="tel:1599-8898">1599-8898</a> (평일 9~18시)<br><a href="mailto:help@bizsms.co.kr">help@bizsms.co.kr</a>')])
+    body=f'''      <section class="help-hero">
+        <div><span class="help-badge">✓ 100% 무료 서비스</span><h2>주소록 등록이 어렵나요?</h2>
+          <ul><li>비즈문자에서 고객님의 주소록 등록을 <b>무상으로 대행</b>해 드립니다.</li><li>주소록 파일을 첨부하고 원하시는 그룹명을 알려주시면 빠른 시간 내에 등록을 해드리고 완료 후 문자로 안내해 드립니다.</li><li>주소록 용량에 따라 약 <b>1일 ~ 2일</b> 정도 소요됩니다.</li></ul></div>
+        <p class="help-price">서비스 이용료<strong>0원</strong>무료 진행</p>
+      </section>
+      <!-- data-preview: 미리보기용 — 서버에 붙일 때 지운다(지우면 「등록」이 그대로 서버로 간다). 접수된 뒤에는 서버가 id="help-done" 창에 data-modal-auto를 붙여 돌려준다 -->
+      <div class="addr addr--help" data-address-help data-preview>
+        <section class="addr-card" aria-labelledby="ah-h">
+          <h2 id="ah-h">{ic("upload")}주소록 등록요청</h2>
+          <div class="help-cols">
+            <div>
+              {field("ah-id","아이디",'<input type="text" class="input input--m" id="ah-id" value="demo" readonly>')}
+              {field("ah-phone","휴대폰번호",'<input type="tel" class="input input--m" id="ah-phone" value="010-2896-1361" inputmode="tel" autocomplete="tel" aria-describedby="ah-phone-help ah-phone-error">',help=msg("ah-phone-error","휴대폰번호를 확인해 주세요.")+'<p class="help-note" id="ah-phone-help">※ 등록 완료 시 위 번호로 알림 문자가 발송됩니다.</p>')}
+              {field("ah-file","주소록 파일",f'<div class="help-file"><label class="btn btn--secondary btn--m">{ic("upload")}파일 선택<input type="file" class="sr-only" id="ah-file" accept=".xls,.xlsx,.txt,.csv" aria-required="true" aria-describedby="ah-file-help ah-file-error"></label><span data-file-name>선택된 파일 없음</span></div>',True,msg("ah-file-error","파일을 선택해 주세요.")+'<p class="help-note" id="ah-file-help">파일 형식: xls, xlsx, txt, csv</p>')}
+              {field("ah-memo","내용",'<textarea class="textarea addr-memo" id="ah-memo" placeholder="원하시는 그룹명이나 기타 요청사항이 있으시면 이곳에 기재해 주세요."></textarea>')}
+            </div>
+            <div>
+              <section class="help-privacy" aria-labelledby="ah-p">
+                <h3 id="ah-p">{ic("shield")}개인정보 수집 및 이용안내</h3>
+                <div><table><tbody>{rows}</tbody></table>
+                <p class="help-note">※ 동의를 거부하실 수 있으나, 거부 시 주소록 등록대행 서비스 이용이 제한됩니다.</p>
+                <label class="choice"><input type="checkbox" class="checkbox checkbox--s" aria-required="true" aria-describedby="ah-agree-error" data-agree><span>위 개인정보 수집 및 이용에 동의합니다. <b>(필수)</b></span></label>
+                {msg("ah-agree-error","개인정보 수집 및 이용에 동의해 주세요.")}</div>
+              </section>
+              <div class="addr-btns addr-btns--end"><button type="submit" class="btn btn--primary btn--l" data-help-save>등록</button><button type="button" class="btn btn--secondary btn--l" data-help-reset>취소</button></div>
+            </div>
+          </div>
+        </section>
+        <section class="addr-card help-history" aria-labelledby="ah-l">
+          <h2 id="ah-l">{ic("list")}등록요청 내역</h2>
+          <table><thead><tr><th scope="col">번호</th><th scope="col">등록일</th><th scope="col">등록 파일</th><th scope="col">처리 상태</th></tr></thead><tbody data-history><!-- 서버 목록 자리 --></tbody></table>
+          <p class="help-empty" data-history-empty>{ic("folder")}등록된 주소록 요청 파일이 없습니다.</p>
+        </section>
+        <div class="help-info">{info}</div>
+      </div>'''
+    return addr_shell('주소록 등록대행','엑셀·종이 명단을 보내주시면 전문가가 대신 등록해 드립니다.',body)+f'''<!-- 접수 완료 창: 원본의 알림창(alert)을 S-8과 같은 모양으로 옮긴 것 -->
+<dialog class="modal modal--center addr-done" id="help-done" aria-labelledby="help-done-title">
+  <button type="button" class="modal-x" data-modal-close aria-label="닫기">{ic("close")}</button>
+  <span class="addr-done-icon" aria-hidden="true">{ic("check")}</span>
+  <h2 id="help-done-title">등록 요청이 접수되었습니다</h2>
+  <p>1~2일 내에 처리한 뒤<br>휴대폰으로 알림 문자를 보내드립니다.</p>
+  <button type="button" class="btn btn--primary btn--l btn--block" data-modal-close>확인</button>
+</dialog>
+'''
+def addr_page(name,title,note,html,js): page('pages/'+name,title+' — 비즈문자',note+'\n     화면끼리 이어 둔 .html 주소는 미리보기용입니다.',html,drawer(True,('주소록',title)),css=['pages/address'],js=[*js,'address'])
+addr_page('address.html','주소록 관리','화면 E-1 주소록 관리.\n     상태마다 바로 열어 보기(미리보기용): address.html#add 새 주소 추가 · #edit 주소 수정 · #picked 연락처 고름 · #group 그룹 추가 · #none 결과 없음 · #delete 삭제 확인',address(),['modal'])
+addr_page('address-add.html','주소록 등록','화면 E-2 주소록 등록.\n     방식마다 바로 열어 보기(미리보기용): address-add.html#excel 엑셀 일괄 등록 · #import 주소록에서 가져오기 · #added 등록한 뒤',address_add(),['modal','file-upload'])
+addr_page('address-help.html','주소록 등록대행','화면 E-4 주소록 등록대행.\n     바로 열어 보기(미리보기용): address-help.html#done 접수 완료',address_help(),['modal'])

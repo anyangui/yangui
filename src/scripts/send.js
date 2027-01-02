@@ -422,6 +422,7 @@
   /* 미리보기: 주소 끝의 #이름으로 탭을 열어 둔다 */
   if (preview) {
     var go = { long: '[data-type="LMS"]', multi: '[data-type="MMS"]', excel: '[data-panel="send-excel"]', reserve: '[data-when="reserve"]', saved: '[data-lib-box="saved"]', sent: '[data-lib-box="sent"]', char: '[data-deco="char"]', emoji: '[data-deco="emoji"]', "var": '[data-deco="var"]' }, key = location.hash.slice(1);
+    if (key.indexOf("to=") === 0) { phone.value = key.slice(3); $("[data-send-add]").click(); } /* 주소록 관리에서 고른 번호(미리보기용) */
     if (go[key]) $(go[key]).click();
     else if (key === "empty" || key === "done") document.getElementById("send-" + key).showModal();
   }
