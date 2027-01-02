@@ -1,0 +1,304 @@
+/* 요금 충전 화면 — F-1 요금 충전(S-9·S-10·S-22·S-23 포함) · F-2 사용내역 · F-3 계산서 안내 · F-4 현금영수증 · F-5 입금대기 · F-6 입금확인증
+ * 동작은 scripts/pay.js. 결제수단 카드(.pay-card), 조회줄(.filter-bar), 표 카드(.table--cards)는 components/patterns.css */
+.pay-title { margin-top: var(--space-24); }
+.pay { margin-top: var(--space-28); container-type: inline-size; }
+.pay :is(button, a):focus-visible:not(.segmented > *, .tab) { box-shadow: var(--focus-ring); }
+.pay h2 { font-weight: var(--font-weight-bold); color: var(--color-text-primary); }
+.pay b, .pay-modal b { font-weight: var(--font-weight-bold); }
+.is-brand, .is-plus { color: var(--color-brand-primary); }
+.is-minus { color: var(--color-status-danger-strong); }
+
+/* ─────────────── 목록 화면의 두 칸 (F-2 ~ F-6) ─────────────── */
+/* 조회줄이 한 줄에 들어갈 만큼 넓을 때만 안내를 오른쪽에 둔다 */
+.pay-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-16); align-items: start; }
+@container (min-width: 1032px) { .pay-split { grid-template-columns: minmax(0, 1fr) clamp(280px, 28.86%, 322px); } }
+@container (min-width: 720px) and (max-width: 1031px) { .pay-split--tabs:has([data-tab="issue"][aria-selected="true"]) { grid-template-columns: minmax(0, 1fr) 322px; } }
+.pay-main, .pay-side, .pay-right { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-12); align-content: start; }
+.pay-main { gap: var(--space-16); }
+.pay-info, .pay-cs, .pay-box, .pay-form { border: 1px solid var(--color-border-default); border-radius: var(--radius-16); background: var(--color-surface-base); }
+.pay-info h2 { display: flex; align-items: center; gap: var(--space-8); height: 47px; padding: 0 var(--space-16); border-bottom: 1px solid var(--color-border-default); font-size: 14px; line-height: 17px; }
+.pay-info h2 .icon { width: 18px; height: 18px; color: var(--color-brand-primary); }
+.pay-info ul { display: grid; gap: var(--space-10); margin: 0; padding: var(--space-16); list-style: none; }
+.pay-info li { position: relative; padding-left: 17px; font-size: 12px; line-height: 19px; color: var(--color-text-strong); word-break: keep-all; }
+.pay-info li::before { content: "✓"; position: absolute; left: 0; font-weight: var(--font-weight-bold); color: var(--color-brand-primary); }
+.pay-cs { padding: var(--space-16); }
+.pay-cs h2 { display: flex; align-items: center; gap: var(--space-6); font-size: 14px; line-height: 17px; }
+.pay-cs h2 .icon { width: 16px; height: 16px; color: var(--color-brand-primary); }
+.pay-cs strong { display: block; margin-top: var(--space-8); font-size: 22px; line-height: 26px; font-weight: var(--font-weight-bold); color: var(--color-brand-primary); white-space: nowrap; }
+.pay-cs p { margin-top: var(--space-8); font-size: 12px; line-height: 14px; color: var(--color-text-tertiary); }
+.pay-cs .btn { width: 100%; margin-top: var(--space-8); }
+
+/* ─────────────── 기간(월) 조회줄 — 늘 한 줄 ─────────────── */
+.pay-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-16); container-type: inline-size; }
+.pay-months { flex-wrap: nowrap; gap: var(--space-8); }
+.pay-months .filter-label { font-size: 13px; white-space: nowrap; }
+.pay-months .date-field { flex: none; gap: var(--space-8); font-size: 12px; color: var(--color-text-tertiary); }
+.pay-months .field-wrap--icon { --wrap-px: 12px; width: 136px; }
+.pay-months .field-wrap--icon > svg { top: calc(50% - 7px); width: 14px; height: 14px; color: var(--color-text-secondary); }
+.pay-months .select { --field-px: 12px; padding-left: 33px; padding-right: 26px; }
+.pay-months .segmented { height: 36px; }
+.pay-months .segmented > button { padding: 0 var(--space-10); font-size: 12px; }
+.pay-months .segmented > button:not([aria-pressed="true"]) { color: var(--color-text-body); }
+.pay-months-go { display: contents; }
+.pay-months-go .btn { --btn-px: 14px; --btn-h: 36px; flex: none; }
+.pay-months .filter-count { white-space: nowrap; }
+@container (max-width: 776px) {
+  .pay-months { gap: var(--space-6); padding-left: var(--space-14); padding-right: var(--space-14); }
+  .pay-months .date-field { gap: var(--space-4); }
+  .pay-months .field-wrap--icon { --wrap-px: 10px; width: 126px; }
+  .pay-months .select { --field-px: 10px; padding-left: 28px; padding-right: 22px; }
+  .pay-months .segmented > button { padding: 0 var(--space-8); }
+}
+
+/* ─────────────── 표 ─────────────── */
+/* 금액 색 — 모바일 카드의 제목(금액)은 검은 글자 그대로 */
+.pay-table td.is-plus:not(.cell-title) { color: var(--color-brand-primary); } .pay-table td.is-minus { color: var(--color-status-danger-strong); }
+@media (min-width: 769px) { .pay-table td.cell-title.is-plus { color: var(--color-brand-primary); } }
+.pay-table .badge, .pay-table .btn { vertical-align: middle; }
+.pay-table i { margin: 0 var(--space-6); font-style: normal; color: var(--color-text-faint); }
+.pay-none { padding: 54px var(--space-16); font-size: 13px; line-height: 20px; text-align: center; color: var(--color-text-tertiary); border-bottom: 1px solid var(--color-border-default); }
+.pay-list:has(.pay-none:not([hidden])) .pay-none { margin-top: calc(var(--space-16) * -1); }
+@media (min-width: 769px) {
+  .pay-table :is(th, td) { padding-right: var(--space-4); white-space: nowrap; }
+  .pay-table td { color: var(--color-text-strong); }
+  .pay-table--usage th { width: 22.1%; } .pay-table--usage th:nth-child(3) { width: 29.6%; } .pay-table--usage th:first-child { width: 24.1%; }
+  .pay-table--cash th { width: 17.7%; } .pay-table--cash th:first-child { width: 19.7%; }
+  /* 결제일 · 결제수단 · 승인번호 · 결제금액 · 입금만료 · 상태 · 입금정보 */
+  .pay-table:is(.pay-table--confirm, .pay-table--wait) th { width: 11.5%; }
+  .pay-table:is(.pay-table--confirm, .pay-table--wait) th:first-child { width: 17.3%; }
+  .pay-table:is(.pay-table--confirm, .pay-table--wait) th:nth-child(3) { width: 13%; }
+  .pay-table:is(.pay-table--confirm, .pay-table--wait) th:nth-child(5) { width: 15.2%; }
+  .pay-table:is(.pay-table--confirm, .pay-table--wait) th:nth-child(6) { width: 10.5%; }
+  .pay-table:is(.pay-table--confirm, .pay-table--wait) th:last-child { width: 21%; }
+  .pay-table .c-how { font-weight: var(--font-weight-bold); }
+  .pay-table .c-sub { color: var(--color-text-tertiary); }
+  .pay-table .c-due { color: var(--color-status-danger-strong); }
+}
+
+/* ─────────────── F-2 잔액 띠 ─────────────── */
+.pay-hero { padding: var(--space-24); border-radius: 24px; color: var(--color-brand-on-dark); background: linear-gradient(155deg, var(--color-brand-primary), var(--color-brand-navy)); box-shadow: 0 10px 15px -3px rgba(30, 58, 138, .3); font-size: 12px; line-height: 14px; }
+.pay-hero strong { display: block; margin: var(--space-8) 0; font-size: 38px; line-height: 46px; font-weight: var(--font-weight-bold); color: var(--color-text-inverse); }
+
+/* ─────────────── F-3 계산서 안내 ─────────────── */
+.pay-tabrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-8); }
+.pay-tabs { border: 1px solid var(--color-border-default); border-radius: var(--radius-14); }
+.pay-tabs .tab { height: 40px; padding: 0 var(--space-20); border-radius: 10px; font-size: 13px; line-height: 16px; }
+.pay-tabs .tab:not([aria-selected="true"]) { color: var(--color-text-body); }
+.pay-callouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--space-16); }
+.pay-callout { display: flex; flex-direction: column; border: 1px solid var(--color-border-default); border-radius: var(--radius-20); background: var(--color-surface-fill); overflow: hidden; }
+.pay-callout--brand { background: var(--color-brand-soft); }
+.pay-callout h2 { display: flex; align-items: center; gap: var(--space-12); height: 98px; padding: 0 var(--space-24); border-bottom: 1px solid var(--color-border-default); font-size: 22px; line-height: 26px; }
+/* 책갈피 모양 리본 */
+.pay-callout h2 span { flex: none; width: 50px; height: 58px; padding-top: var(--space-10); text-align: center; font-size: 9px; line-height: 11px; color: var(--color-text-inverse); background: var(--color-accent-ribbon); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
+.pay-callout--brand h2 span { background: var(--color-brand-primary); }
+.pay-callout > div { flex: 1; display: flex; align-items: center; gap: var(--space-20); padding: var(--space-28); }
+.pay-callout > div > .icon { flex: none; width: 65px; height: 65px; color: var(--color-text-muted); }
+.pay-callout p { font-size: 20px; line-height: 30px; color: var(--color-text-primary); word-break: keep-all; }
+.pay-callout p + p { margin-top: var(--space-10); font-size: 13px; line-height: 22px; color: var(--color-text-secondary); }
+
+/* ─────────────── F-1 위쪽: 잔액 · 단가 안내 ─────────────── */
+.pay-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-16); }
+.pay-balance { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); padding: var(--space-24); border-radius: var(--radius-20); color: var(--color-brand-soft-border); background: linear-gradient(155deg, var(--color-brand-navy), #2B4FBF); font-size: 12px; line-height: 14px; } /* #2B4FBF: Figma 그라데이션 끝색 */
+.pay-balance p + p { margin-top: var(--space-8); }
+.pay-balance > div:first-child > p:first-child { font-size: 13px; line-height: 16px; color: var(--color-brand-tint); }
+.pay-balance strong { display: block; margin: var(--space-8) 0; font-size: 32px; line-height: 44px; font-weight: var(--font-weight-bold); color: var(--color-text-inverse); white-space: nowrap; }
+.pay-balance > div:last-child { flex: none; display: grid; justify-items: end; gap: var(--space-8); }
+.pay-balance > div:last-child span { padding: 5px var(--space-12); border-radius: var(--radius-14); font-weight: var(--font-weight-bold); color: var(--color-brand-primary); background: var(--color-surface-base); }
+.pay-balance .icon { width: 40px; height: 40px; color: var(--color-text-inverse); opacity: .2; }
+.pay-price { padding: var(--space-16); border-radius: var(--radius-20); background: var(--color-brand-soft); }
+.pay-price h2 { display: flex; align-items: center; gap: var(--space-8); font-size: 14px; line-height: 17px; }
+.pay-price h2 .icon { width: 14px; height: 14px; color: var(--color-brand-primary); }
+.pay-price dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8); margin: var(--space-12) 0; }
+.pay-price dl > div { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); height: 32px; padding: 0 var(--space-12); border: 1px solid var(--color-border-default); border-radius: var(--radius-8); background: var(--color-surface-base); font-size: 12px; white-space: nowrap; }
+.pay-price dt { color: var(--color-text-secondary); }
+.pay-price dd { margin: 0; font-size: 13px; font-weight: var(--font-weight-bold); }
+.pay-price > div { display: grid; gap: var(--space-2); padding: var(--space-12); border-radius: 10px; background: var(--color-brand-wash); font-size: 12px; line-height: 20px; color: var(--color-text-strong); }
+
+/* ─────────────── F-1 아래쪽: 결제수단 · 결제 정보 · 이용안내 ─────────────── */
+.pay-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-28); align-items: start; margin-top: var(--space-28); }
+.pay-charge .pay-right { gap: inherit; }
+.pay-box > h2 { display: flex; align-items: center; gap: var(--space-8); height: 53px; padding: 0 var(--space-16); border-bottom: 1px solid var(--color-border-default); font-size: 15px; line-height: 18px; }
+.pay-box > h2 span { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; font-size: 10px; line-height: 12px; color: var(--color-text-inverse); background: var(--color-brand-primary); }
+.pay-box-body { padding: var(--space-12); }
+.pay .pay-card > svg, .pay-kinds .pay-card > svg { color: var(--color-text-body); }
+@media (hover: hover) { .pay-card:not(:has(input:is(:checked, :disabled))):hover { border-color: var(--color-brand-mid); } }
+.pay-tip { display: flex; align-items: flex-start; gap: var(--space-6); padding: var(--space-10); border-radius: var(--radius-8); font-size: 12px; line-height: 16px; color: var(--color-brand-primary); background: var(--color-brand-soft); word-break: keep-all; }
+.pay-tip .icon { flex: none; width: 14px; height: 14px; margin-top: 1px; }
+.pay-tip--danger { color: var(--color-status-danger-strong); background: var(--color-status-danger-soft); }
+.pay-tip--warning { color: var(--color-status-warning-text); background: var(--color-status-warning-soft); }
+.pay-tip--success { color: var(--color-status-success-text); background: var(--color-status-success-soft); }
+.pay-grid ~ .pay-tip { margin-top: var(--space-8); }
+.pay-steps { display: grid; gap: var(--space-16); padding: var(--space-16); }
+.pay-steps ol { display: grid; gap: var(--space-16); margin: 0; padding: 0; list-style: none; }
+.pay-steps li { display: flex; gap: var(--space-8); }
+.pay-steps li .icon { flex: none; width: 20px; height: 20px; color: var(--color-text-body); }
+.pay-steps li strong { display: block; font-size: 13px; line-height: 16px; font-weight: var(--font-weight-bold); }
+.pay-steps li p { margin-top: var(--space-2); font-size: 12px; line-height: 16px; color: var(--color-text-secondary); word-break: keep-all; }
+.pay-charge .pay-cs :is(h2, p) { font-size: 13px; line-height: 16px; } .pay-charge .pay-cs p { font-size: 12px; color: var(--color-text-secondary); }
+
+.pay-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-8); min-height: 240px; padding: var(--space-16); border: 1px dashed var(--color-border-medium); border-radius: var(--radius-16); background: var(--color-surface-subtle); text-align: center; font-size: 12px; line-height: 16px; color: var(--color-text-tertiary); }
+.pay-empty .icon { width: 40px; height: 40px; color: var(--color-border-strong); }
+.pay-empty strong { font-size: 14px; line-height: 17px; font-weight: var(--font-weight-bold); color: var(--color-text-body); }
+[data-method][hidden], [data-tip][hidden] { display: none; }
+.pay-panel { scroll-margin-top: var(--space-16); }
+.pay-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-14); padding: var(--space-24); }
+.pay-form h2 { font-size: 15px; line-height: 18px; }
+.pay-form .form-field { gap: var(--space-10); }
+.pay-form .form-label { font-size: 12px; line-height: 14px; font-weight: var(--font-weight-medium); color: var(--color-text-secondary); }
+.pay-form .form-label small, .pay-modal .form-label small { font-size: inherit; font-weight: var(--font-weight-regular); color: var(--color-text-tertiary); }
+.pay-form .field-msg { margin: 0; }
+.pay-form .select { --field-h: 44px; font-size: 14px; }
+.pay-form > .btn--l { justify-self: start; }
+.pay-help { font-size: 12px; line-height: 16px; color: var(--color-text-secondary); word-break: keep-all; }
+.pay-amounts legend { margin-bottom: var(--space-10); }
+.pay-amounts > div, .pay-more > div { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.pay-chip { display: grid; place-items: center; min-height: 40px; padding: 0 var(--space-10); border: 1px solid var(--color-border-default); border-radius: 10px; background: var(--color-surface-base); font-size: 12px; line-height: 14px; font-weight: var(--font-weight-medium); color: var(--color-text-secondary); cursor: pointer; }
+.pay-amounts > div .pay-chip { flex: 1 0 auto; }
+.pay-chip:has(:checked) { border-color: var(--color-brand-primary); font-weight: var(--font-weight-bold); color: var(--color-brand-primary); background: var(--color-brand-soft); }
+.pay-chip:has(:focus-visible) { box-shadow: var(--focus-ring); }
+.pay-more summary { display: inline-flex; align-items: center; gap: var(--space-4); padding: var(--space-4) 0; list-style: none; cursor: pointer; font-size: 12px; line-height: 16px; font-weight: var(--font-weight-medium); color: var(--color-brand-primary); border-radius: 4px; }
+.pay-more summary::-webkit-details-marker { display: none; }
+.pay-more summary:focus-visible { box-shadow: var(--focus-ring); }
+.pay-more summary .icon { width: 12px; height: 12px; transition: transform .15s; }
+.pay-more[open] summary .icon { transform: rotate(180deg); }
+.pay-more > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); margin-top: var(--space-8); }
+.pay-total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-4) var(--space-8); padding: var(--space-12) var(--space-14); border-radius: 10px; background: var(--color-surface-subtle); font-size: 12px; line-height: 16px; color: var(--color-text-secondary); }
+.pay-total span { color: var(--color-text-primary); }
+.pay-total strong { font-size: 17px; line-height: 20px; font-weight: var(--font-weight-bold); color: var(--color-brand-primary); }
+.pay-total small { font-size: 12px; color: var(--color-text-tertiary); }
+
+/* 전용계좌 */
+.pay-account { padding: var(--space-14); border: 1px solid var(--color-brand-soft-border); border-radius: var(--radius-12); background: var(--color-brand-soft); font-size: 12px; line-height: 16px; color: var(--color-text-secondary); }
+.pay-account strong { display: block; margin: var(--space-4) 0; font-size: 15px; line-height: 20px; font-weight: var(--font-weight-bold); color: var(--color-text-primary); }
+.pay-account .btn { width: 100%; margin-top: var(--space-10); }
+.pay-banks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); margin: 0; padding: 0; border: 1px solid var(--color-border-default); border-radius: var(--radius-12); overflow: hidden; list-style: none; }
+.pay-banks li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); min-height: 54px; padding: var(--space-8) var(--space-12); margin-bottom: -1px; border-bottom: 1px solid var(--color-border-default); }
+.pay-banks li > div:first-child { min-width: 0; }
+.pay-banks strong { display: flex; align-items: center; gap: var(--space-4); font-size: 13px; line-height: 18px; font-weight: var(--font-weight-medium); }
+.pay-banks .is-main strong::after { content: "대표"; padding: 0 var(--space-6); border-radius: 4px; font-size: 11px; line-height: 16px; font-weight: var(--font-weight-bold); color: var(--color-brand-primary); background: var(--color-brand-tint); }
+.pay-banks .is-main { background: var(--color-brand-soft); }
+.pay-banks span { font-size: 12px; line-height: 16px; color: var(--color-text-tertiary); white-space: nowrap; }
+.pay-bank-btns { flex: none; display: flex; gap: var(--space-4); }
+.pay-bank-btns .btn { --btn-px: 8px; }
+
+@container (min-width: 840px) {
+  .pay-cols { grid-template-columns: minmax(0, 1fr) 280px; gap: var(--space-16); margin-top: var(--space-16); }
+  .pay-methods, .pay-panel { grid-column: 1; }
+  .pay-right { grid-column: 2; grid-row: 1 / span 2; }
+  .pay-cols { grid-template-rows: auto 1fr; }
+  .pay-charge .pay-right { gap: var(--space-12); }
+}
+@container (min-width: 1080px) {
+  .pay-cols { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, .5fr); grid-template-rows: auto; }
+  .pay-panel { grid-column: 2; }
+  .pay-right { grid-column: 3; grid-row: 1; }
+}
+
+/* ─────────────── 창 · 알림 ─────────────── */
+.pay-modal { width: 440px; }
+.pay-modal--cash, .pay-modal--wait { width: 480px; }
+.pay-modal--paper { width: 540px; }
+.pay-modal .modal-footer { padding-top: var(--space-16); }
+.pay-modal:is(.pay-modal--cash, .pay-modal--wait, .pay-modal--paper) .modal-footer { border-top: 1px solid var(--color-border-default); }
+.pay-modal .modal-footer .btn { flex: 1; }
+.pay-modal--cash .modal-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-20); }
+.pay-modal .pay-tip { display: block; }
+.pay-fixed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-12) var(--space-16); margin: 0; font-size: 12px; line-height: 16px; }
+.pay-fixed .is-wide { grid-column: 1 / -1; }
+.pay-fixed dd { margin: var(--space-4) 0 0; padding: 11px var(--space-14); border-radius: var(--radius-12); font-size: 13px; line-height: 18px; color: var(--color-text-strong); background: var(--color-surface-fill); }
+.pay-fixed [data-d="amount"] { font-weight: var(--font-weight-bold); color: var(--color-brand-primary); }
+.pay-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-10); }
+.pay-modal .pay-kinds .pay-card { width: auto; padding: var(--space-14); gap: var(--space-6); }
+.pay-modal .pay-kinds .pay-card > svg { width: 24px; height: 24px; }
+.pay-modal legend { margin-bottom: var(--space-8); }
+
+.paper { border: 2px solid var(--color-border-strong); border-radius: var(--radius-8); font-size: 13px; line-height: 18px; color: var(--color-text-primary); overflow: hidden; }
+.paper > header { padding: var(--space-14); border-bottom: 3px solid var(--color-brand-navy); background: var(--color-surface-subtle); text-align: center; }
+.paper > header strong { display: block; font-size: 19px; line-height: 26px; font-weight: var(--font-weight-bold); letter-spacing: .3em; text-indent: .3em; color: var(--color-brand-navy); }
+.paper > header span:not(.badge) { font-size: 11px; line-height: 14px; color: var(--color-text-secondary); }
+.paper h3 { margin: var(--space-16) var(--space-16) var(--space-6); font-size: 12px; line-height: 16px; font-weight: var(--font-weight-bold); color: var(--color-text-body); }
+.paper dl { margin: 0 var(--space-16); border: 1px solid var(--color-border-default); }
+.paper dl > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); }
+.paper dl > div + div { border-top: 1px solid var(--color-border-default); }
+.paper dt { padding: var(--space-8) var(--space-12); font-weight: var(--font-weight-medium); color: var(--color-text-secondary); background: var(--color-surface-subtle); }
+.paper dd { margin: 0; padding: var(--space-8) var(--space-12); overflow-wrap: anywhere; }
+.paper [data-d="amount"] { font-size: 16px; font-weight: var(--font-weight-bold); color: var(--color-brand-primary); }
+.paper [data-d="due"] { font-weight: var(--font-weight-medium); color: var(--color-status-danger-strong); }
+.paper > p { padding: var(--space-16); font-size: 11px; line-height: 14px; text-align: center; color: var(--color-text-secondary); }
+.paper--wait > header { display: flex; align-items: center; justify-content: space-between; margin: var(--space-16) var(--space-16) 0; padding: 0 0 var(--space-10); border-bottom: 2px solid var(--color-brand-primary); background: none; }
+.paper--wait > header strong { font-size: 18px; letter-spacing: 0; text-indent: 0; }
+.paper--wait dl { border: 0; } .paper--wait dl > div:last-child { border-bottom: 1px solid var(--color-border-default); } .paper--wait dt { padding-left: 0; background: none; }
+
+.pay-issued { width: 440px; }
+.pay-issued-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; color: var(--color-brand-primary); background: var(--color-brand-soft); }
+.pay-issued-icon .icon { width: 32px; height: 32px; }
+.pay-issued h2 { margin-top: var(--space-14); font-size: 20px; line-height: 24px; font-weight: var(--font-weight-bold); }
+.pay-issued p { margin-top: var(--space-10); font-size: 14px; line-height: 22px; color: var(--color-text-body); }
+.pay-issued dl { display: grid; gap: var(--space-10); width: 100%; margin: var(--space-20) 0 var(--space-12); padding: var(--space-16); border: 1px solid var(--color-border-default); border-radius: var(--radius-14); background: var(--color-surface-subtle); font-size: 13px; line-height: 16px; }
+.pay-issued dl > div { display: flex; justify-content: space-between; gap: var(--space-12); }
+.pay-issued dt { color: var(--color-text-secondary); }
+.pay-issued dd { margin: 0; font-weight: var(--font-weight-medium); text-align: right; }
+.pay-issued :is([data-issued="account"], [data-issued="amount"]) { font-weight: var(--font-weight-bold); color: var(--color-brand-primary); }
+.pay-issued small { font-size: 12px; line-height: 18px; color: var(--color-text-secondary); word-break: keep-all; }
+.pay-issued > div { display: flex; gap: var(--space-10); width: 100%; margin-top: var(--space-24); }
+.pay-issued > div .btn { flex: 1 1 0; --btn-px: 12px; }
+.pay-toast { position: fixed; z-index: 60; left: 50%; bottom: 32px; max-width: calc(100vw - 32px); transform: translateX(-50%); box-shadow: var(--shadow-hover); }
+
+/* ─────────────── 태블릿 이하 ─────────────── */
+@media (max-width: 1024px) {
+  .pay-months-go .btn, .pay-cs .btn, .pay-tabrow .btn, .pay-table .btn, .pay-form .btn:not(.btn--l) { --btn-h: 44px; }
+  .pay-months .select, .pay-months .segmented { height: 44px; }
+  .pay-form > .btn--l { justify-self: stretch; }
+  .pay-chip { min-height: 44px; }
+  .pay-amounts > div .pay-chip { flex: 0 0 auto; min-width: 76px; }
+  .pay-more summary { min-height: 44px; }
+  .pay-panel { scroll-margin-top: 88px; }
+  .pay-tabs .tab { height: 44px; }
+}
+@media (max-width: 768px) {
+  .pay-top { grid-template-columns: minmax(0, 1fr); }
+  .pay-balance > div:last-child { align-self: start; margin-top: var(--space-4); }
+  .pay-price dl { grid-template-columns: minmax(0, 1fr); }
+  .pay-none { border: 1px solid var(--color-border-default); border-radius: var(--radius-12); }
+  .pay-list:has(.pay-none:not([hidden])) .pay-none { margin-top: 0; }
+  .pay-list:has(.pay-none:not([hidden])) .table-wrap { display: none; }
+  /* 조회줄: 이름과 건수 / 월 두 칸 / 기간 묶음 / 조회하기 */
+  .pay-months { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-10) var(--space-8); padding: var(--space-16); }
+  .pay-months .filter-count { grid-column: 2; grid-row: 1; align-self: center; }
+  .pay-months :is(.date-field, .segmented), .pay-months-go .btn { grid-column: 1 / -1; }
+  .pay-months .date-field { gap: var(--space-8); }
+  .pay-months .field-wrap--icon { --wrap-px: 12px; flex: 1; width: auto; min-width: 0; }
+  .pay-months .select { --field-r: var(--radius-12); height: 48px; padding-left: 34px; padding-right: 26px; font-size: 14px; }
+  .pay-months .segmented { height: 48px; }
+  .pay-months-go .btn, .pay-form .btn:not(.btn--xs) { --btn-h: 48px; --btn-r: var(--radius-12); font-size: 15px; font-weight: var(--font-weight-bold); }
+  .pay-cs .btn { --btn-h: 48px; }
+  .pay-table .cell-actions .btn { --btn-h: 48px; }
+  .pay-table .cell-actions .btn--secondary { --btn-fg: var(--color-brand-primary); --btn-line: var(--color-brand-primary); } /* Figma 표 카드의 버튼은 파란 테두리 */
+  .pay-form .select, .pay-form .input { --field-h: 48px; }
+  .pay-chip { min-height: 48px; }
+  .pay-amounts > div .pay-chip { flex: 1 0 auto; min-width: 0; }
+  .pay-callout > div { padding: var(--space-28) var(--space-24); }
+  .pay-modal, .pay-issued, .pay-modal:is(.pay-modal--cash, .pay-modal--wait, .pay-modal--paper) { width: 100%; }
+  .pay-modal .modal-footer { padding-top: var(--space-16); }
+  .pay-modal .modal-footer .btn { flex: none; }
+  .pay-issued > div { flex-direction: column-reverse; }
+  .pay-issued > div .btn { flex: none; width: 100%; }
+}
+@media (max-width: 374px) {
+  .pay-months .field-wrap--icon > svg { display: none; } .pay-months .select { padding-left: 11px; font-size: 13px; }
+  .pay-tabs .tab { padding: 0 var(--space-12); }
+  .pay-table i { margin: 0 2px; }
+  .pay-callout h2 { padding: 0 var(--space-16); font-size: 19px; }
+  .pay-callout > div > .icon { width: 48px; height: 48px; }
+}
+
+/* ─────────────── 인쇄: 열려 있는 확인증만 ─────────────── */
+@media print {
+  body:has(dialog[open] .paper) > *:not(dialog[open]) { display: none !important; }
+  body:has(dialog[open] .paper) { background: none; }
+  dialog[open]:has(.paper) { position: static; width: 100%; max-width: 640px; max-height: none; margin: 0 auto; border-radius: 0; box-shadow: none; overflow: visible; }
+  dialog[open]:has(.paper)::backdrop { display: none; }
+  dialog[open]:has(.paper)::before, dialog[open]:has(.paper) > :is(.modal-header, .modal-footer) { display: none; }
+  dialog[open]:has(.paper) .modal-body { padding: 0; overflow: visible; }
+  .paper { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

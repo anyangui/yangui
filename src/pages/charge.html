@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>요금 충전 — 비즈문자</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles/tokens.css">
+<link rel="stylesheet" href="../styles/base.css">
+<link rel="stylesheet" href="../styles/components/forms.css">
+<link rel="stylesheet" href="../styles/components/display.css">
+<link rel="stylesheet" href="../styles/components/navigation.css">
+<link rel="stylesheet" href="../styles/components/patterns.css">
+<link rel="stylesheet" href="../styles/components/layout.css">
+<link rel="stylesheet" href="../styles/pages/pay.css">
+</head>
+<body>
+<!-- 화면 F-1 요금충전 · S-9 가상계좌 · S-10 가상계좌 발급 · S-22 카드 · S-23 계좌이체(S-는 제안안).
+     상태마다 바로 열어 보기(미리보기용): charge.html#virtual 가상계좌 · #issued 발급 팝업 · #dedicated 전용계좌 · #card 카드 · #phone 휴대폰 · #transfer 계좌이체
+     화면끼리 이어 둔 .html 주소는 미리보기용입니다.
+     href="#"는 자리표시입니다. 실제 .aspx 주소는 확인된 뒤에 넣습니다. -->
+<!-- 아이콘 모음 — 마스터 페이지에 한 번만 넣는다 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chat" viewBox="0 0 18 18" stroke-width="1.5"><path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5v6a1.5 1.5 0 0 1-1.5 1.5H8l-3 2.5V12h-.5A1.5 1.5 0 0 1 3 10.5z"/></symbol>
+  <symbol id="i-chat-round" viewBox="0 0 20 20" stroke-width="1.667"><path d="M17.5 10a7.5 7.5 0 0 1-9.667 5.917l-4.5.75.834-3.833A7.5 7.5 0 1 1 17.5 10z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 16 16" stroke-width="1.333"><path d="M9.333 1.333H4a1.333 1.333 0 0 0-1.333 1.334v10.666A1.333 1.333 0 0 0 4 14.667h8a1.333 1.333 0 0 0 1.333-1.334v-8zM9.333 1.333v4h4"/></symbol>
+  <symbol id="i-send" viewBox="0 0 16 16" stroke-width="1.333"><path d="M14.667 1.333L7.333 8.667M7.333 8.667l-6-2.667 13.334-4.667L10 14.667z"/></symbol>
+  <symbol id="i-card" viewBox="0 0 16 16" stroke-width="1.333"><path d="M1.333 3.333h13.334v9.334H1.333zM1.333 6.667h13.334"/></symbol>
+  <symbol id="i-users" viewBox="0 0 16 16" stroke-width="1.333"><path d="M10.667 14v-1.333A2.667 2.667 0 0 0 8 10H4a2.667 2.667 0 0 0-2.667 2.667V14M8.667 4.667a2.667 2.667 0 1 1-5.334 0 2.667 2.667 0 0 1 5.334 0zM14.667 14v-1.334a2.667 2.667 0 0 0-2-2.58M10.667 2.086a2.667 2.667 0 0 1 0 5.167"/></symbol>
+  <symbol id="i-bar" viewBox="0 0 16 16" stroke-width="1.333"><path d="M2 2v12h12M6 11.333V6M9.333 11.333v-8M12.667 11.333V8.667"/></symbol>
+  <symbol id="i-headset" viewBox="0 0 16 16" stroke-width="1.333"><path d="M2 12V8a6 6 0 1 1 12 0v4M14 12.667A1.333 1.333 0 0 1 12.667 14H12V9.333h2zM2 12.667A1.333 1.333 0 0 0 3.333 14H4V9.333H2z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 16 16" stroke-width="1.333"><path d="M13.333 14v-1.333A2.667 2.667 0 0 0 10.667 10H5.333a2.667 2.667 0 0 0-2.666 2.667V14M10.667 4.667a2.667 2.667 0 1 1-5.334 0 2.667 2.667 0 0 1 5.334 0z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 14 14" style="stroke-width:var(--icon-w, 1.167)"><path d="M10.5 6.417a4.083 4.083 0 1 1-8.167 0 4.083 4.083 0 0 1 8.167 0zM12.25 12.25L9.712 9.712"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 18 18" stroke-width="1.8"><path d="M3.5 5h11M3.5 9h11M3.5 13h11"/></symbol>
+  <symbol id="i-close" viewBox="0 0 16 16" stroke-width="1.5"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></symbol>
+  <symbol id="i-phone-support" viewBox="0 0 26 26" stroke-width="1.95"><path d="M4.333 15.165V13a8.667 8.667 0 1 1 17.334 0v2.165M4.875 15.168h1.083a1.625 1.625 0 0 1 1.625 1.625v3.25a1.625 1.625 0 0 1-1.625 1.625H4.875a1.625 1.625 0 0 1-1.625-1.625v-3.25a1.625 1.625 0 0 1 1.625-1.625zM20.042 15.168h1.083a1.625 1.625 0 0 1 1.625 1.625v3.25a1.625 1.625 0 0 1-1.625 1.625h-1.083a1.625 1.625 0 0 1-1.625-1.625v-3.25a1.625 1.625 0 0 1 1.625-1.625z"/></symbol>
+  <symbol id="i-instagram" viewBox="0 0 16 16" stroke-width="1.8"><path d="M5.333 2.668h5.334a2.667 2.667 0 0 1 2.666 2.667v5.333a2.667 2.667 0 0 1-2.666 2.667H5.333a2.667 2.667 0 0 1-2.666-2.667V5.335a2.667 2.667 0 0 1 2.666-2.667zM10.333 8.001a2.333 2.333 0 1 1-4.666 0 2.333 2.333 0 0 1 4.666 0zM11.333 4.665h.01"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.37 1.9.72 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.59 2.81.72A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" stroke-width="2.2"><path d="M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-youtube" viewBox="0 0 16 16" stroke-width="1.8"><path d="M4 4h8a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 6.332v3.333l2.667-1.666z"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24" stroke-width="2"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24" stroke-width="2"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24" stroke-width="2"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM21 15l-5-5L5 21"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" stroke-width="2"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24" stroke-width="2"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24" stroke-width="2"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM5 5l14 14"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 1 0-7.07-7.07l-1 1M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" stroke-width="2"><path d="M12 2L4 5v7c0 5 3.8 9 8 10 4.2-1 8-5 8-10V5l-8-3z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24" stroke-width="1.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" stroke-width="2"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
+  <symbol id="i-card-l" viewBox="0 0 24 24" stroke-width="1.8"><path d="M2 5h20v14H2zM2 10h20"/></symbol>
+  <symbol id="i-passbook" viewBox="0 0 24 24" stroke-width="1.8"><path d="M5 3h13a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5zM9 3v18M14.5 7.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5zM12.5 16h4"/></symbol>
+  <symbol id="i-bankbook" viewBox="0 0 24 24" stroke-width="1.8"><path d="M3 8v10a2 2 0 0 0 2 2h14M6 4h14a1 1 0 0 1 1 1v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zM6 7.5h15v2.5H6zM13 14h5"/></symbol>
+  <symbol id="i-passbook-move" viewBox="0 0 24 24" stroke-width="1.8"><path d="M3 5h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3zM6.5 5v16M9 11h3M9 15h3M17.5 9H22M20 7l2 2-2 2M22 16h-4.5M19.5 14l-2 2 2 2"/></symbol>
+  <symbol id="i-smartphone" viewBox="0 0 24 24" stroke-width="1.8"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM8.5 5h7v11h-7zM12 19h.01"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24" stroke-width="2"><path d="M3 4h18v18H3zM16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v18l2-2 2 2 2-2 2 2 2-2 2 2 2-2 2 2V8zM14 2v6h6M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24" stroke-width="2"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6 12 13 2 6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" stroke-width="2"><path d="M9 9h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2zM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+</svg>
+
+<a class="skip-link" href="#content">본문으로 바로가기</a>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-top"><a class="logo" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></span><span>Biz <b>SMS</b></span></a></div>
+    <section class="user-card" aria-label="내 정보">
+      <div class="profile"><span class="profile-initial" aria-hidden="true">김</span><div class="profile-text"><strong>김민서</strong><span>minseo.kim@nexora.co.kr</span></div></div>
+      <dl class="user-info">
+        <div><dt>회원단가</dt><dd>10.0 / 36.0 / 100.0원</dd></div>
+        <div><dt>내번호</dt><dd>010-4827-9150</dd></div>
+        <div><dt>문자전송</dt><dd>정상</dd></div>
+        <div><dt>전용계좌</dt><dd>국민 484902-01-573829</dd></div>
+      </dl>
+      <div class="user-balance"><p>잔여 <strong>128,500</strong> 원</p><a class="btn btn--primary btn--xs" href="#">충전</a></div>
+      <div class="user-actions"><a class="btn btn--secondary btn--xs" href="#">발신번호 등록</a><a class="btn btn--secondary btn--xs" href="#">정보수정</a><a class="btn btn--secondary btn--xs" href="#">서비스관리</a><button type="button" class="btn btn--secondary btn--xs">로그아웃</button></div>
+    </section>
+    <nav class="side-menu" aria-label="주 메뉴">
+      <a class="side-item" href="#" data-keywords="홈 home dashboard"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>대시보드</span></a>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>서비스 안내</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="소개 가이드">서비스 안내</a></li><li><a href="#" data-keywords="사용법 시작 도움말">이용가이드</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg><span>문자 발송</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="SMS LMS MMS 발송 보내기 단문 장문">일반 문자</a></li><li><a href="#" data-keywords="마케팅 홍보 발송">광고 문자</a></li></ul></details>
+      <details open><summary class="side-item is-active"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg><span>요금 충전</span></summary>
+        <ul class="side-sub"><li><a href="#" aria-current="page" data-keywords="충전하기 결제 포인트">요금 충전</a></li><li><a href="#" data-keywords="세금계산서 현금영수증 입금확인증 발행">계산서 안내</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg><span>주소록</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="연락처 고객">주소록 관리</a></li><li><a href="#" data-keywords="추가 엑셀">주소록 등록</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-bar"/></svg><span>전송 결과</span><span class="side-count" aria-label="새 결과 5건">5</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="예약발송 스케줄">예약 관리</a></li><li><a href="#" data-keywords="통계 내역">문자 전송 결과</a></li><li><a href="#" data-keywords="카카오 카톡 친구톡">알림톡</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-headset"/></svg><span>고객 센터</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="FAQ 답변">자주 찾는 질문</a></li><li><a href="#" data-keywords="문의 채팅">1:1 상담</a></li><li><a href="#" data-keywords="알림">공지사항</a></li><li><a href="#" data-keywords="프로모션 혜택">이벤트</a></li><li><a href="#">고객의소리</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg><span>마이페이지</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="요금제 설정 알림">서비스 관리</a></li><li><a href="#" data-keywords="번호">발신번호 등록</a></li><li><a href="#" data-keywords="계정 프로필">나의 정보 관리</a></li><li><a href="#" data-keywords="패스워드 보안">비밀번호 변경</a></li><li><a href="#" data-keywords="사용내역 결제 청구 기록">사용요금 내역</a></li><li><a href="#" data-keywords="회원탈퇴">서비스 탈퇴</a></li></ul></details>
+    </nav>
+    <div class="menu-search"><label class="pill-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">메뉴 검색</span><input type="search" placeholder="검색어를 입력하세요" autocomplete="off" data-menu-search></label></div>
+    <nav class="side-links" aria-label="바로가기"><span class="side-label">바로가기</span><a href="#" data-keywords="사용법 시작 도움말">이용가이드</a><a href="#" data-keywords="대행 서비스">주소록 등록대행</a><a href="#">엑셀 가이드</a><a href="#">원격지원</a><a href="#" data-keywords="번호">발신번호 등록</a></nav>
+  </aside>
+  <div class="app-main">
+    <header class="topbar">
+      <a class="logo logo--l" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat-round"/></svg></span><span>Biz <b>SMS</b></span></a>
+      <button type="button" class="round-btn" aria-label="검색" aria-expanded="false" aria-controls="topbar-search" data-search-toggle><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <button type="button" class="round-btn round-btn--menu" aria-label="전체 메뉴 열기" data-drawer-open><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <div class="topbar-search" id="topbar-search" hidden><div class="menu-search"><label class="pill-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">메뉴 검색</span><input type="search" placeholder="검색어를 입력하세요" autocomplete="off" data-menu-search></label></div></div>
+    </header>
+    <main class="app-content" id="content" tabindex="-1">
+      <nav class="breadcrumb" aria-label="현재 위치"><ol><li><a href="#">홈</a></li><li aria-current="page">요금 충전</li></ol><a class="breadcrumb-back" href="#">이전</a></nav>
+      <header class="page-title pay-title pay-title--charge"><h1>요금 충전</h1><p>필요한 만큼 충전하고 합리적으로 사용하세요.</p></header>
+      <!-- 잔액·등급·단가는 서버 값으로 바꾼다(단가는 고객마다 다르다). data-preview: 미리보기용 — 서버에 붙일 때 지운다 -->
+      <div class="pay pay-charge" data-pay data-preview>
+        <div class="pay-top">
+          <section class="pay-balance" aria-label="잔액"><div><p>현재 잔액</p><strong>128,500원</strong><p>약 8,567건 발송 가능 · SMS 15원/건</p><p>마지막 충전 2025-01-15</p></div><div><span>특별회원</span><svg class="icon" aria-hidden="true"><use href="#i-card-l"/></svg></div></section>
+          <section class="pay-price"><h2><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>요금충전 안내</h2>
+            <dl><div><dt>회원 등급</dt><dd class="is-brand">특별회원</dd></div><div><dt>SMS 단가</dt><dd>15.0원/건</dd></div><div><dt>LMS 단가</dt><dd>36.0원/건</dd></div><div><dt>MMS 단가</dt><dd>100.0원/건</dd></div></dl>
+            <div><p>특별회원님은 할인 전송단가 SMS 15원 · LMS 36원 · MMS 100원이 적용됩니다.</p><p>단, 가상계좌·전용계좌 결제 시에만 할인혜택이 적용되며, 휴대폰·카드·계좌이체는 이용 가능하나 할인이 적용되지 않습니다.</p></div></section>
+        </div>
+        <div class="pay-cols">
+          <section class="pay-box pay-methods" aria-labelledby="pay-h1"><h2 id="pay-h1"><span aria-hidden="true">01</span>결제수단 선택</h2>
+            <div class="pay-box-body">
+              <!-- 쓸 수 없는 수단은 input에 disabled -->
+              <div class="pay-grid" role="radiogroup" aria-labelledby="pay-h1"><label class="pay-card"><input type="radio" name="pay-method" value="virtual" class="sr-only"><svg class="icon" aria-hidden="true"><use href="#i-passbook"/></svg><span class="pay-name">가상계좌</span><span class="pay-note">1회용</span></label><label class="pay-card"><input type="radio" name="pay-method" value="dedicated" class="sr-only"><svg class="icon" aria-hidden="true"><use href="#i-bankbook"/></svg><span class="pay-name">전용계좌</span><span class="pay-note">영구</span></label><label class="pay-card"><input type="radio" name="pay-method" value="card" class="sr-only"><svg class="icon" aria-hidden="true"><use href="#i-card-l"/></svg><span class="pay-name">카드결제</span><span class="pay-note">즉시</span></label><label class="pay-card"><input type="radio" name="pay-method" value="phone" class="sr-only"><svg class="icon" aria-hidden="true"><use href="#i-smartphone"/></svg><span class="pay-name">휴대폰결제</span><span class="pay-note">소액전용</span></label><label class="pay-card"><input type="radio" name="pay-method" value="transfer" class="sr-only"><svg class="icon" aria-hidden="true"><use href="#i-passbook-move"/></svg><span class="pay-name">계좌이체</span><span class="pay-note">무통장</span></label></div>
+              <p class="pay-tip pay-tip--danger" data-tip="virtual" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span>1회만 사용 가능한 계좌입니다. 영구 사용을 원하는 경우 <b>전용계좌</b>를 선택하세요.</span></p>
+              <p class="pay-tip pay-tip--success" data-tip="virtual dedicated" hidden><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><b>특별회원</b> 할인혜택이 적용되는 결제수단입니다.</span></p>
+              <p class="pay-tip pay-tip--warning" data-tip="card phone transfer" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span><b>특별회원</b> 할인혜택은 가상계좌·전용계좌 결제 시에만 적용됩니다.</span></p>
+            </div></section>
+          <div class="pay-panel" data-panels>
+            <div class="pay-empty" data-method=""><svg class="icon" aria-hidden="true"><use href="#i-card-l"/></svg><strong>결제수단을 선택하세요</strong><p>위에서 결제수단을 선택하면 결제 정보가 표시됩니다.</p></div>
+            <!-- 가상계좌(S-9) · 카드(S-22) · 계좌이체(S-23)는 Figma 제안안, 전용계좌 · 휴대폰결제는 원본 코드 기준. 은행·카드 목록은 결제대행사(PG) 목록으로 바꾼다 -->
+            <section class="pay-form" aria-labelledby="pay-virtual-h" data-method="virtual" hidden>
+              <h2 id="pay-virtual-h">가상계좌 발급</h2>
+              <div class="form-field"><label class="form-label" for="pv-bank">입금 은행</label><span class="field-wrap field-wrap--select"><select class="select select--m" id="pv-bank"><option>농협은행</option><option>국민은행</option><option>기업은행</option><option>하나은행</option><option>우리은행</option><option>SC제일은행</option><option>신한은행</option><option>우체국</option></select></span></div><fieldset class="form-field pay-amounts"><legend class="form-label">충전 금액 <small>(원, 부가세별도)</small></legend>
+                <div><label class="pay-chip"><input type="radio" name="amount-virtual" value="10000" class="sr-only">10,000</label><label class="pay-chip"><input type="radio" name="amount-virtual" value="20000" class="sr-only" checked>20,000</label><label class="pay-chip"><input type="radio" name="amount-virtual" value="50000" class="sr-only">50,000</label><label class="pay-chip"><input type="radio" name="amount-virtual" value="100000" class="sr-only">100,000</label></div>
+                <details class="pay-more"><summary>다른 금액 선택<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><div><label class="pay-chip"><input type="radio" name="amount-virtual" value="5000" class="sr-only">5,000</label><label class="pay-chip"><input type="radio" name="amount-virtual" value="30000" class="sr-only">30,000</label><label class="pay-chip"><input type="radio" name="amount-virtual" value="200000" class="sr-only">200,000</label><label class="pay-chip"><input type="radio" name="amount-virtual" value="300000" class="sr-only">300,000</label><label class="pay-chip"><input type="radio" name="amount-virtual" value="400000" class="sr-only">400,000</label><label class="pay-chip"><input type="radio" name="amount-virtual" value="500000" class="sr-only">500,000</label><label class="pay-chip"><input type="radio" name="amount-virtual" value="600000" class="sr-only">600,000</label><label class="pay-chip"><input type="radio" name="amount-virtual" value="700000" class="sr-only">700,000</label><label class="pay-chip"><input type="radio" name="amount-virtual" value="800000" class="sr-only">800,000</label><label class="pay-chip"><input type="radio" name="amount-virtual" value="900000" class="sr-only">900,000</label><label class="pay-chip"><input type="radio" name="amount-virtual" value="1000000" class="sr-only">1,000,000</label><label class="pay-chip"><input type="radio" name="amount-virtual" value="1100000" class="sr-only">1,100,000</label><label class="pay-chip"><input type="radio" name="amount-virtual" value="1300000" class="sr-only">1,300,000</label><label class="pay-chip"><input type="radio" name="amount-virtual" value="1500000" class="sr-only">1,500,000</label><label class="pay-chip"><input type="radio" name="amount-virtual" value="1800000" class="sr-only">1,800,000</label><label class="pay-chip"><input type="radio" name="amount-virtual" value="2000000" class="sr-only">2,000,000</label></div></details></fieldset>
+              <p class="pay-total">최종결제금액 <span><strong data-total>22,000</strong>원 <small>(부가세포함)</small></span></p><div class="form-field"><label class="form-label" for="pv-name">입금자명</label><input type="text" class="input input--m" id="pv-name" value="김민서" autocomplete="off" aria-describedby="pv-name-error" data-need><p class="field-msg field-msg--error" id="pv-name-error" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="5"/><path d="M6 6v2M6 4h0"/></svg>입금자명을 입력해 주세요.</p></div>
+              <p class="pay-help">발급 후 2일 이내 입금해 주세요. 입금이 확인되면 자동으로 충전됩니다.</p>
+              <button type="button" class="btn btn--navy btn--l" data-pay-issue>가상계좌 발급</button>
+            </section>
+            <section class="pay-form" aria-labelledby="pay-dedicated-h" data-method="dedicated" hidden>
+              <h2 id="pay-dedicated-h">전용계좌 발급</h2>
+              <div class="pay-account"><p>대표 전용계좌</p><strong data-main-account>국민은행 484902-01-573829</strong><p data-main-note>(961일 후 계좌해지)</p>
+                <button type="button" class="btn btn--primary btn--s" data-account-act="sms-main">계좌번호 문자</button></div>
+              <!-- 은행 줄은 서버 목록. 발급된 계좌는 data-account에 번호를 넣고, 대표계좌에는 class="is-main" -->
+              <ul class="pay-banks" data-max="3"><li class="is-main" data-bank="국민은행" data-account="484902-01-573829"><div><strong>국민은행</strong><span data-account-text>484902-01-573829</span></div><div class="pay-bank-btns"><button type="button" class="btn btn--secondary btn--xs" aria-label="국민은행 전용계좌 발급" data-account-act="issue" hidden>발급</button><button type="button" class="btn btn--secondary btn--xs" aria-label="국민은행 대표계좌로 설정" data-account-act="main">대표설정</button><button type="button" class="btn btn--secondary btn--xs" aria-label="국민은행 계좌번호 문자전송" data-account-act="sms">문자전송</button></div></li><li data-bank="농협"><div><strong>농협</strong><span data-account-text>미발급</span></div><div class="pay-bank-btns"><button type="button" class="btn btn--secondary btn--xs" aria-label="농협 전용계좌 발급" data-account-act="issue">발급</button><button type="button" class="btn btn--secondary btn--xs" aria-label="농협 대표계좌로 설정" data-account-act="main" hidden>대표설정</button><button type="button" class="btn btn--secondary btn--xs" aria-label="농협 계좌번호 문자전송" data-account-act="sms" hidden>문자전송</button></div></li><li data-bank="기업은행"><div><strong>기업은행</strong><span data-account-text>미발급</span></div><div class="pay-bank-btns"><button type="button" class="btn btn--secondary btn--xs" aria-label="기업은행 전용계좌 발급" data-account-act="issue">발급</button><button type="button" class="btn btn--secondary btn--xs" aria-label="기업은행 대표계좌로 설정" data-account-act="main" hidden>대표설정</button><button type="button" class="btn btn--secondary btn--xs" aria-label="기업은행 계좌번호 문자전송" data-account-act="sms" hidden>문자전송</button></div></li><li data-bank="KEB하나(외환)"><div><strong>KEB하나(외환)</strong><span data-account-text>미발급</span></div><div class="pay-bank-btns"><button type="button" class="btn btn--secondary btn--xs" aria-label="KEB하나(외환) 전용계좌 발급" data-account-act="issue">발급</button><button type="button" class="btn btn--secondary btn--xs" aria-label="KEB하나(외환) 대표계좌로 설정" data-account-act="main" hidden>대표설정</button><button type="button" class="btn btn--secondary btn--xs" aria-label="KEB하나(외환) 계좌번호 문자전송" data-account-act="sms" hidden>문자전송</button></div></li><li data-bank="우리은행"><div><strong>우리은행</strong><span data-account-text>미발급</span></div><div class="pay-bank-btns"><button type="button" class="btn btn--secondary btn--xs" aria-label="우리은행 전용계좌 발급" data-account-act="issue">발급</button><button type="button" class="btn btn--secondary btn--xs" aria-label="우리은행 대표계좌로 설정" data-account-act="main" hidden>대표설정</button><button type="button" class="btn btn--secondary btn--xs" aria-label="우리은행 계좌번호 문자전송" data-account-act="sms" hidden>문자전송</button></div></li><li data-bank="SC은행"><div><strong>SC은행</strong><span data-account-text>미발급</span></div><div class="pay-bank-btns"><button type="button" class="btn btn--secondary btn--xs" aria-label="SC은행 전용계좌 발급" data-account-act="issue">발급</button><button type="button" class="btn btn--secondary btn--xs" aria-label="SC은행 대표계좌로 설정" data-account-act="main" hidden>대표설정</button><button type="button" class="btn btn--secondary btn--xs" aria-label="SC은행 계좌번호 문자전송" data-account-act="sms" hidden>문자전송</button></div></li><li data-bank="신한은행"><div><strong>신한은행</strong><span data-account-text>미발급</span></div><div class="pay-bank-btns"><button type="button" class="btn btn--secondary btn--xs" aria-label="신한은행 전용계좌 발급" data-account-act="issue">발급</button><button type="button" class="btn btn--secondary btn--xs" aria-label="신한은행 대표계좌로 설정" data-account-act="main" hidden>대표설정</button><button type="button" class="btn btn--secondary btn--xs" aria-label="신한은행 계좌번호 문자전송" data-account-act="sms" hidden>문자전송</button></div></li><li data-bank="우체국"><div><strong>우체국</strong><span data-account-text>미발급</span></div><div class="pay-bank-btns"><button type="button" class="btn btn--secondary btn--xs" aria-label="우체국 전용계좌 발급" data-account-act="issue">발급</button><button type="button" class="btn btn--secondary btn--xs" aria-label="우체국 대표계좌로 설정" data-account-act="main" hidden>대표설정</button><button type="button" class="btn btn--secondary btn--xs" aria-label="우체국 계좌번호 문자전송" data-account-act="sms" hidden>문자전송</button></div></li></ul>
+              <p class="pay-tip pay-tip--warning"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span>1인당 <b>최대 3개까지만</b> 발급받을 수 있습니다.</span></p>
+            </section>
+            <section class="pay-form" aria-labelledby="pay-card-h" data-method="card" hidden>
+              <h2 id="pay-card-h">카드 결제</h2>
+              <div class="form-field"><label class="form-label" for="pc-card">카드 종류</label><span class="field-wrap field-wrap--select"><select class="select select--m" id="pc-card"><option>신한카드</option><option>국민카드</option><option>삼성카드</option><option>현대카드</option><option>롯데카드</option><option>하나카드</option><option>우리카드</option><option>농협카드</option><option>비씨카드</option></select></span></div><fieldset class="form-field pay-amounts"><legend class="form-label">충전 금액 <small>(원, 부가세별도)</small></legend>
+                <div><label class="pay-chip"><input type="radio" name="amount-card" value="10000" class="sr-only">10,000</label><label class="pay-chip"><input type="radio" name="amount-card" value="20000" class="sr-only" checked>20,000</label><label class="pay-chip"><input type="radio" name="amount-card" value="50000" class="sr-only">50,000</label><label class="pay-chip"><input type="radio" name="amount-card" value="100000" class="sr-only">100,000</label></div>
+                <details class="pay-more"><summary>다른 금액 선택<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><div><label class="pay-chip"><input type="radio" name="amount-card" value="5000" class="sr-only">5,000</label><label class="pay-chip"><input type="radio" name="amount-card" value="30000" class="sr-only">30,000</label><label class="pay-chip"><input type="radio" name="amount-card" value="200000" class="sr-only">200,000</label><label class="pay-chip"><input type="radio" name="amount-card" value="300000" class="sr-only">300,000</label><label class="pay-chip"><input type="radio" name="amount-card" value="400000" class="sr-only">400,000</label><label class="pay-chip"><input type="radio" name="amount-card" value="500000" class="sr-only">500,000</label><label class="pay-chip"><input type="radio" name="amount-card" value="600000" class="sr-only">600,000</label><label class="pay-chip"><input type="radio" name="amount-card" value="700000" class="sr-only">700,000</label><label class="pay-chip"><input type="radio" name="amount-card" value="800000" class="sr-only">800,000</label><label class="pay-chip"><input type="radio" name="amount-card" value="900000" class="sr-only">900,000</label><label class="pay-chip"><input type="radio" name="amount-card" value="1000000" class="sr-only">1,000,000</label><label class="pay-chip"><input type="radio" name="amount-card" value="1100000" class="sr-only">1,100,000</label><label class="pay-chip"><input type="radio" name="amount-card" value="1300000" class="sr-only">1,300,000</label><label class="pay-chip"><input type="radio" name="amount-card" value="1500000" class="sr-only">1,500,000</label><label class="pay-chip"><input type="radio" name="amount-card" value="1800000" class="sr-only">1,800,000</label><label class="pay-chip"><input type="radio" name="amount-card" value="2000000" class="sr-only">2,000,000</label></div></details></fieldset>
+              <p class="pay-total">최종결제금액 <span><strong data-total>22,000</strong>원 <small>(부가세포함)</small></span></p><div class="form-field"><label class="form-label" for="pc-month">할부</label><span class="field-wrap field-wrap--select"><select class="select select--m" id="pc-month"><option>일시불</option><option>2개월</option><option>3개월</option><option>6개월</option><option>12개월</option></select></span></div>
+              <p class="pay-help">결제 버튼을 누르면 카드사 결제창이 열립니다. 카드 번호는 결제창에서만 입력하며 비즈문자에 저장되지 않습니다.</p>
+              <button type="button" class="btn btn--navy btn--l" data-pay-pay>카드로 결제하기</button>
+            </section>
+            <section class="pay-form" aria-labelledby="pay-phone-h" data-method="phone" hidden>
+              <h2 id="pay-phone-h">휴대폰 결제</h2>
+              <fieldset class="form-field pay-amounts"><legend class="form-label">충전 금액 <small>(원, 부가세별도)</small></legend>
+                <div><label class="pay-chip"><input type="radio" name="amount-phone" value="3000" class="sr-only">3,000</label><label class="pay-chip"><input type="radio" name="amount-phone" value="5000" class="sr-only">5,000</label><label class="pay-chip"><input type="radio" name="amount-phone" value="10000" class="sr-only">10,000</label><label class="pay-chip"><input type="radio" name="amount-phone" value="20000" class="sr-only" checked>20,000</label><label class="pay-chip"><input type="radio" name="amount-phone" value="30000" class="sr-only">30,000</label><label class="pay-chip"><input type="radio" name="amount-phone" value="50000" class="sr-only">50,000</label></div></fieldset>
+              <p class="pay-total">최종결제금액 <span><strong data-total>22,000</strong>원 <small>(부가세포함)</small></span></p><div class="form-field"><label class="form-label" for="pp-name">성명</label><input type="text" class="input input--m" id="pp-name" value="김민서" autocomplete="off" aria-describedby="pp-name-error" data-need><p class="field-msg field-msg--error" id="pp-name-error" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="5"/><path d="M6 6v2M6 4h0"/></svg>성명을 입력해 주세요.</p></div><div class="form-field"><label class="form-label" for="pp-email">E-mail</label><input type="email" class="input input--m" id="pp-email" value="minseo.kim@nexora.co.kr" autocomplete="off" aria-describedby="pp-email-error" data-need><p class="field-msg field-msg--error" id="pp-email-error" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="5"/><path d="M6 6v2M6 4h0"/></svg>이메일 주소를 확인해 주세요.</p></div><div class="form-field"><label class="form-label" for="pp-phone">휴대폰번호</label><input type="tel" class="input input--m" id="pp-phone" value="010-4827-9150" autocomplete="off" aria-describedby="pp-phone-error" data-need><p class="field-msg field-msg--error" id="pp-phone-error" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="5"/><path d="M6 6v2M6 4h0"/></svg>휴대폰번호를 확인해 주세요.</p></div>
+              <p class="pay-help">휴대폰결제는 소액만 가능합니다. 결제 버튼을 누르면 휴대폰 결제창이 열립니다.</p>
+              <button type="button" class="btn btn--navy btn--l" data-pay-pay>휴대폰으로 결제하기</button>
+            </section>
+            <section class="pay-form" aria-labelledby="pay-transfer-h" data-method="transfer" hidden>
+              <h2 id="pay-transfer-h">계좌이체</h2>
+              <div class="form-field"><label class="form-label" for="pt-bank">출금 은행</label><span class="field-wrap field-wrap--select"><select class="select select--m" id="pt-bank"><option>국민은행</option><option>농협은행</option><option>우리은행</option><option>신한은행</option><option>하나은행</option></select></span></div><fieldset class="form-field pay-amounts"><legend class="form-label">충전 금액 <small>(원, 부가세별도)</small></legend>
+                <div><label class="pay-chip"><input type="radio" name="amount-transfer" value="10000" class="sr-only">10,000</label><label class="pay-chip"><input type="radio" name="amount-transfer" value="20000" class="sr-only" checked>20,000</label><label class="pay-chip"><input type="radio" name="amount-transfer" value="50000" class="sr-only">50,000</label><label class="pay-chip"><input type="radio" name="amount-transfer" value="100000" class="sr-only">100,000</label></div>
+                <details class="pay-more"><summary>다른 금액 선택<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><div><label class="pay-chip"><input type="radio" name="amount-transfer" value="5000" class="sr-only">5,000</label><label class="pay-chip"><input type="radio" name="amount-transfer" value="30000" class="sr-only">30,000</label><label class="pay-chip"><input type="radio" name="amount-transfer" value="200000" class="sr-only">200,000</label><label class="pay-chip"><input type="radio" name="amount-transfer" value="300000" class="sr-only">300,000</label><label class="pay-chip"><input type="radio" name="amount-transfer" value="400000" class="sr-only">400,000</label><label class="pay-chip"><input type="radio" name="amount-transfer" value="500000" class="sr-only">500,000</label><label class="pay-chip"><input type="radio" name="amount-transfer" value="600000" class="sr-only">600,000</label><label class="pay-chip"><input type="radio" name="amount-transfer" value="700000" class="sr-only">700,000</label><label class="pay-chip"><input type="radio" name="amount-transfer" value="800000" class="sr-only">800,000</label><label class="pay-chip"><input type="radio" name="amount-transfer" value="900000" class="sr-only">900,000</label><label class="pay-chip"><input type="radio" name="amount-transfer" value="1000000" class="sr-only">1,000,000</label><label class="pay-chip"><input type="radio" name="amount-transfer" value="1100000" class="sr-only">1,100,000</label><label class="pay-chip"><input type="radio" name="amount-transfer" value="1300000" class="sr-only">1,300,000</label><label class="pay-chip"><input type="radio" name="amount-transfer" value="1500000" class="sr-only">1,500,000</label><label class="pay-chip"><input type="radio" name="amount-transfer" value="1800000" class="sr-only">1,800,000</label><label class="pay-chip"><input type="radio" name="amount-transfer" value="2000000" class="sr-only">2,000,000</label></div></details></fieldset>
+              <p class="pay-total">최종결제금액 <span><strong data-total>22,000</strong>원 <small>(부가세포함)</small></span></p><div class="form-field"><label class="form-label" for="pt-name">예금주</label><input type="text" class="input input--m" id="pt-name" value="김민서" autocomplete="off" aria-describedby="pt-name-error" data-need><p class="field-msg field-msg--error" id="pt-name-error" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="5"/><path d="M6 6v2M6 4h0"/></svg>예금주를 입력해 주세요.</p></div>
+              <p class="pay-help">결제 버튼을 누르면 은행 인증 창이 열립니다. 인증이 끝나면 즉시 충전됩니다.</p>
+              <button type="button" class="btn btn--navy btn--l" data-pay-pay>계좌이체로 결제하기</button>
+            </section>
+          </div>
+          <div class="pay-right">
+          <section class="pay-box" aria-labelledby="pay-h3"><h2 id="pay-h3"><span aria-hidden="true">03</span>이용안내</h2>
+            <div class="pay-box-body pay-steps"><ol><li><svg class="icon" aria-hidden="true"><use href="#i-bankbook"/></svg><div><strong>전용계좌 발급</strong><p>은행을 선택하고 전용계좌를 발급받으세요</p></div></li><li><svg class="icon" aria-hidden="true"><use href="#i-passbook"/></svg><div><strong>계좌 입금</strong><p>은행창구, 인터넷·폰뱅킹을 통해 입금하세요</p></div></li><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><div><strong>충전 완료</strong><p>입금 확인 즉시 자동으로 잔액이 충전됩니다</p></div></li></ol>
+              <p class="pay-tip"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>입금가능: 연중무휴 24시간 · 대표계좌 설정 시 로그인 후 확인 가능</span></p>
+              <p class="pay-tip pay-tip--danger"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><b>6개월이상 미결제 시 전용계좌 자동해지</b></p></div></section>
+          <section class="pay-cs">
+            <h2><svg class="icon" aria-hidden="true"><use href="#i-headset"/></svg>고객센터</h2>
+            <strong>1599-8898</strong>
+            <p>평일 09:00 ~ 18:00 · 주말·공휴일 휴무</p>
+            <button type="button" class="btn btn--secondary btn--m" data-chat><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>채팅 상담</button>
+          </section>
+          </div>
+        </div>
+      </div>
+    </main>
+    <footer class="footer"><div class="footer-inner">
+      <div class="footer-main">
+        <div class="footer-brand">
+          <a class="logo logo--l" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat-round"/></svg></span><span>Biz <b>SMS</b></span></a>
+          <p>신뢰할 수 있는 SMS 서비스로<br>효과적인 소통을 만들어드립니다.</p>
+          <div class="footer-hotline"><svg class="icon" aria-hidden="true"><use href="#i-phone-support"/></svg><div>고객센터<strong>1599-8898</strong></div></div>
+          <p class="footer-hours">평일 09:00 ~ 18:00 · 주말·공휴일 휴무</p>
+          <div class="footer-social"><a href="#" aria-label="인스타그램"><svg class="icon" aria-hidden="true"><use href="#i-instagram"/></svg></a><a href="#" aria-label="유튜브"><svg class="icon" aria-hidden="true"><use href="#i-youtube"/></svg></a></div>
+        </div>
+        <nav class="footer-links" aria-label="사이트 메뉴">
+          <div><h2>서비스 안내</h2><ul><li><a href="#">서비스 안내</a></li><li><a href="#">이용가이드</a></li></ul></div>
+          <div><h2>문자 발송</h2><ul><li><a href="#">일반 문자</a></li><li><a href="#">광고 문자</a></li></ul></div>
+          <div><h2>요금 충전</h2><ul><li><a href="#">요금 충전</a></li><li><a href="#">계산서 안내</a></li></ul></div>
+          <div><h2>주소록</h2><ul><li><a href="#">주소록 관리</a></li><li><a href="#">주소록 등록</a></li></ul></div>
+          <div><h2>전송 결과</h2><ul><li><a href="#">예약 관리</a></li><li><a href="#">문자 전송 결과</a></li><li><a href="#">알림톡</a></li></ul></div>
+          <div><h2>고객 센터</h2><ul><li><a href="#">자주 찾는 질문</a></li><li><a href="#">1:1 상담</a></li><li><a href="#">공지사항</a></li><li><a href="#">이벤트</a></li></ul></div>
+          <div><h2>마이페이지</h2><ul><li><a href="#">서비스 관리</a></li><li><a href="#">발신번호 등록</a></li><li><a href="#">나의 정보 관리</a></li><li><a href="#">비밀번호 변경</a></li><li><a href="#">사용요금 내역</a></li><li><a href="#">서비스 탈퇴</a></li></ul></div>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <ul class="footer-policy"><li><a href="#">회사소개</a></li><li><a href="#">이용약관</a></li><li><a href="#">개인정보처리방침</a></li><li><a href="#">스팸정책</a></li><li><a href="#">이메일무단수집거부</a></li></ul>
+        <address class="footer-company"><ul><li><b>(주)피알컴퍼니</b></li><li>대표이사 : 장관익</li><li>사업자번호 : 214-88-08045</li></ul><ul><li>서울특별시 송파구 송파대로 111 파크하비오 205동 504~506호</li><li>TEL : 1599-8898</li></ul><small>© 2026 Biz SMS. All rights reserved.</small></address>
+      </div>
+    </div></footer>
+  </div>
+</div>
+<!-- 가상계좌 발급: Figma 제안안 S-10. 서버가 발급 결과를 돌려줄 때는 값을 채우고 dialog에 data-modal-auto를 붙인다 -->
+<dialog class="modal modal--center pay-issued" id="pay-issued" aria-labelledby="pay-issued-title">
+  <button type="button" class="modal-x" data-modal-close aria-label="닫기"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+  <span class="pay-issued-icon"><svg class="icon" aria-hidden="true"><use href="#i-card-l"/></svg></span>
+  <h2 id="pay-issued-title">가상계좌가 발급되었습니다</h2>
+  <p>아래 계좌로 입금하시면 자동으로 충전됩니다.</p>
+  <dl><div><dt>입금 은행</dt><dd data-issued="bank">농협은행</dd></div><div><dt>계좌번호</dt><dd data-issued="account">790-0546-1557-584</dd></div><div><dt>예금주</dt><dd data-issued="holder">(주)피알컴퍼니</dd></div><div><dt>입금 금액</dt><dd data-issued="amount">22,000원</dd></div><div><dt>입금 기한</dt><dd data-issued="due">2026-12-12 23:59</dd></div></dl>
+  <small>입금자명 「<span data-issued="name">김민서</span>」로 입금해 주세요. 기한이 지나면 자동 취소됩니다.</small>
+  <div><button type="button" class="btn btn--secondary btn--l" data-copy>계좌번호 복사</button><a class="btn btn--navy btn--l" href="deposit-wait.html">입금대기에서 확인</a></div>
+</dialog>
+
+
+<dialog class="drawer" id="drawer" aria-label="전체 메뉴">
+  <div class="drawer-head"><a class="logo logo--l" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat-round"/></svg></span><span>Biz <b>SMS</b></span></a><button type="button" class="drawer-close" aria-label="메뉴 닫기" data-drawer-close><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <nav class="drawer-menu" aria-label="전체 메뉴">
+    <details class="drawer-group" open><summary>서비스 안내</summary><ul><li><a href="#">서비스 안내</a></li><li><a href="#">이용가이드</a></li></ul></details>
+    <details class="drawer-group" open><summary>문자 발송</summary><ul><li><a href="#">일반 문자</a></li><li><a href="#">광고 문자</a></li></ul></details>
+    <details class="drawer-group" open><summary>요금 충전</summary><ul><li><a href="#" aria-current="page">요금 충전</a></li><li><a href="#">계산서 안내</a></li></ul></details>
+    <details class="drawer-group" open><summary>주소록</summary><ul><li><a href="#">주소록 관리</a></li><li><a href="#">주소록 등록</a></li><li><a href="#">주소록 등록대행</a></li></ul></details>
+    <details class="drawer-group" open><summary>전송 결과</summary><ul><li><a href="#">예약 관리</a></li><li><a href="#">문자 전송 결과</a></li><li><a href="#">알림톡</a></li></ul></details>
+    <details class="drawer-group" open><summary>고객 센터</summary><ul><li><a href="#">자주 찾는 질문</a></li><li><a href="#">1:1 상담</a></li><li><a href="#">공지사항</a></li><li><a href="#">이벤트</a></li><li><a href="#">고객의소리</a></li></ul></details>
+    <details class="drawer-group" open><summary>마이페이지</summary><ul><li><a href="#">서비스 관리</a></li><li><a href="#">발신번호 등록</a></li><li><a href="#">나의 정보 관리</a></li><li><a href="#">비밀번호 변경</a></li><li><a href="#">사용요금 내역</a></li><li><a href="#">서비스 탈퇴</a></li></ul></details>
+  </nav>
+  <div class="drawer-foot"><div class="profile"><span class="profile-initial" aria-hidden="true">김</span><div class="profile-text"><strong>김민서</strong><span>minseo.kim@nexora.co.kr</span></div></div><a class="btn btn--primary btn--l" href="#">충전하기</a><button type="button" class="btn btn--secondary btn--l">로그아웃</button></div>
+</dialog>
+
+<script src="../scripts/layout.js"></script>
+<script src="../scripts/modal.js"></script>
+<script src="../scripts/pay.js"></script>
+</body>
+</html>

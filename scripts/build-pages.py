@@ -41,7 +41,17 @@ SYM={'chat':('18','1.5','M3 4.5A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5v6a1.5
 'info':('24','2','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 16v-4M12 8h.01'),
 'alert':('24','2','M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01'),
 'eye':('24','2','M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'),
-'refresh':('24','2','M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15')}
+'refresh':('24','2','M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15'),
+'card-l':('24','1.8','M2 5h20v14H2zM2 10h20'),
+'passbook':('24','1.8','M5 3h13a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5zM9 3v18M14.5 7.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5zM12.5 16h4'),
+'bankbook':('24','1.8','M3 8v10a2 2 0 0 0 2 2h14M6 4h14a1 1 0 0 1 1 1v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zM6 7.5h15v2.5H6zM13 14h5'),
+'passbook-move':('24','1.8','M3 5h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3zM6.5 5v16M9 11h3M9 15h3M17.5 9H22M20 7l2 2-2 2M22 16h-4.5M19.5 14l-2 2 2 2'),
+'smartphone':('24','1.8','M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM8.5 5h7v11h-7zM12 19h.01'),
+'calendar':('24','2','M3 4h18v18H3zM16 2v4M8 2v4M3 10h18'),
+'receipt':('24','2','M14 2H6a2 2 0 0 0-2 2v18l2-2 2 2 2-2 2 2 2-2 2 2 2-2 2 2V8zM14 2v6h6M9 13h6M9 17h6'),
+'mail':('24','2','M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6 12 13 2 6'),
+'book':('24','2','M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z'),
+'copy':('24','2','M9 9h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2zM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1')}
 ic=lambda n:f'<svg class="icon" aria-hidden="true"><use href="#i-{n}"/></svg>'
 sprite='<!-- 아이콘 모음 — 마스터 페이지에 한 번만 넣는다 -->\n<svg width="0" height="0" style="position:absolute" aria-hidden="true">\n'+'\n'.join(f'  <symbol id="i-{k}" viewBox="0 0 {v} {v}" '+('style="stroke-width:var(--icon-w, 1.167)"' if k=='search' else f'stroke-width="{w}"')+f'><path d="{d}"/></symbol>' for k,(v,w,d) in SYM.items())+'\n</svg>\n'
 M=[('서비스 안내','file',['서비스 안내','이용가이드']),('문자 발송','send',['일반 문자','광고 문자']),('요금 충전','card',['요금 충전','계산서 안내']),('주소록','users',['주소록 관리','주소록 등록']),('전송 결과','bar',['예약 관리','문자 전송 결과','알림톡']),('고객 센터','headset',['자주 찾는 질문','1:1 상담','공지사항','이벤트']),('마이페이지','user',['서비스 관리','발신번호 등록','나의 정보 관리','비밀번호 변경','사용요금 내역','서비스 탈퇴'])]
@@ -964,3 +974,220 @@ def res_page(name,menu,title,note,html,js): page('pages/'+name,title+' — 비�
 res_page('result.html','문자 전송 결과','문자 전송 결과','화면 E-5 문자 전송결과 · S-13 내역 있음. 대시보드판 E-6(#26)도 같은 화면을 쓴다.\n     상태마다 바로 열어 보기(미리보기용): result.html#none 내역 없음(E-5) · #detail 상세보기 · #delete 삭제 확인',result(False),['modal','date-picker'])
 res_page('result-alim.html','알림톡','알림톡 전송결과','화면 E-7 알림톡 전송결과.\n     상태마다 바로 열어 보기(미리보기용): result-alim.html#none 내역 없음 · #detail 상세보기 · #delete 삭제 확인',result(True),['modal','date-picker'])
 res_page('reserve.html','예약 관리','예약관리','화면 E-8 예약관리 · S-11 예약 내역 있음 · S-12 취소 확인(제안안).\n     상태마다 바로 열어 보기(미리보기용): reserve.html#none 내역 없음(E-8) · #detail 상세보기 · #edit 예약정보 수정 · #cancel 취소 확인 · #cancelled 취소한 뒤',reserve(),['modal','date-picker'])
+
+# ───────────── 요금 충전 (F-1 ~ F-6, 제안안 S-9·S-10·S-22·S-23) ─────────────
+won=lambda v:f'{v:,}원'
+YM=[f'{2025+(5+i)//12}-{(5+i)%12+1:02d}' for i in range(19)] # 2025-06 ~ 2026-12. 견본이며 실제로는 서버가 조회할 수 있는 달을 넣는다
+ym_label=lambda m:f'{m[:4]}년 {int(m[5:])}월'
+CALL='<b class="is-brand">1599-8898</b>';INQ='문의사항은 고객센터 1599-8898 으로 연락주십시오.'
+def info_card(items,attr=''): return f'''<section class="pay-info"{attr}>
+            <h2>{ic("info")}이용안내</h2>
+            <ul>{"".join(f"<li>{i}</li>" for i in items)}</ul>
+          </section>'''
+CS=f'''<section class="pay-cs">
+            <h2>{ic("headset")}고객센터</h2>
+            <strong>1599-8898</strong>
+            <p>평일 09:00 ~ 18:00 · 주말·공휴일 휴무</p>
+            <button type="button" class="btn btn--secondary btn--m" data-chat>{ic("chat")}채팅 상담</button>
+          </section>'''
+def month_bar(key,unit):
+    sel=lambda w,t:f'<span class="field-wrap field-wrap--icon field-wrap--select">{ic("calendar")}<select class="select select--s select--outlined" aria-label="{t}" data-month="{w}">{"".join(f"<option value=%s{m}%s%s>{ym_label(m)}</option>"%(chr(34),chr(34)," selected" if m==YM[-1] else "") for m in reversed(YM))}</select></span>'
+    return f'''<div class="filter-bar filter-bar--compact pay-months" role="search" aria-label="발생대상 기간 조회">
+              <span class="filter-label">발생대상 기간</span>
+              <div class="date-field">{sel("from","시작 월")} ~ {sel("to","종료 월")}</div>
+              <div class="segmented" role="group" aria-label="기간">{"".join(f'<button type="button" aria-pressed="{"true" if n==1 else "false"}" data-months="{n}">{n}개월</button>' for n in (1,3,6,12))}</div>
+              <div class="pay-months-go"><button type="button" class="btn btn--primary btn--s" data-search>{ic("search")}조회하기</button><span class="filter-count" role="status" data-count="{unit}">1{unit}</span></div>
+            </div>'''
+# 표 하나: 서버 목록(asp:Repeater) 자리. 줄마다 data-id · data-ym을 꼭 채운다
+def pay_list(key,cols,rows,unit,none='선택한 기간에 해당하는 내역이 없습니다.'): return f'''<div class="pay-list" data-list="{key}">
+            {month_bar(key,unit)}
+            <div class="table-wrap"><table class="table table--cards pay-table pay-table--{key}" role="table">
+              <thead role="rowgroup"><tr role="row">{"".join(f'<th scope="col" role="columnheader">{c}</th>' for c in cols)}</tr></thead>
+              <tbody role="rowgroup" data-rows>
+{rows}
+              </tbody>
+            </table></div>
+            <p class="pay-none" data-none hidden>{none}</p>
+          </div>'''
+def pay_tr(id,ym,cells,**k): return f'''                <tr role="row" {row_attrs(id=id,ym=ym,**k)}{"" if ym==YM[-1] else " hidden"}>
+                  {"".join(f'<td role="cell" class="{c}"{f" data-label=%s{l}%s"%(chr(34),chr(34)) if l else ""}>{v}</td>' for c,l,v in cells)}
+                </tr>'''
+def split(main,side,cls=''): return f'''      <!-- 숫자·목록은 서버 값으로 바꾼다. data-preview: 미리보기용 — 서버에 붙일 때 지운다 -->
+      <div class="pay" data-pay data-preview>
+        <div class="pay-split{cls}">
+          <div class="pay-main">
+          {main}
+          </div>
+          <div class="pay-side">
+          {side}
+          {CS}
+          </div>
+        </div>
+      </div>'''
+BALANCE='<p>현재 잔액</p><strong>128,500원</strong><p>약 8,567건 발송 가능'
+
+# F-2 사용내역 (견본 계산식은 원본 코드와 같다)
+def usage():
+    rows=[]
+    for i,m in reversed(list(enumerate(YM))):
+        c=[200+((i*s+j*431+137)%1700) for j,s in enumerate((17,8,12))];use=sum(a*b for a,b in zip(c,(15,18,9)));chg=30000+((i*7+3)%7)*10000;net=chg-use
+        rows.append(pay_tr(i+1,m,[('cell-title','',ym_label(m)),('','사용량',f'{sum(c):,}건'),('','충전·사용 내역',f'<span>충전 <b class="is-plus">+{won(chg)}</b> <i aria-hidden="true">|</i> 사용 <b class="is-minus">-{won(use)}</b></span>'),('is-minus' if net<0 else 'is-plus','순증감',f'{"-" if net<0 else "+"}{won(abs(net))}')]))
+    return addr_shell('사용내역','발생월별 충전·사용 내역을 월별로 확인하세요.',split(f'<section class="pay-hero" aria-label="잔액">{BALANCE}</p></section>\n          '+pay_list('usage',['발생월','사용량','충전·사용 내역','순증감'],'\n'.join(rows),'개월'),
+        info_card(['발생월별 <b>충전·사용 합계</b>를 월 단위로 확인하실 수 있습니다.','확인을 원하시는 <b>기간(월)</b>을 선택하여 조회하세요.','<b>1·3·6·12개월</b> 버튼으로 빠르게 기간을 조회할 수 있습니다.','<b class="is-minus">붉은색</b>은 사용(차감), <b class="is-brand">파란색</b>은 충전 금액입니다.','문의: 고객센터 '+CALL])),'요금 충전',cls='pay-title')
+
+# F-4 현금영수증
+def cash():
+    rows=[]
+    for i,m in reversed(list(enumerate(YM))):
+        n=3200+((i*1373+700)%6800);a=int(n*22/10+.5)*10
+        rows.append(pay_tr(i+1,m,[('cell-title','',ym_label(m)),('','사용량',f'{n:,}건'),('is-plus','발행금액',won(a)),('cell-badge','','<span class="badge badge--neutral">미신청</span>'),('cell-actions','',f'<button type="button" class="btn btn--secondary btn--xs" aria-label="{ym_label(m)} 현금영수증 신청" data-apply>{ic("receipt")}<span>현금영수증 신청</span></button>')],amount=a))
+    ro=lambda k,t,cls='':f'<div{cls}><dt>{t}</dt><dd data-d="{k}"></dd></div>'
+    form=f'''
+    <!-- 회색 칸의 값은 서버 값(가입정보)으로 바꾼다 -->
+    <dl class="pay-fixed">{ro("month","발행 대상월")}{ro("amount","발행 금액")}<div class="is-wide"><dt>상품명</dt><dd>비즈문자 문자발송 요금</dd></div><div><dt>결제자명</dt><dd>김민서</dd></div></dl>
+    <fieldset class="form-field"><legend class="form-label">발행구분 <span class="required" aria-hidden="true">*</span></legend>
+      <div class="pay-kinds">{"".join(f'<label class="pay-card"><input type="radio" name="cash-kind" value="{t}" class="sr-only" aria-describedby="cash-kind-error">{ic(i)}<span class="pay-name">{t}</span><span class="pay-note">{d}</span></label>' for t,i,d in (("소득공제용","user","개인 소득공제"),("지출증빙용","users","사업자 지출증빙")))}</div>
+      {msg("cash-kind-error","발행구분을 반드시 선택해 주세요.")}</fieldset>
+    {field("cash-phone","휴대폰 번호 <small>(가입정보 자동 기입)</small>",'<input type="tel" class="input input--m" id="cash-phone" value="010-4827-9150" data-default="010-4827-9150" placeholder="010-0000-0000" autocomplete="off" aria-describedby="cash-phone-error">',False,msg("cash-phone-error","휴대폰 번호를 확인해 주세요."))}
+    <!-- 주민등록번호를 받을지는 확인이 필요하다(FIGMA_PAGES 141 확인 필요) -->
+    {field("cash-rrn","주민등록번호",'<input type="text" class="input input--m" id="cash-rrn" inputmode="numeric" placeholder="000000-0000000" autocomplete="off" aria-describedby="cash-rrn-error">',False,msg("cash-rrn-error","주민등록번호 13자리를 확인해 주세요."))}
+    <p class="pay-tip">정보를 확인하시고 <b>발행구분을 반드시 선택</b>하신 후 신청 버튼을 눌러주세요.</p>
+  '''
+    return addr_shell('현금영수증','입금이 확인된 월의 현금영수증을 신청하세요.',split(pay_list('cash',['발생월','사용량','발행금액','발행','현금영수증'],'\n'.join(rows),'개월'),
+        info_card(['입금이 확인되면 <b>현금영수증</b>을 신청하실 수 있습니다.',"발행을 원하시는 <b>'월'</b>을 선택하여 조회하세요.",'신청 시 <b>발행구분</b>(소득공제용/지출증빙용)을 반드시 선택하세요.','신청이 처리되면 <b>현금영수증 출력</b> 버튼으로 바뀝니다.','출력 버튼은 <b class="is-brand">국세청 홈택스</b>로 연결됩니다.'])),'요금 충전',cls='pay-title')+\
+        '<!-- 현금영수증 신청: 원본 코드 기준 -->\n'+dialog('cash-form','현금영수증 신청',form,'신청','primary','data-apply-ok','닫기','pay-modal pay-modal--cash')+\
+        dialog('cash-print','현금영수증 출력','<p>현금영수증을 출력하시겠습니까?<br>국세청 홈택스로 연결됩니다.</p>','','primary','','취소','pay-modal').replace('<button type="button" class="btn btn--primary btn--m" ></button>','<a class="btn btn--primary btn--m" href="https://www.hometax.go.kr" target="_blank" rel="noopener" data-modal-close>홈택스로 이동</a>')
+
+# F-5 입금대기 · F-6 입금확인증 (F-3의 두 탭에도 같은 내용이 들어간다)
+PAY_COLS=['결제일','결제수단','승인번호','결제금액','입금만료','상태','입금정보']
+def deposit_tr(id,m,date,how,no,a,due,wait,**k):
+    t='입금대기중' if wait else '입금확인증 출력'
+    return pay_tr(id,m,[('cell-meta','',date),('c-how','결제수단',how),('c-sub','승인번호',no),('cell-title is-plus','',won(a)),('c-due' if wait else 'c-sub','입금만료',due),('cell-badge','',f'<span class="badge badge--{"warning" if wait else "success"}">{"입금대기" if wait else "완료"}</span>'),('cell-actions','',f'<button type="button" class="btn btn--secondary btn--xs" aria-label="{date} {t}" data-paper="{"wait" if wait else "confirm"}">{ic("receipt")}{t}</button>')],date=date,how=how,no=no,amount=a,due=due,**k)
+def confirm_list():
+    rows=[]
+    for i,m in reversed(list(enumerate(YM))):
+        n=3200+((i*1373+700)%6800);a=-(-n*22//10)*10;d=8+(i*5)%18
+        rows.append(deposit_tr(f'c{i+1}',m,f'{m}-{d:02d} {9+(i*7)%9:02d}:{(i*13)%60:02d}',['계좌이체','카드결제','가상계좌','무통장입금'][i%4],f'A{m.replace("-","")}{1000+(i*37)%9000}',a,f'{m}-{d+2:02d} 23:59',False))
+    return pay_list('confirm',PAY_COLS,'\n'.join(rows),'건')
+def wait_list(): return pay_list('wait',PAY_COLS,'\n'.join(deposit_tr(f'w{i+1}',m,f'{m}-{15+i*2} 14:{10+i*7}',h,f'W{m.replace("-","")}{2000+i*53}',int((3200+((i*1373+700)%6800))*22/10+.5)*10,f'{m}-{17+i*2} 23:59',True,bank='농협',account='790-0546-1557-584',payer='김민서',holder='(주)피알컴퍼니') for i,(m,h) in enumerate([(YM[-1],'무통장입금'),(YM[-2],'가상계좌')])),'건','선택한 기간에 입금 대기 내역이 없습니다.')
+G_CONFIRM=['<b>포인트 결제를 제외한 모든 결제</b>에 대한 입금확인증을 발급하실 수 있습니다.','발생대상 <b>기간을 월 단위</b>(2025년 6월 ~ 현재월)로 선택하여 <b>조회</b>할 수 있습니다.','<b>1·3·6·12개월</b> 버튼으로 빠르게 기간을 조회할 수 있습니다.','월별 <b>입금확인증 출력</b>을 누르면 공급받는자 보관용 확인증이 팝업으로 나타납니다.',INQ]
+G_WAIT=['<b>무통장 입금</b> 시 입금대기 페이지에서 확인하실 수 있습니다.','입금이 확인되면 입금대기 리스트에서 <b>자동 삭제</b>됩니다.',"확인을 원하시는 <b>'월'</b>을 선택하여 조회하세요.","<b>'입금대기중'</b> 버튼을 클릭하면 입금정보가 팝업으로 나타납니다.",'팝업의 <b class="is-brand">프린트</b> 버튼을 누르면 출력됩니다. '+INQ]
+def paper(L): return '<dl>'+''.join(f'<div><dt>{t}</dt><dd{f" data-d=%s{k}%s"%(chr(34),chr(34)) if k else ""}>{v}</dd></div>' for t,k,v in L)+'</dl>'
+# 공급자 정보는 푸터의 회사 정보와 같은 값. 업태·종목은 원본 코드의 견본
+CONFIRM_DLG='<!-- 입금확인증: 원본 코드 기준. 값은 누른 줄(tr)의 data-…에서 채운다 -->\n'+dialog('paper-confirm','입금확인증 (공급받는자 보관용)',f'''
+    <div class="paper paper--confirm">
+      <header><strong>입금확인증</strong><span>(공급받는자 보관용)</span></header>
+      <h3>■ 공급자</h3>
+      {paper([("사업자등록번호","","214-88-08045"),("상호","","(주)피알컴퍼니"),("대표","","장관익"),("주소","","서울특별시 송파구 송파대로 111 파크하비오 205동 504~506호"),("업태","","정보통신업"),("종목","","부가통신·메시징 서비스")])}
+      <h3>■ 입금 내역</h3>
+      {paper([("결제일","date",""),("결제수단","how",""),("승인번호","no",""),("입금액","amount",""),("내용","","비즈문자 사이버캐시 충전")])}
+      <p>{INQ}</p>
+    </div>
+  ''',ic('download')+'입금확인증 출력','primary','data-print','닫기','pay-modal pay-modal--paper')
+WAIT_DLG='<!-- 입금정보: 원본 코드 기준. 값은 누른 줄(tr)의 data-…에서 채운다 -->\n'+dialog('paper-wait','입금정보',f'''
+    <div class="paper paper--wait">
+      <header><strong>입금정보</strong><span class="badge badge--warning">입금대기</span></header>
+      {paper([("승인번호","no",""),("은행","bank",""),("입금계좌","account",""),("입금금액","amount",""),("계좌만기일","due",""),("입금자명","payer",""),("예금주","holder","")])}
+      <p>{INQ}</p>
+    </div>
+  ''',ic('download')+'프린트','primary','data-print','닫기','pay-modal pay-modal--wait')
+
+# F-3 계산서 안내
+def invoice():
+    T=[('issue','계산서 발행 안내'),('confirm','입금확인증'),('wait','입금대기')]
+    half=lambda cls,t,i,a,b,sub:f'''<section class="pay-callout{cls}"><h2><span aria-hidden="true">★★★</span>{t}</h2><div>{ic(i)}<div><p><b class="is-brand">{a}</b> <b>{b}</b>됩니다.</p><p>{sub}</p></div></div></section>'''
+    main=f'''<div class="pay-tabrow"><div class="tab-row pay-tabs" role="tablist" aria-label="온라인 계산서">{"".join(f'<button type="button" class="tab tab--segment" role="tab" id="tab-{k}" aria-controls="panel-{k}" aria-selected="{"true" if k=="issue" else "false"}"{"" if k=="issue" else " tabindex=%s-1%s"%(chr(34),chr(34))} data-tab="{k}">{t}</button>' for k,t in T)}</div><a class="btn btn--secondary btn--m" href="#">{ic("book")}이용가이드 보기</a></div>
+          <div role="tabpanel" id="panel-issue" aria-labelledby="tab-issue" data-tab-panel="issue"><div class="pay-callouts">
+            {half("","세금계산서 발행 안내","mail","담당자 확인 후","익일 일괄 발행","회원가입 시 입력한 이메일로 발행되며, [정보수정]에서 이메일을 변경할 수 있습니다.")}
+            {half(" pay-callout--brand","현금영수증 발행 안내","receipt","등록 휴대폰번호로","3영업일 이내 일괄 발행","다른 번호로 발행을 원하실 경우 고객센터(1599-8898)로 문의하세요.")}
+          </div></div>
+          <div role="tabpanel" id="panel-confirm" aria-labelledby="tab-confirm" data-tab-panel="confirm" hidden>{confirm_list()}</div>
+          <div role="tabpanel" id="panel-wait" aria-labelledby="tab-wait" data-tab-panel="wait" hidden>{wait_list()}</div>'''
+    side=info_card(['세금계산서는 담당자 확인 후 <b>익일 일괄 발행</b>됩니다.','현금영수증은 등록 휴대폰번호로 <b>3영업일 이내</b> 발행됩니다.','이메일·휴대폰번호는 <b>[정보수정]</b>에서 변경할 수 있습니다.','문의: 고객센터 '+CALL],' data-tab-panel="issue"')+'\n          '+info_card(G_CONFIRM,' data-tab-panel="confirm" hidden')+'\n          '+info_card(G_WAIT,' data-tab-panel="wait" hidden')
+    return addr_shell('계산서 안내','세금계산서·현금영수증·입금확인증·입금대기 발행 안내를 확인하세요.',split(main,side,' pay-split--tabs'),'요금 충전',cls='pay-title').replace('<h1>계산서 안내</h1>','<h1>온라인 계산서</h1>')+CONFIRM_DLG+WAIT_DLG
+
+# F-1 요금 충전
+METHODS=[('virtual','passbook','가상계좌','1회용'),('dedicated','bankbook','전용계좌','영구'),('card','card-l','카드결제','즉시'),('phone','smartphone','휴대폰결제','소액전용'),('transfer','passbook-move','계좌이체','무통장')]
+AMOUNTS=[5000,10000,20000,30000,50000,100000,200000,300000,400000,500000,600000,700000,800000,900000,1000000,1100000,1300000,1500000,1800000,2000000]
+def charge():
+    chip=lambda m,v:f'<label class="pay-chip"><input type="radio" name="amount-{m}" value="{v}" class="sr-only"{" checked" if v==20000 else ""}>{v:,}</label>'
+    def amounts(m,first,more=()):
+        return f'''<fieldset class="form-field pay-amounts"><legend class="form-label">충전 금액 <small>(원, 부가세별도)</small></legend>
+                <div>{"".join(chip(m,v) for v in first)}</div>{f"""
+                <details class="pay-more"><summary>다른 금액 선택{ic("chevron")}</summary><div>{"".join(chip(m,v) for v in more)}</div></details>""" if more else ""}</fieldset>
+              <p class="pay-total">최종결제금액 <span><strong data-total>22,000</strong>원 <small>(부가세포함)</small></span></p>'''
+    FIRST=[10000,20000,50000,100000];MORE=[v for v in AMOUNTS if v not in FIRST]
+    sel=lambda L:lambda id:f'<span class="field-wrap field-wrap--select"><select class="select select--m" id="{id}">{"".join(f"<option>{o}</option>" for o in L)}</select></span>'
+    txt=lambda id,t,v,err,typ='text',ac='off':field(id,t,f'<input type="{typ}" class="input input--m" id="{id}" value="{v}" autocomplete="{ac}" aria-describedby="{id}-error" data-need>',False,msg(id+'-error',err))
+    def panel(m,title,body,note,btn,ev='pay'): return f'''<section class="pay-form" aria-labelledby="pay-{m}-h" data-method="{m}" hidden>
+              <h2 id="pay-{m}-h">{title}</h2>
+              {body}
+              <p class="pay-help">{note}</p>
+              <button type="button" class="btn btn--navy btn--l" data-pay-{ev}>{btn}</button>
+            </section>'''
+    bank=lambda n,acct='':f'''<li data-bank="{n}"{f' data-account="{acct}"' if acct else ""}><div><strong>{n}</strong><span data-account-text>{acct or "미발급"}</span></div><div class="pay-bank-btns"><button type="button" class="btn btn--secondary btn--xs" aria-label="{n} 전용계좌 발급" data-account-act="issue"{" hidden" if acct else ""}>발급</button><button type="button" class="btn btn--secondary btn--xs" aria-label="{n} 대표계좌로 설정" data-account-act="main"{"" if acct else " hidden"}>대표설정</button><button type="button" class="btn btn--secondary btn--xs" aria-label="{n} 계좌번호 문자전송" data-account-act="sms"{"" if acct else " hidden"}>문자전송</button></div></li>'''
+    dedicated=f'''<section class="pay-form" aria-labelledby="pay-dedicated-h" data-method="dedicated" hidden>
+              <h2 id="pay-dedicated-h">전용계좌 발급</h2>
+              <div class="pay-account"><p>대표 전용계좌</p><strong data-main-account>국민은행 484902-01-573829</strong><p data-main-note>(961일 후 계좌해지)</p>
+                <button type="button" class="btn btn--primary btn--s" data-account-act="sms-main">계좌번호 문자</button></div>
+              <!-- 은행 줄은 서버 목록. 발급된 계좌는 data-account에 번호를 넣고, 대표계좌에는 class="is-main" -->
+              <ul class="pay-banks" data-max="3">{bank("국민은행","484902-01-573829").replace("<li ",'<li class="is-main" ')}{"".join(bank(n) for n in ["농협","기업은행","KEB하나(외환)","우리은행","SC은행","신한은행","우체국"])}</ul>
+              <p class="pay-tip pay-tip--warning">{ic("alert")}<span>1인당 <b>최대 3개까지만</b> 발급받을 수 있습니다.</span></p>
+            </section>'''
+    step=lambda i,t,d:f'<li>{ic(i)}<div><strong>{t}</strong><p>{d}</p></div></li>'
+    price=lambda t,v,c='':f'<div><dt>{t}</dt><dd{c}>{v}</dd></div>'
+    body=f'''      <!-- 잔액·등급·단가는 서버 값으로 바꾼다(단가는 고객마다 다르다). data-preview: 미리보기용 — 서버에 붙일 때 지운다 -->
+      <div class="pay pay-charge" data-pay data-preview>
+        <div class="pay-top">
+          <section class="pay-balance" aria-label="잔액"><div>{BALANCE} · SMS 15원/건</p><p>마지막 충전 2025-01-15</p></div><div><span>특별회원</span>{ic("card-l")}</div></section>
+          <section class="pay-price"><h2>{ic("info")}요금충전 안내</h2>
+            <dl>{price("회원 등급","특별회원",' class="is-brand"')}{price("SMS 단가","15.0원/건")}{price("LMS 단가","36.0원/건")}{price("MMS 단가","100.0원/건")}</dl>
+            <div><p>특별회원님은 할인 전송단가 SMS 15원 · LMS 36원 · MMS 100원이 적용됩니다.</p><p>단, 가상계좌·전용계좌 결제 시에만 할인혜택이 적용되며, 휴대폰·카드·계좌이체는 이용 가능하나 할인이 적용되지 않습니다.</p></div></section>
+        </div>
+        <div class="pay-cols">
+          <section class="pay-box pay-methods" aria-labelledby="pay-h1"><h2 id="pay-h1"><span aria-hidden="true">01</span>결제수단 선택</h2>
+            <div class="pay-box-body">
+              <!-- 쓸 수 없는 수단은 input에 disabled -->
+              <div class="pay-grid" role="radiogroup" aria-labelledby="pay-h1">{"".join(f'<label class="pay-card"><input type="radio" name="pay-method" value="{k}" class="sr-only">{ic(i)}<span class="pay-name">{t}</span><span class="pay-note">{s}</span></label>' for k,i,t,s in METHODS)}</div>
+              <p class="pay-tip pay-tip--danger" data-tip="virtual" hidden>{ic("alert")}<span>1회만 사용 가능한 계좌입니다. 영구 사용을 원하는 경우 <b>전용계좌</b>를 선택하세요.</span></p>
+              <p class="pay-tip pay-tip--success" data-tip="virtual dedicated" hidden>{ic("check")}<span><b>특별회원</b> 할인혜택이 적용되는 결제수단입니다.</span></p>
+              <p class="pay-tip pay-tip--warning" data-tip="card phone transfer" hidden>{ic("alert")}<span><b>특별회원</b> 할인혜택은 가상계좌·전용계좌 결제 시에만 적용됩니다.</span></p>
+            </div></section>
+          <div class="pay-panel" data-panels>
+            <div class="pay-empty" data-method="">{ic("card-l")}<strong>결제수단을 선택하세요</strong><p>위에서 결제수단을 선택하면 결제 정보가 표시됩니다.</p></div>
+            <!-- 가상계좌(S-9) · 카드(S-22) · 계좌이체(S-23)는 Figma 제안안, 전용계좌 · 휴대폰결제는 원본 코드 기준. 은행·카드 목록은 결제대행사(PG) 목록으로 바꾼다 -->
+            {panel("virtual","가상계좌 발급",field("pv-bank","입금 은행",sel(["농협은행","국민은행","기업은행","하나은행","우리은행","SC제일은행","신한은행","우체국"])("pv-bank"))+amounts("virtual",FIRST,MORE)+txt("pv-name","입금자명","김민서","입금자명을 입력해 주세요."),"발급 후 2일 이내 입금해 주세요. 입금이 확인되면 자동으로 충전됩니다.","가상계좌 발급","issue")}
+            {dedicated}
+            {panel("card","카드 결제",field("pc-card","카드 종류",sel(["신한카드","국민카드","삼성카드","현대카드","롯데카드","하나카드","우리카드","농협카드","비씨카드"])("pc-card"))+amounts("card",FIRST,MORE)+field("pc-month","할부",sel(["일시불","2개월","3개월","6개월","12개월"])("pc-month")),"결제 버튼을 누르면 카드사 결제창이 열립니다. 카드 번호는 결제창에서만 입력하며 비즈문자에 저장되지 않습니다.","카드로 결제하기")}
+            {panel("phone","휴대폰 결제",amounts("phone",[3000,5000,10000,20000,30000,50000])+txt("pp-name","성명","김민서","성명을 입력해 주세요.")+txt("pp-email","E-mail","minseo.kim@nexora.co.kr","이메일 주소를 확인해 주세요.","email")+txt("pp-phone","휴대폰번호","010-4827-9150","휴대폰번호를 확인해 주세요.","tel"),"휴대폰결제는 소액만 가능합니다. 결제 버튼을 누르면 휴대폰 결제창이 열립니다.","휴대폰으로 결제하기")}
+            {panel("transfer","계좌이체",field("pt-bank","출금 은행",sel(["국민은행","농협은행","우리은행","신한은행","하나은행"])("pt-bank"))+amounts("transfer",FIRST,MORE)+txt("pt-name","예금주","김민서","예금주를 입력해 주세요."),"결제 버튼을 누르면 은행 인증 창이 열립니다. 인증이 끝나면 즉시 충전됩니다.","계좌이체로 결제하기")}
+          </div>
+          <div class="pay-right">
+          <section class="pay-box" aria-labelledby="pay-h3"><h2 id="pay-h3"><span aria-hidden="true">03</span>이용안내</h2>
+            <div class="pay-box-body pay-steps"><ol>{step("bankbook","전용계좌 발급","은행을 선택하고 전용계좌를 발급받으세요")}{step("passbook","계좌 입금","은행창구, 인터넷·폰뱅킹을 통해 입금하세요")}{step("check","충전 완료","입금 확인 즉시 자동으로 잔액이 충전됩니다")}</ol>
+              <p class="pay-tip">{ic("info")}<span>입금가능: 연중무휴 24시간 · 대표계좌 설정 시 로그인 후 확인 가능</span></p>
+              <p class="pay-tip pay-tip--danger">{ic("alert")}<b>6개월이상 미결제 시 전용계좌 자동해지</b></p></div></section>
+          {CS}
+          </div>
+        </div>
+      </div>'''
+    row=lambda k,t,v:f'<div><dt>{t}</dt><dd{f" data-issued=%s{k}%s"%(chr(34),chr(34)) if k else ""}>{v}</dd></div>'
+    done=f'''<!-- 가상계좌 발급: Figma 제안안 S-10. 서버가 발급 결과를 돌려줄 때는 값을 채우고 dialog에 data-modal-auto를 붙인다 -->
+<dialog class="modal modal--center pay-issued" id="pay-issued" aria-labelledby="pay-issued-title">
+  <button type="button" class="modal-x" data-modal-close aria-label="닫기">{ic("close")}</button>
+  <span class="pay-issued-icon">{ic("card-l")}</span>
+  <h2 id="pay-issued-title">가상계좌가 발급되었습니다</h2>
+  <p>아래 계좌로 입금하시면 자동으로 충전됩니다.</p>
+  <dl>{row("bank","입금 은행","농협은행")}{row("account","계좌번호","790-0546-1557-584")}{row("holder","예금주","(주)피알컴퍼니")}{row("amount","입금 금액","22,000원")}{row("due","입금 기한","2026-12-12 23:59")}</dl>
+  <small>입금자명 「<span data-issued="name">김민서</span>」로 입금해 주세요. 기한이 지나면 자동 취소됩니다.</small>
+  <div><button type="button" class="btn btn--secondary btn--l" data-copy>계좌번호 복사</button><a class="btn btn--navy btn--l" href="deposit-wait.html">입금대기에서 확인</a></div>
+</dialog>
+'''
+    return addr_shell('요금 충전','필요한 만큼 충전하고 합리적으로 사용하세요.',body,'요금 충전',cls='pay-title pay-title--charge').replace('<li><a href="#">요금 충전</a></li><li aria-current="page">','<li aria-current="page">',1)+done
+def pay_page(name,menu,title,note,html,js=('modal',)): page('pages/'+name,title+' — 비즈문자',note+'\n     화면끼리 이어 둔 .html 주소는 미리보기용입니다.',html,drawer(True,('요금 충전',menu)),css=['pages/pay'],js=[*js,'pay'])
+pay_page('charge.html','요금 충전','요금 충전','화면 F-1 요금충전 · S-9 가상계좌 · S-10 가상계좌 발급 · S-22 카드 · S-23 계좌이체(S-는 제안안).\n     상태마다 바로 열어 보기(미리보기용): charge.html#virtual 가상계좌 · #issued 발급 팝업 · #dedicated 전용계좌 · #card 카드 · #phone 휴대폰 · #transfer 계좌이체',charge())
+pay_page('usage.html','사용내역','사용내역','화면 F-2 사용내역.\n     상태마다 바로 열어 보기(미리보기용): usage.html#year 12개월 · #none 내역 없음',usage())
+pay_page('invoice.html','계산서 안내','온라인 계산서','화면 F-3 계산서 안내.\n     탭마다 바로 열어 보기(미리보기용): invoice.html#confirm 입금확인증 · #wait 입금대기',invoice())
+pay_page('cash-receipt.html','현금영수증','현금영수증','화면 F-4 현금영수증.\n     상태마다 바로 열어 보기(미리보기용): cash-receipt.html#year 12개월 · #apply 신청 창 · #applied 신청한 뒤 · #print 출력 확인 · #none 내역 없음',cash())
+pay_page('deposit-wait.html','입금대기','입금대기','화면 F-5 입금대기.\n     상태마다 바로 열어 보기(미리보기용): deposit-wait.html#year 12개월 · #paper 입금정보 · #none 내역 없음',addr_shell('입금대기','무통장 입금 시 입금대기 페이지에서 확인하실 수 있습니다.',split(wait_list(),info_card(G_WAIT)),'요금 충전',cls='pay-title')+WAIT_DLG)
+pay_page('deposit-confirm.html','입금확인증','입금확인증','화면 F-6 입금확인증.\n     상태마다 바로 열어 보기(미리보기용): deposit-confirm.html#year 12개월 · #paper 입금확인증 · #none 내역 없음',addr_shell('입금확인증','결제 완료 내역을 조회하고 입금확인증(공급받는자 보관용)을 출력하세요.',split(confirm_list(),info_card(G_CONFIRM)),'요금 충전',cls='pay-title')+CONFIRM_DLG)
