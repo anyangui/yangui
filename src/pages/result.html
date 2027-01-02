@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>문자 전송 결과 — 비즈문자</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles/tokens.css">
+<link rel="stylesheet" href="../styles/base.css">
+<link rel="stylesheet" href="../styles/components/forms.css">
+<link rel="stylesheet" href="../styles/components/display.css">
+<link rel="stylesheet" href="../styles/components/navigation.css">
+<link rel="stylesheet" href="../styles/components/patterns.css">
+<link rel="stylesheet" href="../styles/components/layout.css">
+<link rel="stylesheet" href="../styles/pages/result.css">
+</head>
+<body>
+<!-- 화면 E-5 문자 전송결과 · S-13 내역 있음. 대시보드판 E-6(#26)도 같은 화면을 쓴다.
+     상태마다 바로 열어 보기(미리보기용): result.html#none 내역 없음(E-5) · #detail 상세보기 · #delete 삭제 확인
+     화면끼리 이어 둔 .html 주소는 미리보기용입니다.
+     href="#"는 자리표시입니다. 실제 .aspx 주소는 확인된 뒤에 넣습니다. -->
+<!-- 아이콘 모음 — 마스터 페이지에 한 번만 넣는다 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chat" viewBox="0 0 18 18" stroke-width="1.5"><path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5v6a1.5 1.5 0 0 1-1.5 1.5H8l-3 2.5V12h-.5A1.5 1.5 0 0 1 3 10.5z"/></symbol>
+  <symbol id="i-chat-round" viewBox="0 0 20 20" stroke-width="1.667"><path d="M17.5 10a7.5 7.5 0 0 1-9.667 5.917l-4.5.75.834-3.833A7.5 7.5 0 1 1 17.5 10z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 16 16" stroke-width="1.333"><path d="M9.333 1.333H4a1.333 1.333 0 0 0-1.333 1.334v10.666A1.333 1.333 0 0 0 4 14.667h8a1.333 1.333 0 0 0 1.333-1.334v-8zM9.333 1.333v4h4"/></symbol>
+  <symbol id="i-send" viewBox="0 0 16 16" stroke-width="1.333"><path d="M14.667 1.333L7.333 8.667M7.333 8.667l-6-2.667 13.334-4.667L10 14.667z"/></symbol>
+  <symbol id="i-card" viewBox="0 0 16 16" stroke-width="1.333"><path d="M1.333 3.333h13.334v9.334H1.333zM1.333 6.667h13.334"/></symbol>
+  <symbol id="i-users" viewBox="0 0 16 16" stroke-width="1.333"><path d="M10.667 14v-1.333A2.667 2.667 0 0 0 8 10H4a2.667 2.667 0 0 0-2.667 2.667V14M8.667 4.667a2.667 2.667 0 1 1-5.334 0 2.667 2.667 0 0 1 5.334 0zM14.667 14v-1.334a2.667 2.667 0 0 0-2-2.58M10.667 2.086a2.667 2.667 0 0 1 0 5.167"/></symbol>
+  <symbol id="i-bar" viewBox="0 0 16 16" stroke-width="1.333"><path d="M2 2v12h12M6 11.333V6M9.333 11.333v-8M12.667 11.333V8.667"/></symbol>
+  <symbol id="i-headset" viewBox="0 0 16 16" stroke-width="1.333"><path d="M2 12V8a6 6 0 1 1 12 0v4M14 12.667A1.333 1.333 0 0 1 12.667 14H12V9.333h2zM2 12.667A1.333 1.333 0 0 0 3.333 14H4V9.333H2z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 16 16" stroke-width="1.333"><path d="M13.333 14v-1.333A2.667 2.667 0 0 0 10.667 10H5.333a2.667 2.667 0 0 0-2.666 2.667V14M10.667 4.667a2.667 2.667 0 1 1-5.334 0 2.667 2.667 0 0 1 5.334 0z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 14 14" style="stroke-width:var(--icon-w, 1.167)"><path d="M10.5 6.417a4.083 4.083 0 1 1-8.167 0 4.083 4.083 0 0 1 8.167 0zM12.25 12.25L9.712 9.712"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 18 18" stroke-width="1.8"><path d="M3.5 5h11M3.5 9h11M3.5 13h11"/></symbol>
+  <symbol id="i-close" viewBox="0 0 16 16" stroke-width="1.5"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></symbol>
+  <symbol id="i-phone-support" viewBox="0 0 26 26" stroke-width="1.95"><path d="M4.333 15.165V13a8.667 8.667 0 1 1 17.334 0v2.165M4.875 15.168h1.083a1.625 1.625 0 0 1 1.625 1.625v3.25a1.625 1.625 0 0 1-1.625 1.625H4.875a1.625 1.625 0 0 1-1.625-1.625v-3.25a1.625 1.625 0 0 1 1.625-1.625zM20.042 15.168h1.083a1.625 1.625 0 0 1 1.625 1.625v3.25a1.625 1.625 0 0 1-1.625 1.625h-1.083a1.625 1.625 0 0 1-1.625-1.625v-3.25a1.625 1.625 0 0 1 1.625-1.625z"/></symbol>
+  <symbol id="i-instagram" viewBox="0 0 16 16" stroke-width="1.8"><path d="M5.333 2.668h5.334a2.667 2.667 0 0 1 2.666 2.667v5.333a2.667 2.667 0 0 1-2.666 2.667H5.333a2.667 2.667 0 0 1-2.666-2.667V5.335a2.667 2.667 0 0 1 2.666-2.667zM10.333 8.001a2.333 2.333 0 1 1-4.666 0 2.333 2.333 0 0 1 4.666 0zM11.333 4.665h.01"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.37 1.9.72 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.59 2.81.72A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" stroke-width="2.2"><path d="M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-youtube" viewBox="0 0 16 16" stroke-width="1.8"><path d="M4 4h8a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 6.332v3.333l2.667-1.666z"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24" stroke-width="2"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24" stroke-width="2"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24" stroke-width="2"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM21 15l-5-5L5 21"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" stroke-width="2"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24" stroke-width="2"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24" stroke-width="2"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM5 5l14 14"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 1 0-7.07-7.07l-1 1M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" stroke-width="2"><path d="M12 2L4 5v7c0 5 3.8 9 8 10 4.2-1 8-5 8-10V5l-8-3z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24" stroke-width="1.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" stroke-width="2"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
+  <symbol id="i-card-l" viewBox="0 0 24 24" stroke-width="1.8"><path d="M2 5h20v14H2zM2 10h20"/></symbol>
+  <symbol id="i-passbook" viewBox="0 0 24 24" stroke-width="1.8"><path d="M5 3h13a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5zM9 3v18M14.5 7.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5zM12.5 16h4"/></symbol>
+  <symbol id="i-bankbook" viewBox="0 0 24 24" stroke-width="1.8"><path d="M3 8v10a2 2 0 0 0 2 2h14M6 4h14a1 1 0 0 1 1 1v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zM6 7.5h15v2.5H6zM13 14h5"/></symbol>
+  <symbol id="i-passbook-move" viewBox="0 0 24 24" stroke-width="1.8"><path d="M3 5h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3zM6.5 5v16M9 11h3M9 15h3M17.5 9H22M20 7l2 2-2 2M22 16h-4.5M19.5 14l-2 2 2 2"/></symbol>
+  <symbol id="i-smartphone" viewBox="0 0 24 24" stroke-width="1.8"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM8.5 5h7v11h-7zM12 19h.01"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24" stroke-width="2"><path d="M3 4h18v18H3zM16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v18l2-2 2 2 2-2 2 2 2-2 2 2 2-2 2 2V8zM14 2v6h6M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24" stroke-width="2"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6 12 13 2 6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" stroke-width="2"><path d="M9 9h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2zM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+</svg>
+
+<a class="skip-link" href="#content">본문으로 바로가기</a>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-top"><a class="logo" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></span><span>Biz <b>SMS</b></span></a></div>
+    <section class="user-card" aria-label="내 정보">
+      <div class="profile"><span class="profile-initial" aria-hidden="true">김</span><div class="profile-text"><strong>김민서</strong><span>minseo.kim@nexora.co.kr</span></div></div>
+      <dl class="user-info">
+        <div><dt>회원단가</dt><dd>10.0 / 36.0 / 100.0원</dd></div>
+        <div><dt>내번호</dt><dd>010-4827-9150</dd></div>
+        <div><dt>문자전송</dt><dd>정상</dd></div>
+        <div><dt>전용계좌</dt><dd>국민 484902-01-573829</dd></div>
+      </dl>
+      <div class="user-balance"><p>잔여 <strong>128,500</strong> 원</p><a class="btn btn--primary btn--xs" href="#">충전</a></div>
+      <div class="user-actions"><a class="btn btn--secondary btn--xs" href="#">발신번호 등록</a><a class="btn btn--secondary btn--xs" href="#">정보수정</a><a class="btn btn--secondary btn--xs" href="#">서비스관리</a><button type="button" class="btn btn--secondary btn--xs">로그아웃</button></div>
+    </section>
+    <nav class="side-menu" aria-label="주 메뉴">
+      <a class="side-item" href="#" data-keywords="홈 home dashboard"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>대시보드</span></a>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>서비스 안내</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="소개 가이드">서비스 안내</a></li><li><a href="#" data-keywords="사용법 시작 도움말">이용가이드</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg><span>문자 발송</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="SMS LMS MMS 발송 보내기 단문 장문">일반 문자</a></li><li><a href="#" data-keywords="마케팅 홍보 발송">광고 문자</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg><span>요금 충전</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="충전하기 결제 포인트">요금 충전</a></li><li><a href="#" data-keywords="세금계산서 현금영수증 입금확인증 발행">계산서 안내</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg><span>주소록</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="연락처 고객">주소록 관리</a></li><li><a href="#" data-keywords="추가 엑셀">주소록 등록</a></li></ul></details>
+      <details open><summary class="side-item is-active"><svg class="icon" aria-hidden="true"><use href="#i-bar"/></svg><span>전송 결과</span><span class="side-count" aria-label="새 결과 5건">5</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="예약발송 스케줄">예약 관리</a></li><li><a href="#" aria-current="page" data-keywords="통계 내역">문자 전송 결과</a></li><li><a href="#" data-keywords="카카오 카톡 친구톡">알림톡</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-headset"/></svg><span>고객 센터</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="FAQ 답변">자주 찾는 질문</a></li><li><a href="#" data-keywords="문의 채팅">1:1 상담</a></li><li><a href="#" data-keywords="알림">공지사항</a></li><li><a href="#" data-keywords="프로모션 혜택">이벤트</a></li><li><a href="#">고객의소리</a></li></ul></details>
+      <details><summary class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg><span>마이페이지</span></summary>
+        <ul class="side-sub"><li><a href="#" data-keywords="요금제 설정 알림">서비스 관리</a></li><li><a href="#" data-keywords="번호">발신번호 등록</a></li><li><a href="#" data-keywords="계정 프로필">나의 정보 관리</a></li><li><a href="#" data-keywords="패스워드 보안">비밀번호 변경</a></li><li><a href="#" data-keywords="사용내역 결제 청구 기록">사용요금 내역</a></li><li><a href="#" data-keywords="회원탈퇴">서비스 탈퇴</a></li></ul></details>
+    </nav>
+    <div class="menu-search"><label class="pill-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">메뉴 검색</span><input type="search" placeholder="검색어를 입력하세요" autocomplete="off" data-menu-search></label></div>
+    <nav class="side-links" aria-label="바로가기"><span class="side-label">바로가기</span><a href="#" data-keywords="사용법 시작 도움말">이용가이드</a><a href="#" data-keywords="대행 서비스">주소록 등록대행</a><a href="#">엑셀 가이드</a><a href="#">원격지원</a><a href="#" data-keywords="번호">발신번호 등록</a></nav>
+  </aside>
+  <div class="app-main">
+    <header class="topbar">
+      <a class="logo logo--l" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat-round"/></svg></span><span>Biz <b>SMS</b></span></a>
+      <button type="button" class="round-btn" aria-label="검색" aria-expanded="false" aria-controls="topbar-search" data-search-toggle><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <button type="button" class="round-btn round-btn--menu" aria-label="전체 메뉴 열기" data-drawer-open><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <div class="topbar-search" id="topbar-search" hidden><div class="menu-search"><label class="pill-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">메뉴 검색</span><input type="search" placeholder="검색어를 입력하세요" autocomplete="off" data-menu-search></label></div></div>
+    </header>
+    <main class="app-content" id="content" tabindex="-1">
+      <nav class="breadcrumb" aria-label="현재 위치"><ol><li><a href="#">홈</a></li><li><a href="#">전송결과</a></li><li aria-current="page">문자 전송 결과</li></ol><a class="breadcrumb-back" href="#">이전</a></nav>
+      <header class="page-title result-title"><h1>문자 전송 결과</h1><p>문자 발송 결과를 확인하세요.</p></header>
+      <details class="guide guide--two" open>
+        <summary><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>이용안내</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+        <div><ul><li>실패된 건은 전송된 날로부터 <b>최대 3일</b> 후 자동환불 처리가 완료됩니다.</li><li>전송결과 상태는 <b>전송대기, 전송완료</b>로 구분됩니다.<p>- <b>전송대기</b> : 예약문자 전송의 <mark>전송전 대기상태</mark></p><p>- <b>전송완료</b> : 이통사로 전송의뢰 완료 후 <mark>결과값 수신 대기상태</mark></p></li></ul><ul><li>예약취소는 해당 메시지를 삭제하거나 예약목록 창에서 <b>예약취소</b> 버튼을 클릭 하시면 됩니다.<p><em>( 예약취소의 경우 현재 시점보다 10분 이후에 예약된 메시지만 삭제가 가능하니 참고 바랍니다 )</em></p></li></ul></div>
+      </details>
+      <!-- 숫자·목록은 서버 값으로 바꾼다. data-preview="견본 기준일": 미리보기용(견본 날짜를 오늘에 맞춰 옮긴다) — 서버에 붙일 때 지운다 -->
+      <div class="result" data-result="문자 전송 결과" data-preview="2026-12-09">
+        <dl class="result-stats"><div><dt><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>총 발송</dt><dd><span data-stat="total">0</span></dd></div><div><dt><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>성공률</dt><dd><span data-stat="rate">0%</span></dd></div><div><dt><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>실패 건수</dt><dd><span data-stat="fail">0</span></dd></div></dl>
+        <div class="filter-bar filter-bar--compact" role="search" aria-label="기간 조회">
+          <span class="filter-label">발송대상 기간</span>
+          <div class="date-field" data-date-picker="range"><span class="field-wrap field-wrap--date"><input type="text" class="input input--m" placeholder="연도.월.일" aria-label="시작일" aria-describedby="result-date-error" data-date></span> ~ <span class="field-wrap field-wrap--date"><input type="text" class="input input--m" placeholder="연도.월.일" aria-label="종료일" aria-describedby="result-date-error" data-date></span></div>
+          <div class="segmented" role="group" aria-label="기간"><button type="button" aria-pressed="false" data-period="1">오늘</button><button type="button" aria-pressed="false" data-period="7">7일</button><button type="button" aria-pressed="false" data-period="30">1개월</button><button type="button" aria-pressed="true" data-period="90">3개월</button></div>
+          <button type="button" class="btn btn--primary btn--s filter-submit" data-search><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>조회하기</button>
+          <span class="filter-count" role="status" data-count>0건</span>
+          <p class="field-msg field-msg--error" id="result-date-error" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="5"/><path d="M6 6v2M6 4h0"/></svg>조회할 기간을 확인해 주세요.</p>
+        </div>
+        <div class="filter-bar filter-bar--search" role="search" aria-label="제목 검색">
+          <span class="field-wrap field-wrap--select"><select class="select select--s select--outlined" aria-label="검색 항목" data-field><option value="title">메시지제목</option></select></span>
+          <input type="text" class="input input--m" placeholder="발송 메시지 제목으로 검색" aria-label="검색어" autocomplete="off" data-query>
+          <button type="button" class="btn btn--primary btn--m" data-search><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>검색</button><button type="button" class="btn btn--secondary btn--m" data-export><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>내보내기</button>
+        </div>
+        <div class="result-main">
+          <!-- 서버 목록(asp:Repeater) 자리. 줄마다 data-id를 꼭 채운다. 나머지 data-…는 미리보기에서 상세를 채우는 값 -->
+          <section class="result-list" aria-labelledby="result-h" data-list>
+            <header><h2 id="result-h">문자 전송 결과 <span data-list-count>(0)</span></h2></header>
+            <div class="table-wrap"><table class="table table--cards result-table" role="table">
+              <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader" class="c-dt">발송일시</th><th scope="col" role="columnheader" class="c-kind">종류</th><th scope="col" role="columnheader" class="c-title">메시지제목</th><th scope="col" role="columnheader" class="c-total">수신</th><th scope="col" role="columnheader" class="c-num">성공</th><th scope="col" role="columnheader" class="c-num">실패</th><th scope="col" role="columnheader" class="c-num">성공률</th><th scope="col" role="columnheader" class="c-state">상태</th><th scope="col" role="columnheader" class="c-act">상세보기</th></tr></thead>
+              <tbody role="rowgroup" data-rows>
+                <tr role="row" data-id="1" data-dt="2026-12-09 10:20" data-kind="단문 SMS" data-total="1248" data-ok="1236" data-fail="12" data-wait="0" data-price="10" data-from="1599-8898" data-message="[비즈SMS] 12월 이벤트가 시작되었습니다. 자세한 내용은 홈페이지에서 확인해 주세요.">
+                  <td role="cell" class="cell-meta c-dt">2026-12-09 10:20</td><td role="cell" class="c-kind" data-label="종류">단문 SMS</td><td role="cell" class="cell-title">12월 이벤트 안내</td><td role="cell" class="c-total" data-label="수신">1,248</td><td role="cell" class="c-num" data-label="성공">1,236</td><td role="cell" class="c-num" data-label="실패">12</td><td role="cell" class="c-num" data-label="성공률">99.0%</td><td role="cell" class="cell-badge"><span class="badge badge--success">완료</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="12월 이벤트 안내 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="2" data-dt="2026-12-08 15:05" data-kind="장문 LMS" data-total="3520" data-ok="3498" data-fail="22" data-wait="0" data-price="36" data-from="1599-8898" data-message="[비즈SMS] 한 해 동안 보내 주신 성원에 감사드립니다. 새해에도 더 나은 서비스로 보답하겠습니다.">
+                  <td role="cell" class="cell-meta c-dt">2026-12-08 15:05</td><td role="cell" class="c-kind" data-label="종류">장문 LMS</td><td role="cell" class="cell-title">연말 감사 인사</td><td role="cell" class="c-total" data-label="수신">3,520</td><td role="cell" class="c-num" data-label="성공">3,498</td><td role="cell" class="c-num" data-label="실패">22</td><td role="cell" class="c-num" data-label="성공률">99.4%</td><td role="cell" class="cell-badge"><span class="badge badge--success">완료</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="연말 감사 인사 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="3" data-dt="2026-12-07 09:30" data-kind="광고 문자" data-total="8000" data-ok="7951" data-fail="49" data-wait="0" data-price="36" data-from="1599-8898" data-message="(광고)[비즈SMS] 새해맞이 프로모션을 미리 만나 보세요. 무료수신거부 080-000-0000">
+                  <td role="cell" class="cell-meta c-dt">2026-12-07 09:30</td><td role="cell" class="c-kind" data-label="종류">광고 문자</td><td role="cell" class="cell-title">신년 프로모션</td><td role="cell" class="c-total" data-label="수신">8,000</td><td role="cell" class="c-num" data-label="성공">7,951</td><td role="cell" class="c-num" data-label="실패">49</td><td role="cell" class="c-num" data-label="성공률">99.4%</td><td role="cell" class="cell-badge"><span class="badge badge--success">완료</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="신년 프로모션 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="4" data-dt="2026-12-05 18:00" data-kind="단문 SMS" data-total="120" data-ok="120" data-fail="0" data-wait="0" data-price="10" data-from="1599-8898" data-message="[비즈SMS] 주문하신 상품이 배송을 시작했습니다.">
+                  <td role="cell" class="cell-meta c-dt">2026-12-05 18:00</td><td role="cell" class="c-kind" data-label="종류">단문 SMS</td><td role="cell" class="cell-title">배송 안내</td><td role="cell" class="c-total" data-label="수신">120</td><td role="cell" class="c-num" data-label="성공">120</td><td role="cell" class="c-num" data-label="실패">0</td><td role="cell" class="c-num" data-label="성공률">100%</td><td role="cell" class="cell-badge"><span class="badge badge--success">완료</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="배송 안내 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="5" data-dt="2026-12-04 14:30" data-kind="단문 SMS" data-total="1250" data-ok="1198" data-fail="42" data-wait="10" data-price="10" data-from="1599-8898" data-message="[비즈SMS] 주문하신 상품이 출고되었습니다. 배송조회는 마이페이지에서 확인하실 수 있습니다.">
+                  <td role="cell" class="cell-meta c-dt">2026-12-04 14:30</td><td role="cell" class="c-kind" data-label="종류">단문 SMS</td><td role="cell" class="cell-title">상품 출고 안내</td><td role="cell" class="c-total" data-label="수신">1,250</td><td role="cell" class="c-num" data-label="성공">1,198</td><td role="cell" class="c-num" data-label="실패">42</td><td role="cell" class="c-num" data-label="성공률">95.8%</td><td role="cell" class="cell-badge"><span class="badge badge--info">발송중</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="상품 출고 안내 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="6" data-dt="2026-12-04 12:00" data-kind="광고 문자" data-total="5200" data-ok="5020" data-fail="120" data-wait="60" data-price="100" data-from="1599-8898" data-message="(광고)[비즈SMS] 여름맞이 최대 30% 할인! 지금 바로 확인하세요. 무료수신거부 080-000-0000">
+                  <td role="cell" class="cell-meta c-dt">2026-12-04 12:00</td><td role="cell" class="c-kind" data-label="종류">광고 문자</td><td role="cell" class="cell-title">여름 프로모션 할인</td><td role="cell" class="c-total" data-label="수신">5,200</td><td role="cell" class="c-num" data-label="성공">5,020</td><td role="cell" class="c-num" data-label="실패">120</td><td role="cell" class="c-num" data-label="성공률">96.5%</td><td role="cell" class="cell-badge"><span class="badge badge--info">발송중</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="여름 프로모션 할인 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="7" data-dt="2026-12-03 16:45" data-kind="단문 SMS" data-total="320" data-ok="315" data-fail="3" data-wait="2" data-price="10" data-from="1599-8898" data-message="[비즈SMS] 일부 지역 배송이 지연되고 있습니다. 양해 부탁드립니다.">
+                  <td role="cell" class="cell-meta c-dt">2026-12-03 16:45</td><td role="cell" class="c-kind" data-label="종류">단문 SMS</td><td role="cell" class="cell-title">배송 지연 안내</td><td role="cell" class="c-total" data-label="수신">320</td><td role="cell" class="c-num" data-label="성공">315</td><td role="cell" class="c-num" data-label="실패">3</td><td role="cell" class="c-num" data-label="성공률">98.4%</td><td role="cell" class="cell-badge"><span class="badge badge--info">발송중</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="배송 지연 안내 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="8" data-dt="2026-12-03 15:00" data-kind="광고 문자" data-total="6100" data-ok="5980" data-fail="90" data-wait="30" data-price="100" data-from="1599-8898" data-message="(광고)[비즈SMS] 주말 한정! 전 상품 15% 쿠폰 증정. 무료수신거부 080-000-0000">
+                  <td role="cell" class="cell-meta c-dt">2026-12-03 15:00</td><td role="cell" class="c-kind" data-label="종류">광고 문자</td><td role="cell" class="cell-title">주말 한정 쿠폰</td><td role="cell" class="c-total" data-label="수신">6,100</td><td role="cell" class="c-num" data-label="성공">5,980</td><td role="cell" class="c-num" data-label="실패">90</td><td role="cell" class="c-num" data-label="성공률">98.0%</td><td role="cell" class="cell-badge"><span class="badge badge--info">발송중</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="주말 한정 쿠폰 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="9" data-dt="2026-12-03 11:20" data-kind="장문 LMS" data-total="450" data-ok="445" data-fail="5" data-wait="0" data-price="36" data-from="1599-8898" data-message="[비즈SMS] 축하합니다! 회원님의 등급이 VIP로 상향되었습니다. 다양한 혜택을 누려보세요.">
+                  <td role="cell" class="cell-meta c-dt">2026-12-03 11:20</td><td role="cell" class="c-kind" data-label="종류">장문 LMS</td><td role="cell" class="cell-title">회원 등급 업그레이드</td><td role="cell" class="c-total" data-label="수신">450</td><td role="cell" class="c-num" data-label="성공">445</td><td role="cell" class="c-num" data-label="실패">5</td><td role="cell" class="c-num" data-label="성공률">98.9%</td><td role="cell" class="cell-badge"><span class="badge badge--success">완료</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="회원 등급 업그레이드 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="10" data-dt="2026-12-02 09:00" data-kind="광고 문자" data-total="3400" data-ok="3320" data-fail="80" data-wait="0" data-price="36" data-from="1599-8898" data-message="(광고)[비즈SMS] 6월 신상품이 출시되었습니다! 런칭 기념 특가로 만나보세요. 무료수신거부 080-000-0000">
+                  <td role="cell" class="cell-meta c-dt">2026-12-02 09:00</td><td role="cell" class="c-kind" data-label="종류">광고 문자</td><td role="cell" class="cell-title">신상품 출시 소식</td><td role="cell" class="c-total" data-label="수신">3,400</td><td role="cell" class="c-num" data-label="성공">3,320</td><td role="cell" class="c-num" data-label="실패">80</td><td role="cell" class="c-num" data-label="성공률">97.6%</td><td role="cell" class="cell-badge"><span class="badge badge--success">완료</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="신상품 출시 소식 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="11" data-dt="2026-12-02 09:00" data-kind="단문 SMS" data-total="2100" data-ok="2050" data-fail="35" data-wait="15" data-price="10" data-from="1599-8898" data-message="[비즈SMS] 주말 고객센터 운영시간을 안내드립니다. 09:00~13:00 단축 운영합니다.">
+                  <td role="cell" class="cell-meta c-dt">2026-12-02 09:00</td><td role="cell" class="c-kind" data-label="종류">단문 SMS</td><td role="cell" class="cell-title">주말 안내 메시지</td><td role="cell" class="c-total" data-label="수신">2,100</td><td role="cell" class="c-num" data-label="성공">2,050</td><td role="cell" class="c-num" data-label="실패">35</td><td role="cell" class="c-num" data-label="성공률">97.6%</td><td role="cell" class="cell-badge"><span class="badge badge--info">발송중</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="주말 안내 메시지 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="12" data-dt="2026-12-01 18:00" data-kind="광고 문자" data-total="7300" data-ok="7050" data-fail="150" data-wait="100" data-price="100" data-from="1599-8898" data-message="(광고)[비즈SMS] 오늘 밤 10시 타임세일! 인기상품 반값 찬스. 무료수신거부 080-000-0000">
+                  <td role="cell" class="cell-meta c-dt">2026-12-01 18:00</td><td role="cell" class="c-kind" data-label="종류">광고 문자</td><td role="cell" class="cell-title">타임세일 안내</td><td role="cell" class="c-total" data-label="수신">7,300</td><td role="cell" class="c-num" data-label="성공">7,050</td><td role="cell" class="c-num" data-label="실패">150</td><td role="cell" class="c-num" data-label="성공률">96.6%</td><td role="cell" class="cell-badge"><span class="badge badge--info">발송중</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="타임세일 안내 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="13" data-dt="2026-12-01 13:10" data-kind="장문 LMS" data-total="880" data-ok="872" data-fail="8" data-wait="0" data-price="36" data-from="1599-8898" data-message="[비즈SMS] 5월 서비스 이용 명세가 발행되었습니다. 자세한 내용은 마이페이지에서 확인하세요.">
+                  <td role="cell" class="cell-meta c-dt">2026-12-01 13:10</td><td role="cell" class="c-kind" data-label="종류">장문 LMS</td><td role="cell" class="cell-title">5월 이용 명세 안내</td><td role="cell" class="c-total" data-label="수신">880</td><td role="cell" class="c-num" data-label="성공">872</td><td role="cell" class="c-num" data-label="실패">8</td><td role="cell" class="c-num" data-label="성공률">99.1%</td><td role="cell" class="cell-badge"><span class="badge badge--success">완료</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="5월 이용 명세 안내 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="14" data-dt="2026-11-30 11:30" data-kind="광고 문자" data-total="2200" data-ok="2150" data-fail="50" data-wait="0" data-price="36" data-from="1599-8898" data-message="(광고)[비즈SMS] 멤버십 회원만을 위한 추가 적립 이벤트! 무료수신거부 080-000-0000">
+                  <td role="cell" class="cell-meta c-dt">2026-11-30 11:30</td><td role="cell" class="c-kind" data-label="종류">광고 문자</td><td role="cell" class="cell-title">멤버십 전용 혜택</td><td role="cell" class="c-total" data-label="수신">2,200</td><td role="cell" class="c-num" data-label="성공">2,150</td><td role="cell" class="c-num" data-label="실패">50</td><td role="cell" class="c-num" data-label="성공률">97.7%</td><td role="cell" class="cell-badge"><span class="badge badge--success">완료</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="멤버십 전용 혜택 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="15" data-dt="2026-11-30 10:05" data-kind="단문 SMS" data-total="88" data-ok="88" data-fail="0" data-wait="0" data-price="10" data-from="1599-8898" data-message="[비즈SMS] 가입을 환영합니다! 첫 발송 5,000건을 무료로 드립니다.">
+                  <td role="cell" class="cell-meta c-dt">2026-11-30 10:05</td><td role="cell" class="c-kind" data-label="종류">단문 SMS</td><td role="cell" class="cell-title">신규 가입 환영</td><td role="cell" class="c-total" data-label="수신">88</td><td role="cell" class="c-num" data-label="성공">88</td><td role="cell" class="c-num" data-label="실패">0</td><td role="cell" class="c-num" data-label="성공률">100%</td><td role="cell" class="cell-badge"><span class="badge badge--success">완료</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="신규 가입 환영 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="16" data-dt="2026-11-29 15:40" data-kind="장문 LMS" data-total="1740" data-ok="1701" data-fail="39" data-wait="0" data-price="36" data-from="1599-8898" data-message="[비즈SMS] 이번 달 말 소멸 예정인 포인트가 있습니다. 기한 내 사용 바랍니다.">
+                  <td role="cell" class="cell-meta c-dt">2026-11-29 15:40</td><td role="cell" class="c-kind" data-label="종류">장문 LMS</td><td role="cell" class="cell-title">포인트 소멸 예정 안내</td><td role="cell" class="c-total" data-label="수신">1,740</td><td role="cell" class="c-num" data-label="성공">1,701</td><td role="cell" class="c-num" data-label="실패">39</td><td role="cell" class="c-num" data-label="성공률">97.8%</td><td role="cell" class="cell-badge"><span class="badge badge--success">완료</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="포인트 소멸 예정 안내 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="17" data-dt="2026-11-29 13:00" data-kind="광고 문자" data-total="4800" data-ok="4700" data-fail="100" data-wait="0" data-price="100" data-from="1599-8898" data-message="(광고)[비즈SMS] 브랜드데이가 곧 시작됩니다! 사전 알림 신청하고 추가 혜택 받으세요. 무료수신거부 080-000-0000">
+                  <td role="cell" class="cell-meta c-dt">2026-11-29 13:00</td><td role="cell" class="c-kind" data-label="종류">광고 문자</td><td role="cell" class="cell-title">브랜드데이 사전 안내</td><td role="cell" class="c-total" data-label="수신">4,800</td><td role="cell" class="c-num" data-label="성공">4,700</td><td role="cell" class="c-num" data-label="실패">100</td><td role="cell" class="c-num" data-label="성공률">97.9%</td><td role="cell" class="cell-badge"><span class="badge badge--success">완료</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="브랜드데이 사전 안내 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="18" data-dt="2026-11-28 10:00" data-kind="광고 문자" data-total="1500" data-ok="1455" data-fail="0" data-wait="45" data-price="36" data-from="1599-8898" data-message="(광고)[비즈SMS] 리뷰 작성하고 적립금 받자! 포토리뷰 추첨 경품 증정. 무료수신거부 080-000-0000">
+                  <td role="cell" class="cell-meta c-dt">2026-11-28 10:00</td><td role="cell" class="c-kind" data-label="종류">광고 문자</td><td role="cell" class="cell-title">리뷰 작성 이벤트</td><td role="cell" class="c-total" data-label="수신">1,500</td><td role="cell" class="c-num" data-label="성공">1,455</td><td role="cell" class="c-num" data-label="실패">0</td><td role="cell" class="c-num" data-label="성공률">97.0%</td><td role="cell" class="cell-badge"><span class="badge badge--info">발송중</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="리뷰 작성 이벤트 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="19" data-dt="2026-11-28 09:30" data-kind="단문 SMS" data-total="412" data-ok="405" data-fail="7" data-wait="0" data-price="10" data-from="1599-8898" data-message="[비즈SMS] 관심 상품이 재입고되었습니다. 품절 전 서둘러 주문하세요.">
+                  <td role="cell" class="cell-meta c-dt">2026-11-28 09:30</td><td role="cell" class="c-kind" data-label="종류">단문 SMS</td><td role="cell" class="cell-title">재입고 알림</td><td role="cell" class="c-total" data-label="수신">412</td><td role="cell" class="c-num" data-label="성공">405</td><td role="cell" class="c-num" data-label="실패">7</td><td role="cell" class="c-num" data-label="성공률">98.3%</td><td role="cell" class="cell-badge"><span class="badge badge--success">완료</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="재입고 알림 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="20" data-dt="2026-11-27 16:30" data-kind="광고 문자" data-total="6700" data-ok="6500" data-fail="200" data-wait="0" data-price="100" data-from="1599-8898" data-message="(광고)[비즈SMS] 시즌오프 최대 50% 세일! 재고 소진 시 조기 종료. 무료수신거부 080-000-0000">
+                  <td role="cell" class="cell-meta c-dt">2026-11-27 16:30</td><td role="cell" class="c-kind" data-label="종류">광고 문자</td><td role="cell" class="cell-title">시즌오프 세일</td><td role="cell" class="c-total" data-label="수신">6,700</td><td role="cell" class="c-num" data-label="성공">6,500</td><td role="cell" class="c-num" data-label="실패">200</td><td role="cell" class="c-num" data-label="성공률">97.0%</td><td role="cell" class="cell-badge"><span class="badge badge--success">완료</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="시즌오프 세일 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="21" data-dt="2026-11-27 11:00" data-kind="장문 LMS" data-total="980" data-ok="940" data-fail="0" data-wait="40" data-price="36" data-from="1599-8898" data-message="[비즈SMS] 서비스 개선을 위한 짧은 설문에 참여해 주세요. 참여자 추첨 경품 증정!">
+                  <td role="cell" class="cell-meta c-dt">2026-11-27 11:00</td><td role="cell" class="c-kind" data-label="종류">장문 LMS</td><td role="cell" class="cell-title">설문 참여 요청</td><td role="cell" class="c-total" data-label="수신">980</td><td role="cell" class="c-num" data-label="성공">940</td><td role="cell" class="c-num" data-label="실패">0</td><td role="cell" class="c-num" data-label="성공률">95.9%</td><td role="cell" class="cell-badge"><span class="badge badge--info">발송중</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="설문 참여 요청 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="22" data-dt="2026-11-26 14:00" data-kind="단문 SMS" data-total="120" data-ok="118" data-fail="2" data-wait="0" data-price="10" data-from="1599-8898" data-message="[비즈SMS] 시스템 정기 점검 안내입니다. 점검 중 일시적으로 이용이 제한됩니다.">
+                  <td role="cell" class="cell-meta c-dt">2026-11-26 14:00</td><td role="cell" class="c-kind" data-label="종류">단문 SMS</td><td role="cell" class="cell-title">정기 점검 안내</td><td role="cell" class="c-total" data-label="수신">120</td><td role="cell" class="c-num" data-label="성공">118</td><td role="cell" class="c-num" data-label="실패">2</td><td role="cell" class="c-num" data-label="성공률">98.3%</td><td role="cell" class="cell-badge"><span class="badge badge--success">완료</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="정기 점검 안내 상세보기" data-detail>상세보기</button></td>
+                </tr>
+                <tr role="row" data-id="23" data-dt="2026-11-25 10:30" data-kind="단문 SMS" data-total="560" data-ok="557" data-fail="3" data-wait="0" data-price="10" data-from="1599-8898" data-message="[비즈SMS] 주문이 정상 접수되었습니다. 빠르게 준비하여 발송하겠습니다.">
+                  <td role="cell" class="cell-meta c-dt">2026-11-25 10:30</td><td role="cell" class="c-kind" data-label="종류">단문 SMS</td><td role="cell" class="cell-title">주문 확인 안내</td><td role="cell" class="c-total" data-label="수신">560</td><td role="cell" class="c-num" data-label="성공">557</td><td role="cell" class="c-num" data-label="실패">3</td><td role="cell" class="c-num" data-label="성공률">99.5%</td><td role="cell" class="cell-badge"><span class="badge badge--success">완료</span></td>
+                  <td role="cell" class="cell-actions c-act"><button type="button" class="btn btn--secondary btn--xs" aria-expanded="false" aria-controls="result-detail" aria-label="주문 확인 안내 상세보기" data-detail>상세보기</button></td>
+                </tr>
+              </tbody>
+            </table></div>
+            <p class="result-none" role="status" data-none hidden>기간 내 전송내역이 없습니다.</p>
+            <nav class="pagination" aria-label="페이지" data-pages hidden></nav>
+          </section>
+
+          <!-- 전송정보 상세 (Figma에 그림이 없어 원본 코드 기준). 서버가 채워서 보여 줄 때는 두 칸의 hidden을 빼고 그 줄(tr)에 is-open을 붙인다 -->
+          <section class="result-panel" id="result-detail" aria-labelledby="result-d" data-panel hidden>
+            <header><h2 id="result-d" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg><span>전송정보 상세</span></h2><button type="button" class="modal-close" aria-label="상세 닫기" data-close></button></header>
+            <div class="result-body">
+              <section><h3>보낸문자 <button type="button" class="btn btn--danger-outline btn--xs" data-delete>문자삭제</button></h3><dl class="result-kv"><div><dt>메시지제목</dt><dd data-d="title"></dd></div><div><dt>등록일시</dt><dd data-d="req"></dd></div><div><dt>구분</dt><dd data-d="when"></dd></div><div><dt>전송일시</dt><dd data-d="dt"></dd></div><div><dt>종류</dt><dd data-d="kind"></dd></div><div><dt>전송번호</dt><dd data-d="from"></dd></div></dl></section>
+              <section><h3>결제금액 <small>· 실제 발송 건 기준</small></h3><dl class="result-kv"><div><dt>총 발송</dt><dd data-d="sum"></dd></div><div><dt>전송실패</dt><dd data-d="failed"></dd></div><div><dt>사용요금</dt><dd data-d="pay"></dd></div><div><dt>환불요금</dt><dd data-d="refund"></dd></div></dl></section>
+              <section class="result-sms">
+                <h3>메시지 내용 <span data-bytes>0 / 2,000 byte</span></h3>
+                <div class="sms"><p><strong>메시지</strong><span data-d="from"></span></p>
+                  <textarea class="sms-text" rows="4" placeholder="메시지 내용을 입력하세요." aria-label="메시지 내용" aria-describedby="result-text-error" data-text data-lock></textarea>
+                  <span data-d="dt"></span></div>
+                <p class="field-msg field-msg--error" id="result-text-error" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="5"/><path d="M6 6v2M6 4h0"/></svg>메시지 내용을 입력해 주세요.</p>
+                <input type="text" class="input input--m" placeholder="문자저장 제목을 입력하세요." aria-label="문자저장 제목" autocomplete="off" aria-describedby="result-save-error" data-save-title data-lock>
+                <p class="field-msg field-msg--error" id="result-save-error" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="5"/><path d="M6 6v2M6 4h0"/></svg>문자저장 제목을 입력해 주세요.</p>
+                <div class="result-btns"><button type="button" class="btn btn--outline btn--m" data-save><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>문자 저장</button></div>
+              </section>
+            </div>
+            <footer class="result-btns"><button type="button" class="btn btn--primary btn--m" data-resend><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>재발송</button><button type="button" class="btn btn--secondary btn--m" data-close>닫기</button></footer>
+          </section>
+          <section class="result-panel" aria-labelledby="result-p" data-panel hidden>
+            <header><h2 id="result-p" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg><span>전송목록 <small data-d="people"></small></span></h2><button type="button" class="btn btn--secondary btn--xs" data-export-failed><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>실패건 내려받기</button></header>
+            <div class="result-tools">
+              <div class="segmented" role="group" aria-label="전송 상태"><button type="button" aria-pressed="true" data-state="">전체</button><button type="button" aria-pressed="false" data-state="실패">실패</button><button type="button" aria-pressed="false" data-state="성공">성공</button><button type="button" aria-pressed="false" data-state="전송중">전송중</button></div>
+              <input type="search" class="input input--s" placeholder="수신번호 검색" aria-label="수신번호 검색" autocomplete="off" data-people-query>
+            </div>
+            <div class="result-people" tabindex="0" role="region" aria-label="전송목록"><table>
+              <thead><tr><th scope="col">번호</th><th scope="col">수신번호</th><th scope="col">결과</th><th scope="col">미수신사유</th></tr></thead>
+              <tbody data-people></tbody></table>
+              <p class="result-none" data-people-none hidden>해당 수신자가 없습니다.</p></div>
+            <footer><span role="status" data-people-count></span><button type="button" class="btn btn--danger-outline btn--s" data-resend-failed><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>실패 재발송</button></footer>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer class="footer"><div class="footer-inner">
+      <div class="footer-main">
+        <div class="footer-brand">
+          <a class="logo logo--l" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat-round"/></svg></span><span>Biz <b>SMS</b></span></a>
+          <p>신뢰할 수 있는 SMS 서비스로<br>효과적인 소통을 만들어드립니다.</p>
+          <div class="footer-hotline"><svg class="icon" aria-hidden="true"><use href="#i-phone-support"/></svg><div>고객센터<strong>1599-8898</strong></div></div>
+          <p class="footer-hours">평일 09:00 ~ 18:00 · 주말·공휴일 휴무</p>
+          <div class="footer-social"><a href="#" aria-label="인스타그램"><svg class="icon" aria-hidden="true"><use href="#i-instagram"/></svg></a><a href="#" aria-label="유튜브"><svg class="icon" aria-hidden="true"><use href="#i-youtube"/></svg></a></div>
+        </div>
+        <nav class="footer-links" aria-label="사이트 메뉴">
+          <div><h2>서비스 안내</h2><ul><li><a href="#">서비스 안내</a></li><li><a href="#">이용가이드</a></li></ul></div>
+          <div><h2>문자 발송</h2><ul><li><a href="#">일반 문자</a></li><li><a href="#">광고 문자</a></li></ul></div>
+          <div><h2>요금 충전</h2><ul><li><a href="#">요금 충전</a></li><li><a href="#">계산서 안내</a></li></ul></div>
+          <div><h2>주소록</h2><ul><li><a href="#">주소록 관리</a></li><li><a href="#">주소록 등록</a></li></ul></div>
+          <div><h2>전송 결과</h2><ul><li><a href="#">예약 관리</a></li><li><a href="#">문자 전송 결과</a></li><li><a href="#">알림톡</a></li></ul></div>
+          <div><h2>고객 센터</h2><ul><li><a href="#">자주 찾는 질문</a></li><li><a href="#">1:1 상담</a></li><li><a href="#">공지사항</a></li><li><a href="#">이벤트</a></li></ul></div>
+          <div><h2>마이페이지</h2><ul><li><a href="#">서비스 관리</a></li><li><a href="#">발신번호 등록</a></li><li><a href="#">나의 정보 관리</a></li><li><a href="#">비밀번호 변경</a></li><li><a href="#">사용요금 내역</a></li><li><a href="#">서비스 탈퇴</a></li></ul></div>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <ul class="footer-policy"><li><a href="#">회사소개</a></li><li><a href="#">이용약관</a></li><li><a href="#">개인정보처리방침</a></li><li><a href="#">스팸정책</a></li><li><a href="#">이메일무단수집거부</a></li></ul>
+        <address class="footer-company"><ul><li><b>(주)피알컴퍼니</b></li><li>대표이사 : 장관익</li><li>사업자번호 : 214-88-08045</li></ul><ul><li>서울특별시 송파구 송파대로 111 파크하비오 205동 504~506호</li><li>TEL : 1599-8898</li></ul><small>© 2026 Biz SMS. All rights reserved.</small></address>
+      </div>
+    </div></footer>
+  </div>
+</div>
+<dialog class="modal result-modal" id="result-confirm" aria-labelledby="result-confirm-title">
+  <div class="modal-header"><h2 class="modal-title" id="result-confirm-title">발송 문자 삭제</h2><button type="button" class="modal-close" data-modal-close aria-label="닫기"></button></div>
+  <div class="modal-body"><p data-confirm-text></p></div>
+  <div class="modal-footer"><button type="button" class="btn btn--secondary btn--m" data-modal-close>취소</button><button type="button" class="btn btn--danger btn--m" data-confirm-ok>삭제</button></div>
+</dialog>
+
+
+<dialog class="drawer" id="drawer" aria-label="전체 메뉴">
+  <div class="drawer-head"><a class="logo logo--l" href="#" aria-label="Biz SMS 홈"><span class="logo-mark"><svg class="icon" aria-hidden="true"><use href="#i-chat-round"/></svg></span><span>Biz <b>SMS</b></span></a><button type="button" class="drawer-close" aria-label="메뉴 닫기" data-drawer-close><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <nav class="drawer-menu" aria-label="전체 메뉴">
+    <details class="drawer-group" open><summary>서비스 안내</summary><ul><li><a href="#">서비스 안내</a></li><li><a href="#">이용가이드</a></li></ul></details>
+    <details class="drawer-group" open><summary>문자 발송</summary><ul><li><a href="#">일반 문자</a></li><li><a href="#">광고 문자</a></li></ul></details>
+    <details class="drawer-group" open><summary>요금 충전</summary><ul><li><a href="#">요금 충전</a></li><li><a href="#">계산서 안내</a></li></ul></details>
+    <details class="drawer-group" open><summary>주소록</summary><ul><li><a href="#">주소록 관리</a></li><li><a href="#">주소록 등록</a></li><li><a href="#">주소록 등록대행</a></li></ul></details>
+    <details class="drawer-group" open><summary>전송 결과</summary><ul><li><a href="#">예약 관리</a></li><li><a href="#" aria-current="page">문자 전송 결과</a></li><li><a href="#">알림톡</a></li></ul></details>
+    <details class="drawer-group" open><summary>고객 센터</summary><ul><li><a href="#">자주 찾는 질문</a></li><li><a href="#">1:1 상담</a></li><li><a href="#">공지사항</a></li><li><a href="#">이벤트</a></li><li><a href="#">고객의소리</a></li></ul></details>
+    <details class="drawer-group" open><summary>마이페이지</summary><ul><li><a href="#">서비스 관리</a></li><li><a href="#">발신번호 등록</a></li><li><a href="#">나의 정보 관리</a></li><li><a href="#">비밀번호 변경</a></li><li><a href="#">사용요금 내역</a></li><li><a href="#">서비스 탈퇴</a></li></ul></details>
+  </nav>
+  <div class="drawer-foot"><div class="profile"><span class="profile-initial" aria-hidden="true">김</span><div class="profile-text"><strong>김민서</strong><span>minseo.kim@nexora.co.kr</span></div></div><a class="btn btn--primary btn--l" href="#">충전하기</a><button type="button" class="btn btn--secondary btn--l">로그아웃</button></div>
+</dialog>
+
+<script src="../scripts/layout.js"></script>
+<script src="../scripts/modal.js"></script>
+<script src="../scripts/date-picker.js"></script>
+<script src="../scripts/result.js"></script>
+</body>
+</html>

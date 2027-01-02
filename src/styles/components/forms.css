@@ -1,0 +1,257 @@
+/* BizSMS 공통 부품 ① 버튼·입력 — 값은 모두 Figma 디자인 시스템(디자인 시스템 페이지)의 부품에서 그대로 옮김.
+ * 필요: tokens.css, base.css 다음에 불러온다. 색·간격 숫자는 tokens.css 변수만 쓴다.
+ *
+ * Figma 부품 → 클래스
+ *   Button         .btn + 종류 .btn--primary|navy|secondary|outline|soft|danger|danger-outline|link|icon
+ *                  + 크기 .btn--xs|s|m|l|xl  (상태: :hover, :active=Pressed, :disabled, .is-loading, Primary만 .is-success .is-error)
+ *   Input          .input + .input--s|m|l|xl   (상태: :focus, .is-error, :disabled, 값 입력됨=Filled 자동, 불러오는 중=감싼 .field-wrap.is-loading)
+ *   Select         .field-wrap.field-wrap--select 안에 .select + .select--s|m|l|xl (+ .select--outlined)
+ *   Textarea       .textarea (+ .textarea-count 글자 수)
+ *   Checkbox       input.checkbox      (label.choice 안에)
+ *   Radio          input.radio         (label.choice 안에)
+ *   Toggle         input.toggle role="switch" (label.choice 안에)
+ *   Field Message  .field-msg + .field-msg--error|success
+ */
+
+/* ─────────────── 도는 원(Spinner) — 16px, 원의 3/4, 두께 2.4px ─────────────── */
+.spinner, .btn.is-loading::before, .field-wrap.is-loading::after {
+  content: ""; display: block; width: 16px; height: 16px; flex: none; border-radius: 50%;
+  background: conic-gradient(currentColor 75%, transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent 69%, #000 71%);
+          mask: radial-gradient(farthest-side, transparent 69%, #000 71%);
+  animation: spin .8s linear infinite;
+}
+.spinner { color: var(--color-brand-primary); }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ─────────────── Button ─────────────── */
+.btn {
+  --btn-bg: var(--color-brand-primary);
+  --btn-fg: var(--color-text-inverse);
+  --btn-h: 40px; --btn-px: 20px; --btn-r: var(--radius-12); --btn-icon: 14px; /* 크기를 안 쓰면 M */
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: var(--space-6);
+  height: var(--btn-h); padding: 0 var(--btn-px); border-radius: var(--btn-r); border: 0;
+  font-family: var(--font-sans); font-size: 13px; line-height: 1.2; font-weight: var(--font-weight-medium);
+  white-space: nowrap; text-decoration: none; cursor: pointer; user-select: none;
+  color: var(--btn-fg); background: var(--btn-bg);
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.btn svg { width: var(--btn-icon); height: var(--btn-icon); flex: none; }
+
+/* 크기 (Figma Size) */
+.btn--xs { --btn-h: 30px; --btn-px: 12px; --btn-r: var(--radius-8); --btn-icon: 12px; gap: var(--space-4); font-size: 12px; }
+.btn--s  { --btn-h: 38px; --btn-px: 18px; --btn-r: 10px; }
+.btn--m  { --btn-h: 40px; }
+.btn--l  { --btn-h: 48px; --btn-px: 24px; --btn-icon: 16px; }
+.btn--xl { --btn-h: 52px; --btn-px: 28px; --btn-r: var(--radius-16); --btn-icon: 18px; }
+.btn--l, .btn--xl { gap: var(--space-8); font-size: 15px; line-height: 22px; font-weight: var(--font-weight-bold); }
+.btn--block { display: flex; width: 100%; }
+
+/* 종류 (Figma Type) — 채운 종류(Primary·Navy·Danger)는 선이 없고, 선이 있는 종류는 좌우 1px씩 더 넓다 */
+.btn--primary { --btn-bg: var(--color-brand-primary); }
+.btn--navy    { --btn-bg: var(--color-brand-navy); }
+.btn--danger  { --btn-bg: var(--color-status-danger); }
+.btn--secondary, .btn--icon, .btn--outline, .btn--soft, .btn--danger-outline { border: 1px solid var(--btn-line); }
+.btn--outline { --btn-bg: var(--color-surface-base); --btn-fg: var(--color-brand-primary); --btn-line: var(--color-brand-primary); }
+.btn--secondary, .btn--icon { --btn-bg: var(--color-surface-base); --btn-fg: var(--color-text-strong); --btn-line: var(--color-border-default); }
+.btn--soft { --btn-bg: var(--color-brand-soft); --btn-fg: var(--color-brand-primary); --btn-line: var(--color-brand-soft-border); }
+.btn--danger-outline { --btn-bg: var(--color-surface-base); --btn-fg: var(--color-status-danger-strong); --btn-line: var(--color-status-danger-border); }
+.btn--link { --btn-bg: transparent; --btn-fg: var(--color-brand-primary); }
+.btn.btn--link { --btn-px: var(--space-4); } /* 크기와 상관없이 좌우 여백 4 */
+/* 아이콘 버튼 — 원형. 글자가 없으므로 aria-label을 꼭 넣는다 */
+.btn--icon { --btn-icon: 18px; width: var(--btn-h); padding: 0; border-radius: 50%; }
+.btn--icon.btn--xs { --btn-icon: 14px; }
+.btn--icon.btn--l  { --btn-icon: 20px; }
+.btn--icon.btn--xl { --btn-icon: 22px; }
+
+/* 마우스 올림(Hover) — 터치 화면에서 눌린 채 남지 않도록 마우스가 있는 기기만. Danger는 Figma에서 기본과 같음 */
+@media (hover: hover) {
+  .btn--primary:hover { --btn-bg: var(--color-brand-hover); }
+  .btn--navy:hover { --btn-bg: var(--color-brand-primary); }
+  .btn--outline:hover { --btn-bg: var(--color-brand-soft); }
+  .btn--secondary:hover, .btn--icon:hover { --btn-bg: var(--color-surface-fill); --btn-line: var(--color-border-medium); }
+  .btn--soft:hover { --btn-bg: var(--color-brand-tint); }
+  .btn--danger-outline:hover { --btn-bg: var(--color-status-danger-wash); }
+  .btn--link:hover { --btn-fg: var(--color-brand-hover); }
+}
+
+/* 누름(Pressed) — Figma에는 Primary·Navy·Outline·Danger만 있음 */
+.btn--primary:active { --btn-bg: var(--color-brand-pressed); }
+.btn--navy:active { --btn-bg: var(--color-brand-navy-pressed); }
+.btn--outline:active { --btn-bg: var(--color-brand-tint); --btn-fg: var(--color-brand-hover); --btn-line: var(--color-brand-hover); }
+.btn--danger:active { --btn-bg: var(--color-status-danger-pressed); }
+.btn--primary:active, .btn--navy:active, .btn--outline:active, .btn--danger:active { box-shadow: inset 0 2px 6px rgba(0, 0, 0, .28); }
+
+/* 처리 중(Loading) — 글자 앞에 도는 원. .is-loading과 aria-busy="true"를 함께 붙인다 */
+.btn.is-loading { cursor: progress; pointer-events: none; }
+.btn--primary.is-loading { --btn-bg: var(--color-brand-mid); }
+.btn--navy.is-loading { --btn-bg: var(--color-brand-navy-loading); }
+.btn--outline.is-loading { --btn-fg: var(--color-brand-mid); --btn-line: var(--color-brand-border-loading); }
+.btn--danger.is-loading { --btn-bg: var(--color-status-danger-loading); }
+
+/* 완료(Success) · 실패(Error) — Primary에만 있음. Error 선은 안쪽 그림자로 그려 폭이 바뀌지 않게 함 */
+.btn--primary.is-success { --btn-bg: var(--color-status-success-strong); }
+.btn--primary.is-error { --btn-bg: var(--color-surface-base); --btn-fg: var(--color-status-danger-bright); box-shadow: inset 0 0 0 1px var(--color-status-danger-bright); }
+.btn--primary.is-error:focus-visible { box-shadow: inset 0 0 0 1px var(--color-status-danger-bright), var(--focus-ring); }
+
+/* 쓸 수 없음(Disabled) — 링크 버튼은 disabled가 없으므로 aria-disabled="true" */
+.btn:disabled, .btn[aria-disabled="true"] { --btn-bg: var(--color-surface-fill); --btn-fg: var(--color-text-muted); box-shadow: none; cursor: not-allowed; }
+.btn[aria-disabled="true"] { pointer-events: none; }
+.btn:is(.btn--outline, .btn--danger-outline, .btn--secondary, .btn--icon):is(:disabled, [aria-disabled="true"]) { --btn-bg: var(--color-surface-base); --btn-line: var(--color-border-default); }
+.btn--soft:is(:disabled, [aria-disabled="true"]) { --btn-bg: var(--color-brand-soft); --btn-line: var(--color-brand-soft-border); }
+.btn--link:is(:disabled, [aria-disabled="true"]) { --btn-bg: transparent; }
+
+/* ─────────────── Input · Select ─────────────── */
+/* 테두리 1px 자리를 늘 잡아 두고 안쪽 여백에서 1px을 뺀다 → 글자 위치가 Figma(12·14·16)와 같고 Focus 때 움직이지 않는다 */
+.input, .select {
+  --field-h: 40px; --field-px: 14px; --field-r: var(--radius-12); /* 크기를 안 쓰면 M */
+  display: block; width: 100%; margin: 0;
+  height: var(--field-h); padding: 0 calc(var(--field-px) - 1px); border-radius: var(--field-r);
+  font-family: var(--font-sans); font-size: 13px; line-height: 1.2; font-weight: var(--font-weight-regular);
+  color: var(--color-text-ink); background-color: var(--color-surface-fill);
+  border: 1px solid transparent; outline: none;
+  transition: background-color .15s, border-color .15s, box-shadow .15s;
+}
+.input--s   { --field-h: 36px; --field-px: 12px; --field-r: var(--radius-8); }
+.input--m   { --field-h: 40px; }
+.input--l   { --field-h: 48px; --field-px: 16px; font-size: 14px; line-height: 22px; }
+.input--xl  { --field-h: 52px; --field-px: 16px; --field-r: var(--radius-16); font-size: 14px; line-height: 22px; }
+.select--s  { --field-h: 36px; --field-r: 10px; }
+.select--m  { --field-h: 40px; }
+.select--l  { --field-h: 48px; --field-px: 16px; font-size: 14px; line-height: 22px; }
+.select--xl { --field-h: 56px; --field-px: 16px; --field-r: var(--radius-16); font-size: 15px; }
+
+.input::placeholder { color: var(--color-text-placeholder); opacity: 1; }
+.select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: calc(var(--field-px) + 12px + var(--space-8)); text-overflow: ellipsis; }
+.select:invalid, .select.is-placeholder { color: var(--color-text-placeholder); } /* 아직 고르지 않음: 첫 option value="" + required */
+.select option { color: var(--color-text-ink); }
+.select--outlined, .select--outlined:invalid { background-color: var(--color-surface-base); border-color: var(--color-border-default); color: var(--color-text-strong); }
+
+.input:focus, .select:focus { background-color: var(--color-surface-base); border-color: var(--color-brand-primary); box-shadow: var(--focus-ring); }
+.input:is(.is-error, [aria-invalid="true"]) { background-color: var(--color-status-danger-soft); border-color: var(--color-status-danger); color: var(--color-status-danger); }
+.input:is(.is-error, [aria-invalid="true"])::placeholder { color: var(--color-status-danger); }
+.input:disabled, .select:disabled {
+  background-color: var(--color-surface-subtle); border-color: var(--color-border-default);
+  color: var(--color-text-placeholder); -webkit-text-fill-color: var(--color-text-placeholder); opacity: 1; cursor: not-allowed;
+}
+
+/* 감싸는 칸 — Select의 아래 화살표, 불러오는 중(is-loading)의 도는 원.  <span class="field-wrap field-wrap--select"><select class="select">…</span> */
+.field-wrap { --wrap-px: 14px; position: relative; display: block; }
+.field-wrap:has(.input--s) { --wrap-px: 12px; }
+.field-wrap:has(.input--l, .input--xl, .select--l, .select--xl) { --wrap-px: 16px; }
+.field-wrap--select::after {
+  content: ""; position: absolute; top: calc(50% - 6px); right: var(--wrap-px); width: 12px; height: 12px; pointer-events: none;
+  background: var(--color-text-muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.field-wrap.is-loading::after {
+  position: absolute; top: calc(50% - 8px); right: var(--wrap-px); width: 16px; height: 16px; pointer-events: none;
+  color: var(--color-brand-primary); background: conic-gradient(currentColor 75%, transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent 69%, #000 71%);
+          mask: radial-gradient(farthest-side, transparent 69%, #000 71%);
+}
+.field-wrap.is-loading > .input, .field-wrap.is-loading > .select { padding-right: calc(var(--wrap-px) + 16px + var(--space-8)); }
+
+/* 앞에 아이콘이 있는 칸.  <span class="field-wrap field-wrap--icon"><svg …></svg><input class="input input--m"></span> */
+.field-wrap--icon > svg { position: absolute; z-index: 1; top: calc(50% - 9px); left: var(--wrap-px); width: 18px; height: 18px; color: var(--color-text-placeholder); pointer-events: none; }
+.field-wrap--icon > :is(.input, .select) { padding-left: calc(var(--wrap-px) + 18px + var(--space-8)); }
+
+/* 비밀번호 칸 — 눈 버튼은 scripts/auth.js가 넣는다.  <span class="field-wrap field-wrap--password"><input type="password" class="input input--l"></span> */
+.field-wrap--password > .input { padding-right: calc(var(--wrap-px) + 16px + var(--space-8)); }
+.field-wrap--password > .input::-ms-reveal { display: none; } /* 엣지 기본 눈 버튼과 겹치지 않게 */
+.password-eye { position: absolute; top: calc(50% - 8px); right: var(--wrap-px); width: 16px; height: 16px; padding: 0; border: 0; border-radius: 3px; background: none; color: var(--color-text-muted); cursor: pointer; }
+.password-eye::after { content: ""; position: absolute; inset: -12px; } /* 누르는 영역 40 */
+.password-eye svg { width: 16px; height: 16px; }
+.password-eye[aria-pressed="false"] .slash { display: none; }
+
+/* ─────────────── Textarea ─────────────── */
+.textarea {
+  display: block; width: 100%; height: 120px; min-height: 80px; margin: 0; resize: vertical;
+  padding: 14px 16px; border-radius: var(--radius-12);
+  font-family: var(--font-sans); font-size: 12px; line-height: 1.2; color: var(--color-text-ink);
+  background: var(--color-surface-base); border: 1px solid var(--color-border-medium); outline: none;
+}
+.textarea::placeholder { color: var(--color-text-placeholder); opacity: 1; }
+/* Focus·Error는 선이 2px — 1px은 안쪽 그림자로 그려 글자가 움직이지 않게 함 */
+.textarea:focus { border-color: var(--color-brand-primary); box-shadow: inset 0 0 0 1px var(--color-brand-primary); }
+.textarea:is(.is-error, [aria-invalid="true"]) { border-color: var(--color-status-danger); box-shadow: inset 0 0 0 1px var(--color-status-danger); }
+.textarea:disabled { background: var(--color-surface-fill); color: var(--color-text-muted); cursor: not-allowed; }
+.textarea-count { margin-top: var(--space-6); font-size: 12px; line-height: 18px; color: var(--color-text-tertiary); }
+.textarea-count.is-over { color: var(--color-status-danger); }
+
+/* ─────────────── Checkbox · Radio · Toggle ─────────────── */
+/* <label class="choice"><input type="checkbox" class="checkbox"> 로그인 상태 유지</label> */
+.choice {
+  display: inline-flex; align-items: center; gap: var(--space-8);
+  font-size: 14px; line-height: 22px; color: var(--color-text-primary); cursor: pointer;
+}
+.choice:has(input:disabled) { color: var(--color-text-muted); cursor: not-allowed; }
+.choice:has(.radio, .toggle) { font-weight: var(--font-weight-medium); line-height: 1.2; }
+.choice:has(.toggle) { gap: 10px; }
+
+.checkbox, .radio, .toggle { appearance: none; -webkit-appearance: none; margin: 0; flex: none; cursor: inherit; outline: none; }
+.checkbox:focus-visible, .radio:focus-visible, .toggle:focus-visible { box-shadow: var(--focus-ring); }
+
+.checkbox {
+  width: 20px; height: 20px; border-radius: 6px;
+  background: var(--color-surface-base); border: 1.5px solid var(--color-border-default);
+  display: inline-grid; place-content: center;
+}
+.checkbox::after {
+  content: ""; width: 12px; height: 12px; opacity: 0; background: var(--color-surface-base);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.5l2.2 2.2 4.8-4.9'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.5l2.2 2.2 4.8-4.9'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.checkbox--s { width: 16px; height: 16px; border-radius: 4px; border-color: var(--color-text-tertiary); } /* 로그인·가입 화면 */
+.checkbox--s::after { width: 10px; height: 10px; }
+.checkbox:checked { background: var(--color-brand-primary); border-color: var(--color-brand-primary); }
+.checkbox:checked::after { opacity: 1; }
+.checkbox:disabled { background: var(--color-surface-fill); }
+.checkbox:checked:disabled { background: var(--color-text-muted); border-color: var(--color-text-muted); }
+
+.radio {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--color-surface-base); border: 2px solid var(--color-border-medium);
+  display: inline-grid; place-content: center;
+}
+.radio::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--color-brand-primary); transform: scale(0); transition: transform .12s; }
+.radio:checked { border-color: var(--color-brand-primary); }
+.radio:checked::after { transform: scale(1); }
+.radio:disabled { background: var(--color-surface-fill); border-color: var(--color-border-medium); }
+.radio:checked:disabled::after { background: var(--color-text-muted); }
+
+/* <label class="choice"><input type="checkbox" class="toggle" role="switch"> 설정 이름</label> */
+.toggle {
+  position: relative; width: 40px; height: 24px; border-radius: 12px;
+  background: var(--color-border-strong); transition: background-color .15s;
+}
+.toggle::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--color-surface-base); transition: transform .15s;
+}
+.toggle:checked { background: var(--color-brand-primary); }
+.toggle:checked::after { transform: translateX(16px); }
+.toggle:disabled { background: var(--color-surface-fill); }
+.toggle:checked:disabled { background: var(--color-brand-soft-border); }
+
+/* ─────────────── Field Message (입력 칸 아래 안내·오류·완료 문구) ─────────────── */
+.field-msg { display: flex; align-items: flex-start; gap: var(--space-4); font-size: 12px; line-height: 18px; color: var(--color-text-tertiary); }
+.field-msg[hidden] { display: none; }
+.field-msg--error { color: var(--color-status-danger); }
+.field-msg--success { color: var(--color-status-success-text); }
+.field-msg svg { width: 12px; height: 12px; margin: 3px 1px; flex: none; }
+
+/* 모바일(≤768px): 손가락으로 누르기 쉽게 S·M 칸도 L과 같은 48px (XL은 그대로) */
+@media (max-width: 768px) {
+  .input:not(.input--xl), .select:not(.select--xl) {
+    --field-h: 48px; --field-px: 16px; --field-r: var(--radius-12); font-size: 14px; line-height: 22px;
+  }
+  .field-wrap:has(.input, .select) { --wrap-px: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner, .btn.is-loading::before, .field-wrap.is-loading::after { animation-duration: 2.4s; }
+  .btn, .input, .select, .toggle, .toggle::after, .radio::after { transition: none; }
+}

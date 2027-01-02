@@ -1,0 +1,351 @@
+/* BizSMS 디자인 토큰 — 자동 생성 파일, 손으로 고치지 마세요.
+ * 기준: docs/bizsms/design-tokens.json (Figma 변수·글자·효과 스타일과 1:1, 값이 다르면 Figma가 기준)
+ * 다시 만들기: python3 scripts/build-tokens.py
+ * 이름 규칙: Figma `color/brand/primary` → CSS `--color-brand-primary` */
+
+:root {
+  /* 색 */
+  --color-brand-primary: #2563EB;
+  --color-brand-hover: #1D4ED8;
+  --color-brand-navy: #1E3A8A;
+  --color-brand-soft: #EFF6FF;
+  --color-brand-tint: #DBEAFE; /* 브랜드 연한 면(선택됨·강조 배경) */
+  --color-brand-soft-border: #BFDBFE; /* 브랜드 연한 테두리 */
+  --color-brand-deep: #1E2B5C; /* 브랜드 깊은 남색 */
+  --color-brand-border-soft: #BCD0FF; /* 브랜드 연한 테두리(입력·카드) */
+  --color-brand-wash: #E8EEFF; /* 브랜드 아주 연한 배경 */
+  --color-brand-mid: #93B4F5; /* 브랜드 중간 톤 */
+  --color-brand-sky: #93C5FD; /* 하늘색 강조 */
+  --color-brand-on-dark: #C7D7FF; /* 어두운 배경 위 브랜드 글자 */
+  --color-brand-pressed: #1E40AF; /* Primary 버튼 누름 */
+  --color-brand-navy-pressed: #172554; /* Navy 버튼 누름 */
+  --color-brand-navy-loading: #7F90C8; /* Navy 버튼 로딩 */
+  --color-brand-border-loading: #BFD3F8; /* Outline 버튼 로딩 테두리 */
+  --color-brand-border-light: #CCE0FF;
+  --color-surface-base: #FFFFFF;
+  --color-surface-subtle: #F9FAFB;
+  --color-surface-fill: #F2F4F6;
+  --color-surface-dark: #0B1320;
+  --color-surface-dark-line: #1E293B;
+  --color-surface-cool: #E7EBF1; /* 쿨 그레이 면 */
+  --color-surface-help-bar: #0F1B3D; /* 이용가이드 도움 띠 (A-2) */
+  --color-surface-balance-card: #F4F7FF; /* 대시보드 잔액 카드 바탕 (D-1) */
+  --color-text-primary: #191F28;
+  --color-text-secondary: #6B7684;
+  --color-text-muted: #94A3B8;
+  --color-text-placeholder: #B0B8C1;
+  --color-text-inverse: #FFFFFF;
+  --color-text-body: #4E5968; /* 본문 글자 (기본 본문·표 안 글자) */
+  --color-text-strong: #333D4B; /* 강조 글자 (소제목·라벨) */
+  --color-text-tertiary: #8B95A1; /* 보조 설명·부가 정보 글자 */
+  --color-text-ink: #111827; /* 가장 진한 글자 (제목·다크 영역 대비) */
+  --color-text-slate: #64748B; /* 슬레이트 계열 보조 글자 */
+  --color-text-slate-dark: #475569; /* 진한 슬레이트 글자 */
+  --color-text-slate-darker: #334155; /* 더 진한 슬레이트 글자 */
+  --color-text-navy-ink: #1A1F33; /* 남색 계열 진한 글자(다크 영역 대비) */
+  --color-text-charcoal: #2A3242; /* 차콜 글자 */
+  --color-text-graphite: #5B6474; /* 그래파이트 보조 글자 */
+  --color-text-disabled: #A0A9B8; /* 비활성·힌트 글자 */
+  --color-text-faint: #C3CAD3; /* 아주 연한 글자·구분 */
+  --color-text-cool: #98A2B3; /* 쿨 그레이 보조 글자 */
+  --color-text-hint: #99A1AD;
+  --color-text-note-gray: #738094; /* 보관 04 태블릿 안내 글자 */
+  --color-border-default: #E5E8EB;
+  --color-border-strong: #CBD5E1; /* 강한 테두리·구분선 */
+  --color-border-medium: #D1D6DB; /* 입력창·카드의 중간 테두리 */
+  --color-border-subtle: #E2E8F0; /* 약한 테두리·표 줄 */
+  --color-border-cool: #E1EAF7; /* 쿨 블루 그레이 테두리 */
+  --color-border-cool-light: #EDF0F6; /* 쿨 연한 테두리 */
+  --color-border-blue-light: #DBE4F3;
+  --color-border-thumb: #D9DEE5;
+  --color-border-section-outline: #000000;
+  --color-status-success: #00A86B;
+  --color-status-warning: #F59E0B;
+  --color-status-danger: #E5484D;
+  --color-status-success-soft: #ECFDF5;
+  --color-status-success-text: #047857;
+  --color-status-warning-soft: #FFFBEB;
+  --color-status-warning-text: #B45309;
+  --color-status-danger-soft: #FEF2F2;
+  --color-status-danger-bright: #EF4444; /* 선명한 빨강(오류 글자·테두리) */
+  --color-status-danger-strong: #DC2626; /* 진한 빨강 */
+  --color-status-danger-border: #FECACA; /* 빨강 연한 테두리 */
+  --color-status-danger-wash: #FFECEC; /* 빨강 아주 연한 배경 */
+  --color-status-success-bright: #22C55E; /* 선명한 초록(완료 점·배지) */
+  --color-status-success-strong: #16A34A; /* 진한 초록 글자 */
+  --color-status-success-deep: #15803D; /* 가장 진한 초록 */
+  --color-status-success-emerald: #10B981; /* 에메랄드 초록 */
+  --color-status-success-emerald-strong: #059669; /* 진한 에메랄드 */
+  --color-status-success-border: #A7F3D0; /* 초록 연한 테두리 */
+  --color-status-success-wash: #E8F8F0; /* 초록 아주 연한 배경 */
+  --color-status-orange-text: #C2410C; /* 주황 글자(주의 안내) */
+  --color-status-amber-strong: #D97706; /* 진한 호박색 */
+  --color-status-warning-wash: #FFF7E6; /* 노랑 아주 연한 배경 */
+  --color-status-danger-pressed: #B91C1C; /* Danger 버튼 누름 */
+  --color-status-danger-loading: #F5A3A3; /* Danger 버튼 로딩 */
+  --color-status-warning-border: #F6DFA0;
+  --color-status-success-ink: #12A150;
+  --color-status-notice-border: #FDE68A; /* 노란 공지 띠 테두리 (C-4) */
+  --color-status-success-border-light: #BBF7D0;
+  --color-status-danger-toast-text: #991A1A; /* 오류 알림(Toast) 글자 (S-6) */
+  --color-status-success-border-soft: #C9EDD9;
+  --color-status-orange: #D9660D;
+  --color-status-success-mist: #EDF8F1; /* 보관 04 모바일 배경 */
+  --color-landing-hero-scroll-text: #080B16; /* 랜딩 첫 화면 스크롤 안내 글자 */
+  --color-landing-hero-control-bg: #0A0E1A; /* 랜딩 첫 화면 소리 켜기 버튼 바탕 */
+  --color-landing-faq-open-border: #CFD7EA; /* 랜딩 FAQ 펼친 칸 테두리 */
+  --color-landing-cta-bg: #151821; /* 랜딩 CTA 띠 바탕 */
+  --color-landing-cta-glow: #4361FF; /* 랜딩 CTA 띠 파랑 번짐 */
+  --color-chart-blue: #618CFF;
+  --color-chart-green: #34D399;
+  --color-chart-pink: #F472B6;
+  --color-chart-orange: #FB923C;
+  --color-chart-purple: #A78BFA;
+  --color-accent-count-blue: #5B8DF5; /* 자주 찾는 질문 개수·LMS 아이콘 (C-3·D-1) */
+  --color-accent-mms-icon: #2F6BED; /* MMS 아이콘 칩 (D-1) */
+  --color-accent-dot-yellow: #FACC15; /* 대시보드 노란 점 (D-1) */
+  --color-accent-ribbon: #8FB0FF; /* 계산서 안내 리본 (F-3) */
+  --color-accent-balance-line: #4B6FD8; /* 사용요금 잔액 카드 선 (G-7) */
+  --color-accent-lms-icon: #5B8DEF; /* LMS 메일 아이콘 (D-1) */
+  --color-accent-dot-amber: #FBBF24; /* 대시보드 이름 옆 점 (D-1) */
+  --color-icon-blue: var(--color-brand-primary); /* 사이트 아이콘 파랑 선 — 브랜드 색을 따름(예전 #3366FF, 2026-12-29 통일) */
+  --color-icon-blue-soft: #3B82F6; /* 사이트 아이콘 연파랑 선 */
+  --color-icon-red: #E11D48; /* 사이트 아이콘 빨강 */
+  /* 간격 */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --space-14: 14px;
+  --space-20: 20px;
+  --space-28: 28px;
+  --space-2: 2px;
+  --space-6: 6px;
+  --space-10: 10px;
+  --space-18: 18px;
+  --space-40: 40px;
+  --space-80: 80px;
+  --space-96: 96px;
+  /* 모서리 */
+  --radius-8: 8px;
+  --radius-12: 12px;
+  --radius-16: 16px;
+  --radius-20: 20px;
+  --radius-14: 14px;
+  /* 레이아웃 (거터는 아래 @media에서 태블릿 24 · 모바일 16) */
+  --layout-content: 1200px;
+  --layout-gutter: 32px; /* 데스크톱 32 · 태블릿(≤1024px) 24 · 모바일(≤768px) 16 (CSS @media에서 바꿈) */
+  /* 아이콘 선 색 (Figma 「BizSMS / Icon Tone」 모드) */
+  --icon-tone-strong: var(--color-text-strong);
+  --icon-tone-muted: var(--color-text-muted);
+  --icon-tone-brand: var(--color-brand-primary);
+  --icon-tone-danger-bright: var(--color-status-danger-bright);
+  --icon-tone-brand-hover: var(--color-brand-hover);
+  --icon-tone-brand-mid: var(--color-brand-mid);
+  --icon-tone-inverse: var(--color-text-inverse);
+  --icon-tone-danger: var(--color-status-danger-strong);
+  /* 그림자·포커스 (Figma 효과 스타일) */
+  --shadow-card: 0px 1px 2px 0px rgba(0,0,0,0.04);
+  --shadow-hover: 0px 12px 28px -18px rgba(0,0,0,0.18); /* 떠 있는 목록·달력·마우스 올린 카드 */
+  --focus-ring: 0px 0px 0px 3px rgba(37,99,235,0.14); /* 입력 중(Focus) 바깥 링 — 브랜드 #2563EB 14% */
+  /* 글꼴 */
+  --font-sans: 'Noto Sans KR', sans-serif;
+  --font-numeric: Inter, sans-serif; /* 숫자 강조(KPI 등) */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+}
+
+/* 반응형 기준: 태블릿 ≤1024px (Figma 834) · 모바일 ≤768px (Figma 390) */
+@media (max-width: 1024px) { :root { --layout-gutter: 24px; } }
+@media (max-width: 768px) { :root { --layout-gutter: 16px; } }
+
+/* 글자 스타일 — 화면 기본 (Figma 「BizSMS / …」, 「1105 / Control / …」) */
+.t-display { font-family: var(--font-sans); font-size: 32px; line-height: 44px; font-weight: 700; } /* Display / 32 Bold */
+.t-h1 { font-family: var(--font-sans); font-size: 28px; line-height: 38px; font-weight: 700; } /* Heading 1 / 28 Bold */
+.t-h2 { font-family: var(--font-sans); font-size: 22px; line-height: 32px; font-weight: 700; } /* Heading 2 / 22 Bold */
+.t-h3 { font-family: var(--font-sans); font-size: 18px; line-height: 26px; font-weight: 700; } /* Heading 3 / 18 Bold */
+.t-body-l { font-family: var(--font-sans); font-size: 16px; line-height: 26px; font-weight: 400; } /* Body L / 16 Regular */
+.t-body-l-bold { font-family: var(--font-sans); font-size: 16px; line-height: 1.5; font-weight: 700; letter-spacing: -0.01em; } /* Body L / 16 Bold */
+.t-body { font-family: var(--font-sans); font-size: 14px; line-height: 22px; font-weight: 400; } /* Body / 14 Regular */
+.t-body-medium { font-family: var(--font-sans); font-size: 14px; line-height: 22px; font-weight: 500; } /* Body / 14 Medium */
+.t-caption { font-family: var(--font-sans); font-size: 12px; line-height: 18px; font-weight: 400; } /* Caption / 12 Regular */
+.t-button { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 700; } /* Button / 15 Bold */
+.t-control { font-family: var(--font-sans); font-size: 14px; line-height: 1.2; font-weight: 400; } /* 1105 / Control / Regular 14 */
+.t-control-bold { font-family: var(--font-sans); font-size: 15px; line-height: 1.2; font-weight: 700; } /* 1105 / Control / Bold 15 */
+.t-hero { font-family: var(--font-sans); font-size: 64px; line-height: 1.12; font-weight: 700; letter-spacing: -0.03em; } /* Hero / 64 Bold */
+.t-lead { font-family: var(--font-sans); font-size: 18px; line-height: 1.6; font-weight: 400; letter-spacing: -0.01em; } /* Lead / 18 Regular */
+.t-title { font-family: var(--font-sans); font-size: 43px; line-height: 1.16; font-weight: 700; letter-spacing: -0.03em; } /* Title / 43 Bold */
+.t-kpi { font-family: var(--font-sans); font-size: 40px; line-height: 1.15; font-weight: 700; letter-spacing: -0.03em; } /* KPI / 40 Bold */
+.t-cta { font-family: var(--font-sans); font-size: 56px; line-height: 1.14; font-weight: 700; letter-spacing: -0.04em; } /* CTA / 56 Bold */
+
+/* 글자 스타일 — 화면별 세부 조합 (Figma 「BizSMS / Text / …」). 새 화면은 되도록 위 기본 스타일을 쓴다. */
+.t-text-13-bold { font-family: var(--font-sans); font-size: 13px; line-height: 1.2; font-weight: 700; } /* Text / 13 Bold */
+.t-text-13-regular { font-family: var(--font-sans); font-size: 13px; line-height: 1.2; font-weight: 400; } /* Text / 13 Regular */
+.t-text-12-bold { font-family: var(--font-sans); font-size: 12px; line-height: 1.2; font-weight: 700; } /* Text / 12 Bold */
+.t-text-13-medium-lh140p { font-family: var(--font-sans); font-size: 13px; line-height: 1.4; font-weight: 500; } /* Text / 13 Medium / 행간 140% */
+.t-text-24-bold { font-family: var(--font-sans); font-size: 24px; line-height: 1.2; font-weight: 700; } /* Text / 24 Bold */
+.t-text-13-medium { font-family: var(--font-sans); font-size: 13px; line-height: 1.2; font-weight: 500; } /* Text / 13 Medium */
+.t-text-12-regular { font-family: var(--font-sans); font-size: 12px; line-height: 1.2; font-weight: 400; } /* Text / 12 Regular */
+.t-text-14-medium-lh23 { font-family: var(--font-sans); font-size: 14px; line-height: 23px; font-weight: 500; } /* Text / 14 Medium / 행간 23 */
+.t-text-14-bold { font-family: var(--font-sans); font-size: 14px; line-height: 1.2; font-weight: 700; } /* Text / 14 Bold */
+.t-text-11-bold { font-family: var(--font-sans); font-size: 11px; line-height: 1.2; font-weight: 700; } /* Text / 11 Bold */
+.t-text-11-regular-lh140p { font-family: var(--font-sans); font-size: 11px; line-height: 1.4; font-weight: 400; } /* Text / 11 Regular / 행간 140% */
+.t-text-14-medium { font-family: var(--font-sans); font-size: 14px; line-height: 1.2; font-weight: 500; } /* Text / 14 Medium */
+.t-text-11-regular { font-family: var(--font-sans); font-size: 11px; line-height: 1.2; font-weight: 400; } /* Text / 11 Regular */
+.t-text-12-regular-lh140p { font-family: var(--font-sans); font-size: 12px; line-height: 1.4; font-weight: 400; } /* Text / 12 Regular / 행간 140% */
+.t-text-12-bold-lh140p { font-family: var(--font-sans); font-size: 12px; line-height: 1.4; font-weight: 700; } /* Text / 12 Bold / 행간 140% */
+.t-text-13-bold-lh140p { font-family: var(--font-sans); font-size: 13px; line-height: 1.4; font-weight: 700; } /* Text / 13 Bold / 행간 140% */
+.t-text-20-bold { font-family: var(--font-sans); font-size: 20px; line-height: 1.2; font-weight: 700; } /* Text / 20 Bold */
+.t-text-13-regular-lh140p { font-family: var(--font-sans); font-size: 13px; line-height: 1.4; font-weight: 400; } /* Text / 13 Regular / 행간 140% */
+.t-text-11-bold-lh140p { font-family: var(--font-sans); font-size: 11px; line-height: 1.4; font-weight: 700; } /* Text / 11 Bold / 행간 140% */
+.t-text-16-bold { font-family: var(--font-sans); font-size: 16px; line-height: 1.2; font-weight: 700; } /* Text / 16 Bold */
+.t-text-15-bold-lh140p { font-family: var(--font-sans); font-size: 15px; line-height: 1.4; font-weight: 700; } /* Text / 15 Bold / 행간 140% */
+.t-text-13-regular-lh20 { font-family: var(--font-sans); font-size: 13px; line-height: 20px; font-weight: 400; } /* Text / 13 Regular / 행간 20 */
+.t-text-12-medium { font-family: var(--font-sans); font-size: 12px; line-height: 1.2; font-weight: 500; } /* Text / 12 Medium */
+.t-text-13-regular-lh160p { font-family: var(--font-sans); font-size: 13px; line-height: 1.6; font-weight: 400; } /* Text / 13 Regular / 행간 160% */
+.t-text-24-bold-lh120p { font-family: var(--font-sans); font-size: 24px; line-height: 1.2; font-weight: 700; } /* Text / 24 Bold / 행간 120% */
+.t-text-11-regular-lh16 { font-family: var(--font-sans); font-size: 11px; line-height: 16px; font-weight: 400; } /* Text / 11 Regular / 행간 16 */
+.t-text-18-medium { font-family: var(--font-sans); font-size: 18px; line-height: 1.2; font-weight: 500; } /* Text / 18 Medium */
+.t-text-12-medium-lh140p { font-family: var(--font-sans); font-size: 12px; line-height: 1.4; font-weight: 500; } /* Text / 12 Medium / 행간 140% */
+.t-text-13-bold-lh20 { font-family: var(--font-sans); font-size: 13px; line-height: 20px; font-weight: 700; } /* Text / 13 Bold / 행간 20 */
+.t-text-34-bold { font-family: var(--font-sans); font-size: 34px; line-height: 1.2; font-weight: 700; } /* Text / 34 Bold */
+.t-text-11-medium { font-family: var(--font-sans); font-size: 11px; line-height: 1.2; font-weight: 500; } /* Text / 11 Medium */
+.t-text-17-bold { font-family: var(--font-sans); font-size: 17px; line-height: 1.2; font-weight: 700; } /* Text / 17 Bold */
+.t-text-16-regular-lh24 { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 400; } /* Text / 16 Regular / 행간 24 */
+.t-text-12-regular-lh19 { font-family: var(--font-sans); font-size: 12px; line-height: 19px; font-weight: 400; } /* Text / 12 Regular / 행간 19 */
+.t-text-17-regular { font-family: var(--font-sans); font-size: 17px; line-height: 1.2; font-weight: 400; } /* Text / 17 Regular */
+.t-text-18-bold { font-family: var(--font-sans); font-size: 18px; line-height: 1.2; font-weight: 700; } /* Text / 18 Bold */
+.t-text-14-regular-lh140p { font-family: var(--font-sans); font-size: 14px; line-height: 1.4; font-weight: 400; } /* Text / 14 Regular / 행간 140% */
+.t-text-10-bold { font-family: var(--font-sans); font-size: 10px; line-height: 1.2; font-weight: 700; } /* Text / 10 Bold */
+.t-text-13-regular-lh18 { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 400; } /* Text / 13 Regular / 행간 18 */
+.t-text-28-bold { font-family: var(--font-sans); font-size: 28px; line-height: 1.2; font-weight: 700; } /* Text / 28 Bold */
+.t-text-15-regular { font-family: var(--font-sans); font-size: 15px; line-height: 1.2; font-weight: 400; } /* Text / 15 Regular */
+.t-text-13-regular-lh22 { font-family: var(--font-sans); font-size: 13px; line-height: 22px; font-weight: 400; } /* Text / 13 Regular / 행간 22 */
+.t-text-9-bold { font-family: var(--font-sans); font-size: 9px; line-height: 1.2; font-weight: 700; } /* Text / 9 Bold */
+.t-text-22-bold-lh120p { font-family: var(--font-sans); font-size: 22px; line-height: 1.2; font-weight: 700; } /* Text / 22 Bold / 행간 120% */
+.t-text-44-bold-lh58 { font-family: var(--font-sans); font-size: 44px; line-height: 58px; font-weight: 700; } /* Text / 44 Bold / 행간 58 */
+.t-text-22-bold { font-family: var(--font-sans); font-size: 22px; line-height: 1.2; font-weight: 700; } /* Text / 22 Bold */
+.t-text-12-regular-lh20 { font-family: var(--font-sans); font-size: 12px; line-height: 20px; font-weight: 400; } /* Text / 12 Regular / 행간 20 */
+.t-text-32-bold-lh140p { font-family: var(--font-sans); font-size: 32px; line-height: 1.4; font-weight: 700; } /* Text / 32 Bold / 행간 140% */
+.t-text-15-medium { font-family: var(--font-sans); font-size: 15px; line-height: 1.2; font-weight: 500; } /* Text / 15 Medium */
+.t-text-14-bold-lh22 { font-family: var(--font-sans); font-size: 14px; line-height: 22px; font-weight: 700; } /* Text / 14 Bold / 행간 22 */
+.t-text-30-bold { font-family: var(--font-sans); font-size: 30px; line-height: 1.2; font-weight: 700; } /* Text / 30 Bold */
+.t-text-16-regular { font-family: var(--font-sans); font-size: 16px; line-height: 1.2; font-weight: 400; } /* Text / 16 Regular */
+.t-text-15-regular-lh23 { font-family: var(--font-sans); font-size: 15px; line-height: 23px; font-weight: 400; } /* Text / 15 Regular / 행간 23 */
+.t-text-14-bold-lh20 { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 700; } /* Text / 14 Bold / 행간 20 */
+.t-text-10-medium-lh13 { font-family: var(--font-sans); font-size: 10px; line-height: 13px; font-weight: 500; } /* Text / 10 Medium / 행간 13 */
+.t-text-14-bold-lh150p { font-family: var(--font-sans); font-size: 14px; line-height: 1.5; font-weight: 700; } /* Text / 14 Bold / 행간 150% */
+.t-text-14-regular-lh150p { font-family: var(--font-sans); font-size: 14px; line-height: 1.5; font-weight: 400; } /* Text / 14 Regular / 행간 150% */
+.t-text-13-bold-lh22 { font-family: var(--font-sans); font-size: 13px; line-height: 22px; font-weight: 700; } /* Text / 13 Bold / 행간 22 */
+.t-text-15-regular-lh22 { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 400; } /* Text / 15 Regular / 행간 22 */
+.t-text-56-bold { font-family: var(--font-sans); font-size: 56px; line-height: 1.2; font-weight: 700; } /* Text / 56 Bold */
+.t-text-22-regular { font-family: var(--font-sans); font-size: 22px; line-height: 1.2; font-weight: 400; } /* Text / 22 Regular */
+.t-text-26-bold { font-family: var(--font-sans); font-size: 26px; line-height: 1.2; font-weight: 700; } /* Text / 26 Bold */
+.t-text-16-medium { font-family: var(--font-sans); font-size: 16px; line-height: 1.2; font-weight: 500; } /* Text / 16 Medium */
+.t-text-16-bold-lh150p { font-family: var(--font-sans); font-size: 16px; line-height: 1.5; font-weight: 700; } /* Text / 16 Bold / 행간 150% */
+.t-text-18-bold-lh140p { font-family: var(--font-sans); font-size: 18px; line-height: 1.4; font-weight: 700; } /* Text / 18 Bold / 행간 140% */
+.t-text-12-regular-lh160p { font-family: var(--font-sans); font-size: 12px; line-height: 1.6; font-weight: 400; } /* Text / 12 Regular / 행간 160% */
+.t-text-15-bold-lh130p { font-family: var(--font-sans); font-size: 15px; line-height: 1.3; font-weight: 700; } /* Text / 15 Bold / 행간 130% */
+.t-text-14-bold-lh140p { font-family: var(--font-sans); font-size: 14px; line-height: 1.4; font-weight: 700; } /* Text / 14 Bold / 행간 140% */
+.t-text-10-regular-lh140p { font-family: var(--font-sans); font-size: 10px; line-height: 1.4; font-weight: 400; } /* Text / 10 Regular / 행간 140% */
+.t-text-12-regular-lh165p { font-family: var(--font-sans); font-size: 12px; line-height: 1.65; font-weight: 400; } /* Text / 12 Regular / 행간 165% */
+.t-text-22-bold-lh140p { font-family: var(--font-sans); font-size: 22px; line-height: 1.4; font-weight: 700; } /* Text / 22 Bold / 행간 140% */
+.t-text-44-bold { font-family: var(--font-sans); font-size: 44px; line-height: 1.2; font-weight: 700; } /* Text / 44 Bold */
+.t-text-13-regular-lh21 { font-family: var(--font-sans); font-size: 13px; line-height: 21px; font-weight: 400; } /* Text / 13 Regular / 행간 21 */
+.t-text-11-medium-lh140p { font-family: var(--font-sans); font-size: 11px; line-height: 1.4; font-weight: 500; } /* Text / 11 Medium / 행간 140% */
+.t-text-16-bold-lh140p { font-family: var(--font-sans); font-size: 16px; line-height: 1.4; font-weight: 700; } /* Text / 16 Bold / 행간 140% */
+.t-text-14-medium-lh140p { font-family: var(--font-sans); font-size: 14px; line-height: 1.4; font-weight: 500; } /* Text / 14 Medium / 행간 140% */
+.t-text-12-regular-lh16 { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 400; } /* Text / 12 Regular / 행간 16 */
+.t-text-10-medium { font-family: var(--font-sans); font-size: 10px; line-height: 1.2; font-weight: 500; } /* Text / 10 Medium */
+.t-text-10-regular { font-family: var(--font-sans); font-size: 10px; line-height: 1.2; font-weight: 400; } /* Text / 10 Regular */
+.t-text-12-regular-lh17 { font-family: var(--font-sans); font-size: 12px; line-height: 17px; font-weight: 400; } /* Text / 12 Regular / 행간 17 */
+.t-text-11-bold-lh16 { font-family: var(--font-sans); font-size: 11px; line-height: 16px; font-weight: 700; } /* Text / 11 Bold / 행간 16 */
+.t-text-22-bold-lh30 { font-family: var(--font-sans); font-size: 22px; line-height: 30px; font-weight: 700; } /* Text / 22 Bold / 행간 30 */
+.t-text-20-bold-lh28 { font-family: var(--font-sans); font-size: 20px; line-height: 28px; font-weight: 700; } /* Text / 20 Bold / 행간 28 */
+.t-text-12-bold-lh18 { font-family: var(--font-sans); font-size: 12px; line-height: 18px; font-weight: 700; } /* Text / 12 Bold / 행간 18 */
+.t-text-15-bold-lh24 { font-family: var(--font-sans); font-size: 15px; line-height: 24px; font-weight: 700; } /* Text / 15 Bold / 행간 24 */
+.t-text-14-regular-lh27 { font-family: var(--font-sans); font-size: 14px; line-height: 27px; font-weight: 400; } /* Text / 14 Regular / 행간 27 */
+.t-text-34-bold-lh116p-3p { font-family: var(--font-sans); font-size: 34px; line-height: 1.16; font-weight: 700; letter-spacing: -0.03em; } /* Text / 34 Bold / 행간 116% / 자간 -3% */
+.t-text-10-medium-lh16 { font-family: var(--font-sans); font-size: 10px; line-height: 16px; font-weight: 500; } /* Text / 10 Medium / 행간 16 */
+.t-text-9-regular-lh13 { font-family: var(--font-sans); font-size: 9px; line-height: 13px; font-weight: 400; } /* Text / 9 Regular / 행간 13 */
+.t-text-34-bold-lh42 { font-family: var(--font-sans); font-size: 34px; line-height: 42px; font-weight: 700; } /* Text / 34 Bold / 행간 42 */
+.t-text-26-bold-lh34 { font-family: var(--font-sans); font-size: 26px; line-height: 34px; font-weight: 700; } /* Text / 26 Bold / 행간 34 */
+.t-text-26-medium { font-family: var(--font-sans); font-size: 26px; line-height: 1.2; font-weight: 500; } /* Text / 26 Medium */
+.t-text-20-bold-lh150p { font-family: var(--font-sans); font-size: 20px; line-height: 1.5; font-weight: 700; } /* Text / 20 Bold / 행간 150% */
+.t-text-14-regular-lh23 { font-family: var(--font-sans); font-size: 14px; line-height: 23px; font-weight: 400; } /* Text / 14 Regular / 행간 23 */
+.t-text-12-regular-lh150p { font-family: var(--font-sans); font-size: 12px; line-height: 1.5; font-weight: 400; } /* Text / 12 Regular / 행간 150% */
+.t-text-12-bold-lh150p { font-family: var(--font-sans); font-size: 12px; line-height: 1.5; font-weight: 700; } /* Text / 12 Bold / 행간 150% */
+.t-text-10-regular-lh160p { font-family: var(--font-sans); font-size: 10px; line-height: 1.6; font-weight: 400; } /* Text / 10 Regular / 행간 160% */
+.t-text-13-bold-lh21 { font-family: var(--font-sans); font-size: 13px; line-height: 21px; font-weight: 700; } /* Text / 13 Bold / 행간 21 */
+.t-text-15-regular-lh140p { font-family: var(--font-sans); font-size: 15px; line-height: 1.4; font-weight: 400; } /* Text / 15 Regular / 행간 140% */
+.t-text-20-bold-lh140p { font-family: var(--font-sans); font-size: 20px; line-height: 1.4; font-weight: 700; } /* Text / 20 Bold / 행간 140% */
+.t-text-17-bold-lh140p { font-family: var(--font-sans); font-size: 17px; line-height: 1.4; font-weight: 700; } /* Text / 17 Bold / 행간 140% */
+.t-text-15-medium-lh22 { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 500; } /* Text / 15 Medium / 행간 22 */
+.t-text-13-bold-lh19 { font-family: var(--font-sans); font-size: 13px; line-height: 19px; font-weight: 700; } /* Text / 13 Bold / 행간 19 */
+.t-text-13-regular-lh19 { font-family: var(--font-sans); font-size: 13px; line-height: 19px; font-weight: 400; } /* Text / 13 Regular / 행간 19 */
+.t-text-12-bold-lh20 { font-family: var(--font-sans); font-size: 12px; line-height: 20px; font-weight: 700; } /* Text / 12 Bold / 행간 20 */
+.t-text-38-bold-lh46 { font-family: var(--font-sans); font-size: 38px; line-height: 46px; font-weight: 700; } /* Text / 38 Bold / 행간 46 */
+.t-text-12-bold-lh19 { font-family: var(--font-sans); font-size: 12px; line-height: 19px; font-weight: 700; } /* Text / 12 Bold / 행간 19 */
+.t-text-20-bold-lh30 { font-family: var(--font-sans); font-size: 20px; line-height: 30px; font-weight: 700; } /* Text / 20 Bold / 행간 30 */
+.t-text-20-regular-lh30 { font-family: var(--font-sans); font-size: 20px; line-height: 30px; font-weight: 400; } /* Text / 20 Regular / 행간 30 */
+.t-text-28-bold-lh40 { font-family: var(--font-sans); font-size: 28px; line-height: 40px; font-weight: 700; } /* Text / 28 Bold / 행간 40 */
+.t-text-32-bold-lh42 { font-family: var(--font-sans); font-size: 32px; line-height: 42px; font-weight: 700; } /* Text / 32 Bold / 행간 42 */
+.t-text-14-regular-lh28 { font-family: var(--font-sans); font-size: 14px; line-height: 28px; font-weight: 400; } /* Text / 14 Regular / 행간 28 */
+.t-text-10-regular-lh16 { font-family: var(--font-sans); font-size: 10px; line-height: 16px; font-weight: 400; } /* Text / 10 Regular / 행간 16 */
+.t-text-14-regular-lh20 { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; } /* Text / 14 Regular / 행간 20 */
+.t-text-20-regular { font-family: var(--font-sans); font-size: 20px; line-height: 1.2; font-weight: 400; } /* Text / 20 Regular */
+.t-text-32-bold-lh58 { font-family: var(--font-sans); font-size: 32px; line-height: 58px; font-weight: 700; } /* Text / 32 Bold / 행간 58 */
+.t-text-26-bold-lh58 { font-family: var(--font-sans); font-size: 26px; line-height: 58px; font-weight: 700; } /* Text / 26 Bold / 행간 58 */
+.t-text-72-bold { font-family: var(--font-sans); font-size: 72px; line-height: 1.2; font-weight: 700; } /* Text / 72 Bold */
+.t-text-30-medium { font-family: var(--font-sans); font-size: 30px; line-height: 1.2; font-weight: 500; } /* Text / 30 Medium */
+.t-text-17-medium { font-family: var(--font-sans); font-size: 17px; line-height: 1.2; font-weight: 500; } /* Text / 17 Medium */
+.t-text-21-bold { font-family: var(--font-sans); font-size: 21px; line-height: 1.2; font-weight: 700; } /* Text / 21 Bold */
+.t-text-12-bold-lh16 { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 700; } /* Text / 12 Bold / 행간 16 */
+.t-text-59-bold-lh68-4-5p { font-family: var(--font-sans); font-size: 59px; line-height: 68px; font-weight: 700; letter-spacing: -0.045em; } /* Text / 59 Bold / 행간 68 / 자간 -4.5% */
+.t-text-19-medium-lh33-1p { font-family: var(--font-sans); font-size: 19px; line-height: 33px; font-weight: 500; letter-spacing: -0.01em; } /* Text / 19 Medium / 행간 33 / 자간 -1% */
+.t-text-12-bold-lh18-24p { font-family: var(--font-sans); font-size: 12px; line-height: 18px; font-weight: 700; letter-spacing: 0.24em; } /* Text / 12 Bold / 행간 18 / 자간 24% */
+.t-text-34-bold-lh39-4-5p { font-family: var(--font-sans); font-size: 34px; line-height: 39px; font-weight: 700; letter-spacing: -0.045em; } /* Text / 34 Bold / 행간 39 / 자간 -4.5% */
+.t-text-16-medium-lh160p-1p { font-family: var(--font-sans); font-size: 16px; line-height: 1.6; font-weight: 500; letter-spacing: -0.01em; } /* Text / 16 Medium / 행간 160% / 자간 -1% */
+.t-text-16-regular-lh160p-1p { font-family: var(--font-sans); font-size: 16px; line-height: 1.6; font-weight: 400; letter-spacing: -0.01em; } /* Text / 16 Regular / 행간 160% / 자간 -1% */
+.t-text-34-bold-lh130p-4p { font-family: var(--font-sans); font-size: 34px; line-height: 1.3; font-weight: 700; letter-spacing: -0.04em; } /* Text / 34 Bold / 행간 130% / 자간 -4% */
+.t-text-35-bold-lh40-4-5p { font-family: var(--font-sans); font-size: 35px; line-height: 40px; font-weight: 700; letter-spacing: -0.045em; } /* Text / 35 Bold / 행간 40 / 자간 -4.5% */
+.t-text-26-bold-lh116p-3p { font-family: var(--font-sans); font-size: 26px; line-height: 1.16; font-weight: 700; letter-spacing: -0.03em; } /* Text / 26 Bold / 행간 116% / 자간 -3% */
+.t-text-14-regular-lh160p-1p { font-family: var(--font-sans); font-size: 14px; line-height: 1.6; font-weight: 400; letter-spacing: -0.01em; } /* Text / 14 Regular / 행간 160% / 자간 -1% */
+.t-text-28-bold-lh33-3p { font-family: var(--font-sans); font-size: 28px; line-height: 33px; font-weight: 700; letter-spacing: -0.03em; } /* Text / 28 Bold / 행간 33 / 자간 -3% */
+.t-text-15-regular-lh160p-1p { font-family: var(--font-sans); font-size: 15px; line-height: 1.6; font-weight: 400; letter-spacing: -0.01em; } /* Text / 15 Regular / 행간 160% / 자간 -1% */
+.t-text-26-bold-lh130p-4p { font-family: var(--font-sans); font-size: 26px; line-height: 1.3; font-weight: 700; letter-spacing: -0.04em; } /* Text / 26 Bold / 행간 130% / 자간 -4% */
+.t-text-34-bold-lh114p-4p { font-family: var(--font-sans); font-size: 34px; line-height: 1.14; font-weight: 700; letter-spacing: -0.04em; } /* Text / 34 Bold / 행간 114% / 자간 -4% */
+.t-text-28-bold-lh114p-4p { font-family: var(--font-sans); font-size: 28px; line-height: 1.14; font-weight: 700; letter-spacing: -0.04em; } /* Text / 28 Bold / 행간 114% / 자간 -4% */
+.t-text-28-bold-lh116p-3p { font-family: var(--font-sans); font-size: 28px; line-height: 1.16; font-weight: 700; letter-spacing: -0.03em; } /* Text / 28 Bold / 행간 116% / 자간 -3% */
+.t-text-18-regular { font-family: var(--font-sans); font-size: 18px; line-height: 1.2; font-weight: 400; } /* Text / 18 Regular */
+.t-text-51-bold-2-5px { font-family: var(--font-sans); font-size: 51px; line-height: 1.2; font-weight: 700; letter-spacing: -2.5px; } /* Text / 51 Bold / 자간 -2.5px */
+.t-text-36-bold-lh116p-3p { font-family: var(--font-sans); font-size: 36px; line-height: 1.16; font-weight: 700; letter-spacing: -0.03em; } /* Text / 36 Bold / 행간 116% / 자간 -3% */
+.t-text-34-bold-2-5px { font-family: var(--font-sans); font-size: 34px; line-height: 1.2; font-weight: 700; letter-spacing: -2.5px; } /* Text / 34 Bold / 자간 -2.5px */
+.t-text-40-bold-2-5px { font-family: var(--font-sans); font-size: 40px; line-height: 1.2; font-weight: 700; letter-spacing: -2.5px; } /* Text / 40 Bold / 자간 -2.5px */
+.t-text-44-bold-lh120p { font-family: var(--font-sans); font-size: 44px; line-height: 1.2; font-weight: 700; } /* Text / 44 Bold / 행간 120% */
+.t-text-36-bold-lh120p { font-family: var(--font-sans); font-size: 36px; line-height: 1.2; font-weight: 700; } /* Text / 36 Bold / 행간 120% */
+.t-text-34-bold-lh44 { font-family: var(--font-sans); font-size: 34px; line-height: 44px; font-weight: 700; } /* Text / 34 Bold / 행간 44 */
+.t-text-30-bold-lh40 { font-family: var(--font-sans); font-size: 30px; line-height: 40px; font-weight: 700; } /* Text / 30 Bold / 행간 40 */
+.t-text-24-regular { font-family: var(--font-sans); font-size: 24px; line-height: 1.2; font-weight: 400; } /* Text / 24 Regular */
+.t-text-48-bold { font-family: var(--font-sans); font-size: 48px; line-height: 1.2; font-weight: 700; } /* Text / 48 Bold */
+.t-text-10-bold-lh140p { font-family: var(--font-sans); font-size: 10px; line-height: 1.4; font-weight: 700; } /* Text / 10 Bold / 행간 140% */
+.t-text-20-medium { font-family: var(--font-sans); font-size: 20px; line-height: 1.2; font-weight: 500; } /* Text / 20 Medium */
+.t-text-36-bold { font-family: var(--font-sans); font-size: 36px; line-height: 1.2; font-weight: 700; } /* Text / 36 Bold */
+.t-text-64-bold { font-family: var(--font-sans); font-size: 64px; line-height: 1.2; font-weight: 700; } /* Text / 64 Bold */
+.t-text-40-bold { font-family: var(--font-sans); font-size: 40px; line-height: 1.2; font-weight: 700; } /* Text / 40 Bold */
+.t-text-16-regular-lh25 { font-family: var(--font-sans); font-size: 16px; line-height: 25px; font-weight: 400; } /* Text / 16 Regular / 행간 25 */
+.t-text-38-bold { font-family: var(--font-sans); font-size: 38px; line-height: 1.2; font-weight: 700; } /* Text / 38 Bold */
+.t-text-31-regular { font-family: var(--font-sans); font-size: 31px; line-height: 1.2; font-weight: 400; } /* Text / 31 Regular */
+.t-text-34-bold-lh140p { font-family: var(--font-sans); font-size: 34px; line-height: 1.4; font-weight: 700; } /* Text / 34 Bold / 행간 140% */
+.t-text-16-medium-lh140p { font-family: var(--font-sans); font-size: 16px; line-height: 1.4; font-weight: 500; } /* Text / 16 Medium / 행간 140% */
+.t-text-13-regular-lh27 { font-family: var(--font-sans); font-size: 13px; line-height: 27px; font-weight: 400; } /* Text / 13 Regular / 행간 27 */
+.t-text-13-medium-lh27 { font-family: var(--font-sans); font-size: 13px; line-height: 27px; font-weight: 500; } /* Text / 13 Medium / 행간 27 */
+.t-text-13-bold-lh27 { font-family: var(--font-sans); font-size: 13px; line-height: 27px; font-weight: 700; } /* Text / 13 Bold / 행간 27 */
+.t-text-14-regular-lh27-p6 { font-family: var(--font-sans); font-size: 14px; line-height: 27px; font-weight: 400; } /* Text / 14 Regular / 행간 27 / 문단 6 */
+.t-text-12-regular-lh18-p4 { font-family: var(--font-sans); font-size: 12px; line-height: 18px; font-weight: 400; } /* Text / 12 Regular / 행간 18 / 문단 4 */
+.t-text-13-regular-lh20-p4 { font-family: var(--font-sans); font-size: 13px; line-height: 20px; font-weight: 400; } /* Text / 13 Regular / 행간 20 / 문단 4 */

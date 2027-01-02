@@ -1,0 +1,99 @@
+/* BizSMS 공통 부품 ③ 이동 — 값은 모두 Figma 「디자인 시스템」 페이지의 부품에서 그대로 옮김.
+ * 필요: tokens.css, base.css 다음에 불러온다.
+ *
+ * Figma 부품 → 클래스
+ *   Tab         .tab + .tab--pill|segment|underline|chip   (고른 탭: aria-selected="true" · aria-current="page" · .is-active 중 하나)
+ *   Tab Row     .tab-row      (Pill 탭을 담는 회색 줄)
+ *   Pagination  .pagination   (안에 .page-btn, 이전·다음은 .page-btn--prev / .page-btn--next)
+ *   Breadcrumb  .breadcrumb (+ .breadcrumb--s)   모바일 모양은 768px 이하에서 저절로 바뀜
+ *   Stepper     .stepper      (안에 .step(.is-done · .is-current)와 .step-line을 번갈아 둠)
+ */
+
+/* ─────────────── Tab ─────────────── */
+.tab {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; margin: 0; border: 0; background: none;
+  font-family: var(--font-sans); font-size: 14px; line-height: 22px; font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary); white-space: nowrap; cursor: pointer;
+}
+.tab--pill      { height: 44px; padding: 0 var(--space-20); border-radius: 22px; }
+.tab--segment   { height: 37px; padding: 0 var(--space-10); border-radius: 11px; font-weight: var(--font-weight-bold); }
+.tab--underline { height: 56px; padding: 0 var(--space-24); font-size: 15px; }
+.tab--chip      { height: 32px; padding: 0 var(--space-16); border-radius: 18px; font-size: 13px; font-weight: var(--font-weight-bold); background: var(--color-surface-fill); box-shadow: var(--shadow-card); }
+
+.tab--pill:is([aria-selected="true"], [aria-current="page"], .is-active) { color: var(--color-text-primary); background: var(--color-surface-base); box-shadow: var(--shadow-card); }
+.tab--segment:is([aria-selected="true"], [aria-current="page"], .is-active) { color: var(--color-brand-primary); background: var(--color-surface-base); box-shadow: var(--shadow-card); }
+.tab--underline:is([aria-selected="true"], [aria-current="page"], .is-active) { color: var(--color-brand-primary); font-weight: var(--font-weight-bold); padding-bottom: 0; border-bottom: 2px solid var(--color-brand-primary); }
+.tab--chip:is([aria-selected="true"], [aria-current="page"], .is-active) { color: var(--color-text-inverse); background: var(--color-brand-primary); }
+.tab.tab:focus-visible { box-shadow: var(--focus-ring); }
+
+.tab-row { display: inline-flex; gap: var(--space-4); max-width: 100%; padding: var(--space-4); border-radius: 26px; background: var(--color-surface-fill); overflow-x: auto; scrollbar-width: none; }
+.tab-row::-webkit-scrollbar { display: none; }
+
+/* ─────────────── Pagination ─────────────── */
+/* <nav class="pagination" aria-label="페이지"><a class="page-btn page-btn--prev" aria-label="이전">…<a class="page-btn" aria-current="page">1</a> */
+.pagination { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.page-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: none;
+  font-family: var(--font-sans); font-size: 14px; line-height: 22px; font-weight: var(--font-weight-medium); color: var(--color-text-primary); cursor: pointer;
+}
+.page-btn:is([aria-current="page"], .is-active) { color: var(--color-text-inverse); background: var(--color-brand-primary); }
+.page-btn:is(:disabled, [aria-disabled="true"]) { color: var(--color-text-muted); cursor: not-allowed; }
+.page-btn--prev, .page-btn--next { color: var(--color-text-muted); }
+.page-btn--prev::before, .page-btn--next::before {
+  content: ""; width: 16px; height: 16px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.47' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 4L6 8l4 4'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.47' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 4L6 8l4 4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.page-btn--next::before { transform: scaleX(-1); }
+
+/* ─────────────── Breadcrumb ─────────────── */
+/* <nav class="breadcrumb" aria-label="현재 위치">
+ *   <ol><li><a href="/">홈</a></li><li><a href="…">문자 발송</a></li><li aria-current="page">일반 문자</li></ol>
+ *   <a class="breadcrumb-back" href="…">이전</a>   ← 필요한 화면만
+ * </nav> */
+.breadcrumb { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); font-size: 14px; line-height: 1.2; color: var(--color-text-secondary); }
+.breadcrumb ol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-10); min-width: 0; margin: 0; padding: 0; list-style: none; }
+.breadcrumb li { display: flex; align-items: center; gap: var(--space-10); }
+.breadcrumb li + li::before { content: "›"; color: var(--color-text-placeholder); }
+.breadcrumb a { color: inherit; }
+.breadcrumb li[aria-current="page"] { font-weight: var(--font-weight-medium); color: var(--color-text-primary); }
+.breadcrumb li[aria-current="page"]::before { font-weight: var(--font-weight-regular); }
+.breadcrumb-back { flex: none; display: inline-flex; align-items: center; gap: var(--space-4); }
+.breadcrumb-back::before { content: "‹"; }
+
+.breadcrumb--s { font-size: 12px; line-height: 18px; color: var(--color-text-tertiary); }
+.breadcrumb--s ol, .breadcrumb--s li { gap: var(--space-8); }
+.breadcrumb--s li + li::before { color: var(--color-text-muted); }
+
+@media (max-width: 768px) {
+  .breadcrumb { font-size: 13px; line-height: 1.2; color: var(--color-text-secondary); }
+  .breadcrumb ol, .breadcrumb li { gap: var(--space-8); }
+  .breadcrumb li[aria-current="page"] { font-weight: var(--font-weight-bold); }
+  .breadcrumb li:first-child::before {
+    content: ""; width: 14px; height: 14px; background: var(--color-text-secondary);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='black' stroke-width='1.05' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.75 6.42L7 1.75l5.25 4.67M2.92 5.83v5.84h8.16V5.83'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='black' stroke-width='1.05' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.75 6.42L7 1.75l5.25 4.67M2.92 5.83v5.84h8.16V5.83'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .breadcrumb li + li::before, .breadcrumb-back::before {
+    content: ""; width: 12px; height: 12px; background: var(--color-text-placeholder);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 3l3 3-3 3'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 3l3 3-3 3'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .breadcrumb .breadcrumb-back { color: var(--color-text-tertiary); }
+  .breadcrumb-back::before { background: currentColor; transform: scaleX(-1); }
+}
+
+/* ─────────────── Stepper ─────────────── */
+/* <ol class="stepper"><li class="step is-done"><span class="step-num">1</span>회원 구분</li><li class="step-line" aria-hidden="true"></li>…
+ * 지금 단계에는 .is-current와 aria-current="step". 연결선은 자리가 좁으면 줄어든다 */
+.stepper { display: flex; max-width: 100%; align-items: flex-start; margin: 0; padding: 0; list-style: none; }
+.step { display: flex; flex-direction: column; align-items: center; gap: var(--space-8); flex: none; font-size: 12px; line-height: 1.2; color: var(--color-text-tertiary); white-space: nowrap; }
+.step-num {
+  display: grid; place-content: center; width: 32px; height: 32px; border-radius: 50%;
+  font-size: 14px; font-weight: var(--font-weight-bold); color: var(--color-text-tertiary); background: var(--color-surface-fill);
+}
+.step.is-done, .step.is-current { font-weight: var(--font-weight-medium); color: var(--color-text-primary); }
+.step.is-done .step-num { color: var(--color-text-inverse); background: var(--color-brand-primary); }
+.step.is-current .step-num { color: var(--color-brand-primary); background: var(--color-brand-soft); border: 2px solid var(--color-brand-primary); }
+.step-line { flex: 0 1 auto; width: 56px; min-width: 8px; height: 2px; margin-top: 15px; background: var(--color-border-default); }
+.step.is-done + .step-line { background: var(--color-brand-primary); }
