@@ -41,6 +41,7 @@
     <input class="input" id="q" type="search" placeholder="곡 · 아티스트 검색" aria-label="검색">
     <a class="btn btn-primary btn-sm" href="publish.html">내 곡 올리기</a>
   </div>
+  <section id="featuredBox" class="card" hidden style="margin-bottom:16px"><h2 style="margin:0">운영자 추천</h2><p class="card-sub" style="margin:4px 0 0">운영자가 직접 고른 곡이에요. 순위 계산과는 상관없어요.</p><ul class="chart-list" id="featuredList" style="margin-top:12px"></ul></section>
   <section id="discoverBox" class="card" hidden style="margin-bottom:16px">
     <div class="row space"><div><h2 style="margin:0">새로 올라온 곡 · 공정 노출</h2><p class="card-sub" style="margin:4px 0 0">최근 3일 안에 올라온 곡 중 <b>아직 덜 들린 곡부터</b>, 순서는 매번 무작위로 보여줘요. 순위와 상관없이 모든 신곡이 먼저 들려질 기회를 가져요.</p></div><button class="btn btn-ghost btn-sm" id="reshuffle" type="button">다시 섞기</button></div>
     <ul class="chart-list" id="discoverList" style="margin-top:12px"></ul>
@@ -101,15 +102,20 @@
     document.getElementById('empty').hidden = tracks.length > 0;
     loadDiscover();
   }
-  var discover = [];
+  var discover = [], featured = [];
   async function loadDiscover() {
     var box = document.getElementById('discoverBox');
+    document.getElementById('featuredBox').hidden = true;
     if (view === 'new') { box.hidden = true; return; } // the new-songs tab already lists everything newest first
     var p = new URLSearchParams({ sort: 'discover', limit: '6' });
     if (genreSel.value) p.set('genre', genreSel.value);
     if (countrySel.value) p.set('country', countrySel.value);
     try { discover = (await MD.api('GET', '/api/tracks?' + p)).tracks; } catch (e) { discover = []; }
     box.hidden = !discover.length;
+    var fp = new URLSearchParams(p); fp.set('sort', 'featured');
+    try { featured = (await MD.api('GET', '/api/tracks?' + fp)).tracks; } catch (e) { featured = []; }
+    document.getElementById('featuredBox').hidden = !featured.length;
+    document.getElementById('featuredList').innerHTML = featured.map(function (t) { return rowHtml(t, 0).replace('<div class="chart-rank">1</div>', '<div class="chart-rank">★</div>'); }).join('');
     document.getElementById('discoverList').innerHTML = discover.map(function (t) { return rowHtml(t, 0).replace('<div class="chart-rank">1</div>', '<div class="chart-rank">NEW</div>'); }).join('');
   }
   document.getElementById('reshuffle').addEventListener('click', loadDiscover);
@@ -134,7 +140,7 @@
   }
   // a play is reported once the listener has actually heard enough (counted from real playback time)
   audio.addEventListener('timeupdate', function () {
-    var t = tracks.concat(discover).find(function (x) { return x.id === current; });
+    var t = tracks.concat(discover, featured).find(function (x) { return x.id === current; });
     document.getElementById('seekFill').style.width = (audio.duration ? audio.currentTime / audio.duration * 100 : 0) + '%';
     if (!t || counted || !token) return;
     var dt = audio.currentTime - lastT; lastT = audio.currentTime;
@@ -186,9 +192,10 @@
   }
   document.getElementById('list').addEventListener('click', onRowClick);
   document.getElementById('discoverList').addEventListener('click', onRowClick);
+  document.getElementById('featuredList').addEventListener('click', onRowClick);
   async function onRowClick(e) {
     var btn = e.target.closest('[data-act]'); if (!btn) return;
-    var row = btn.closest('.chart-row'), t = tracks.concat(discover).find(function (x) { return x.id === row.dataset.id; });
+    var row = btn.closest('.chart-row'), t = tracks.concat(discover, featured).find(function (x) { return x.id === row.dataset.id; });
     var act = btn.dataset.act;
     if (act === 'play') return play(t);
     if (act === 'like') {

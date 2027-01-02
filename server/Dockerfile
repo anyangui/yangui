@@ -25,7 +25,7 @@ RUN cd server && npm ci --omit=dev
 COPY server/src server/src
 COPY server/separator server/separator
 COPY server/scripts server/scripts
-COPY *.html styles.css md-client.js md-preview.js md-dsp.js ./
+COPY *.html styles.css md-client.js md-preview.js md-dsp.js admin.js ./
 
 RUN mkdir -p /data && chown -R node:node /data /app
 USER node

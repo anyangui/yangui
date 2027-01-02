@@ -99,6 +99,7 @@
     opts = opts || {};
     var slot = document.getElementById('navAuthSlot');
     var health = await MD.health();
+    if (health && health.notices) showNotices(health.notices);
     if (!slot) return { health: health, user: health ? await MD.me() : null };
     try { localStorage.removeItem('mixdeck_accounts_v1'); localStorage.removeItem('mixdeck_session_v1'); } catch (e) { /* old demo login kept a plain password here */ }
     var user = health ? await MD.me() : null;
@@ -133,6 +134,22 @@
     if (opts.studioButton !== false) add('a', 'nav-btn primary', '스튜디오 열기', { href: 'studio.html' });
     return { health: health, user: user };
   };
+
+  function showNotices(list) {
+    var seen = []; try { seen = JSON.parse(localStorage.getItem('mixdeck_notices_seen') || '[]'); } catch (e) { /* ignore */ }
+    list = list.filter(function (n) { return seen.indexOf(n.id) < 0; });
+    if (!list.length || document.querySelector('.site-notices') || document.getElementById('tabs')) return; // not over the admin console
+    var box = document.createElement('div'); box.className = 'site-notices'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', '공지');
+    list.forEach(function (n) {
+      var d = document.createElement('div'); if (n.level === 'warn') d.className = 'warn';
+      var b = document.createElement('b'); b.textContent = n.title; d.appendChild(b);
+      if (n.body) { var p = document.createElement('p'); p.textContent = n.body; d.appendChild(p); }
+      var x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', '공지 닫기');
+      x.addEventListener('click', function () { d.remove(); seen.push(n.id); try { localStorage.setItem('mixdeck_notices_seen', JSON.stringify(seen.slice(-50))); } catch (e) { /* ignore */ } });
+      d.appendChild(x); box.appendChild(d);
+    });
+    document.body.appendChild(box);
+  }
 
   // Shows the standard "no server" notice inside an element and returns true when it did.
   MD.noServerNotice = function (el) {

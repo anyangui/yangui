@@ -128,6 +128,7 @@ function createAuth(db, mailer) {
       await startSession(res, user, req, ip);
       return publicUser(q.userById.get(user.id));
     },
+    signOutEverywhere(userId) { q.deleteUserSessions.run(userId); },
     setBlocked(userId, blocked) { q.setBlocked.run(blocked ? Date.now() : null, userId); if (blocked) q.deleteUserSessions.run(userId); },
     logout(req, res) {
       const token = parseCookies(req.headers.cookie)[COOKIE];

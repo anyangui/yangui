@@ -5,6 +5,8 @@ const { execFile } = require('child_process');
 const config = require('./config');
 const { createTracks } = require('./tracks');
 const { createAssistant } = require('./assistant');
+const { createSettings } = require('./settings');
+const { registerAdmin, createAdminLog, createNotices } = require('./admin');
 const { HttpError, sendJson, readJson, rateLimit, newId } = require('./http-util');
 
 const AUDIO_EXT = new Set(['wav', 'mp3', 'flac', 'm4a', 'aac', 'ogg', 'oga', 'aif', 'aiff']);
@@ -13,16 +15,8 @@ const INQUIRY_CATEGORIES = new Set(['general', 'bug', 'account', 'privacy', 'bus
 function createRoutes({ db, auth, storage, jobs, mailer, usage }) {
   const qInq = {
     insert: db.prepare('INSERT INTO inquiries (user_id, email, name, category, message, created_at, ip) VALUES (?,?,?,?,?,?,?)'),
-    list: db.prepare('SELECT * FROM inquiries ORDER BY created_at DESC LIMIT 200'),
-    setStatus: db.prepare('UPDATE inquiries SET status = ? WHERE id = ?'),
-    countNew: db.prepare("SELECT COUNT(*) AS n FROM inquiries WHERE status = 'new'"),
   };
-  const qUsers = {
-    count: db.prepare('SELECT COUNT(*) AS n FROM users'),
-    list: db.prepare('SELECT id, email, name, role, created_at, last_login_at, email_verified_at, blocked_at FROM users ORDER BY created_at DESC LIMIT 200'),
-    del: db.prepare('DELETE FROM users WHERE id = ?'),
-    byId: db.prepare('SELECT id, email, role FROM users WHERE id = ?'),
-  };
+  const qUserDelete = db.prepare('DELETE FROM users WHERE id = ?');
   const qAudit = db.prepare('SELECT action, detail, created_at FROM audit WHERE user_id = ? ORDER BY id DESC LIMIT 100');
   const qUserJobsDelete = db.prepare('DELETE FROM jobs WHERE user_id = ?');
 
@@ -98,17 +92,29 @@ function createRoutes({ db, auth, storage, jobs, mailer, usage }) {
     const eng = await jobs.checkEngine();
     return { status: 200, body: {
       ok: true, version: '0.2.0', auth: true,
-      mail: { available: mailer.available() }, assistant: assistant.status(), requireVerifiedEmail: config.requireVerifiedEmail,
-      separation: { available: !!eng.ok, engine: eng.engine, note: eng.note },
-      limits: { maxUploadMB: Math.round(config.maxUploadBytes / 1048576), maxDurationSec: config.maxDurationSec, maxJobsPerDay: config.maxJobsPerDay, retentionHours: Math.round(config.maxRetentionMs / 3600000), maxTrackMB: Math.round(config.maxTrackBytes / 1048576) },
+      mail: { available: mailer.available() }, assistant: { ...assistant.status(), available: assistant.status().available && settings.get('assistantOpen') }, signupOpen: settings.get('signupOpen'), chartUploadOpen: settings.get('chartUploadOpen'), notices: notices.live(), requireVerifiedEmail: config.requireVerifiedEmail,
+      separation: { available: !!eng.ok && settings.get('separationOpen'), engine: eng.engine, note: settings.get('separationOpen') ? eng.note : '스템 분리를 잠시 쉬고 있어요.' },
+      limits: { maxUploadMB: Math.round(config.maxUploadBytes / 1048576), maxDurationSec: config.maxDurationSec, maxJobsPerDay: settings.get('maxJobsPerDay'), retentionHours: Math.round(config.maxRetentionMs / 3600000), maxTrackMB: Math.round(config.maxTrackBytes / 1048576) },
     } };
   });
 
-  const assistant = createAssistant({ db, usage });
-  const tracks = createTracks({ db, storage, mailer, usage, add, helpers: { receiveUpload, probeDuration, needUser, needAdmin, sanitizeName } });
+  const settings = createSettings(db);
+  const log = createAdminLog(db);
+  const notices = createNotices(db);
+  const assistant = createAssistant({ db, usage, settings });
+  const tracks = createTracks({ db, storage, mailer, usage, settings, log, add, helpers: { receiveUpload, probeDuration, needUser, needAdmin, sanitizeName } });
+
+  function deleteAccount(userId, ip) {
+    const files = storage.removeUserFiles(userId, 'account_deleted_file', ip);
+    const nTracks = tracks.removeUserTracks(userId, 'account_deleted_track', ip);
+    storage.audit(userId, 'account_deleted', 'files removed: ' + files + ', tracks removed: ' + nTracks, ip);
+    qUserJobsDelete.run(userId);
+    qUserDelete.run(userId);
+    return { files, tracks: nTracks };
+  }
 
   // ---- accounts ----
-  add('POST', '/api/auth/signup', async (ctx) => { rateLimit('signup:' + ctx.ip, config.signupsPerHourPerIp, 3600 * 1000); return { status: 201, body: { user: await auth.signup(ctx.req, ctx.res, ctx.body, ctx.ip) } }; }, { json: true });
+  add('POST', '/api/auth/signup', async (ctx) => { if (!settings.get('signupOpen')) throw new HttpError(403, 'signup_closed', '지금은 새 회원가입을 받지 않고 있어요.'); rateLimit('signup:' + ctx.ip, config.signupsPerHourPerIp, 3600 * 1000); return { status: 201, body: { user: await auth.signup(ctx.req, ctx.res, ctx.body, ctx.ip) } }; }, { json: true });
   add('POST', '/api/auth/login', async (ctx) => { rateLimit('login:' + ctx.ip, 10, 60 * 1000); return { body: { user: await auth.login(ctx.req, ctx.res, ctx.body, ctx.ip) } }; }, { json: true });
   add('POST', '/api/auth/logout', async (ctx) => { auth.logout(ctx.req, ctx.res); return { body: { ok: true } }; });
   add('POST', '/api/auth/verify', async (ctx) => { rateLimit('verify:' + ctx.ip, 20, 3600 * 1000); return { body: { ok: true, user: auth.verifyEmail(ctx.body.token) } }; }, { json: true });
@@ -139,13 +145,9 @@ function createRoutes({ db, auth, storage, jobs, mailer, usage }) {
     const u = needUser(ctx);
     rateLimit('delme:' + u.id, 5, 3600 * 1000);
     if (!(await auth.verifyUserPassword(u.id, ctx.body.password))) throw new HttpError(401, 'bad_credentials', '비밀번호가 올바르지 않아요.');
-    const n = storage.removeUserFiles(u.id, 'account_deleted_file', ctx.ip);
-    const nt = tracks.removeUserTracks(u.id, 'account_deleted_track', ctx.ip);
-    storage.audit(u.id, 'account_deleted', 'files removed: ' + n + ', tracks removed: ' + nt, ctx.ip);
-    qUserJobsDelete.run(u.id);
-    qUsers.del.run(u.id);
+    const r = deleteAccount(u.id, ctx.ip);
     auth.logout(ctx.req, ctx.res);
-    return { body: { ok: true, filesDeleted: n, tracksDeleted: nt } };
+    return { body: { ok: true, filesDeleted: r.files, tracksDeleted: r.tracks } };
   }, { json: true });
   add('GET', '/api/audit', async (ctx) => ({ body: { entries: qAudit.all(needUser(ctx).id).map((a) => ({ action: a.action, detail: a.detail, at: a.created_at })) } }));
 
@@ -168,6 +170,7 @@ function createRoutes({ db, auth, storage, jobs, mailer, usage }) {
   add('POST', '/api/jobs', async (ctx) => {
     const u = needUser(ctx);
     if (config.requireVerifiedEmail && !u.email_verified_at) throw new HttpError(403, 'email_unverified', '이메일 인증을 먼저 완료해주세요. (계정 페이지에서 인증 메일을 다시 받을 수 있어요)');
+    if (!settings.get('separationOpen')) throw new HttpError(503, 'separation_closed', '스템 분리를 잠시 쉬고 있어요. 믹싱·마스터링은 그대로 쓸 수 있어요.');
     if (usage.budgetExceeded()) throw new HttpError(503, 'budget_exceeded', '이번 달 서버 사용 한도에 도달해서 스템 분리를 잠시 쉬고 있어요. 다음 달 초에 다시 열려요. 믹싱·마스터링은 그대로 쓸 수 있어요.');
     const eng = await jobs.checkEngine();
     if (!eng.ok) throw new HttpError(503, 'engine_unavailable', '스템 분리 엔진이 아직 준비되지 않았어요. (' + eng.note + ')');
@@ -180,7 +183,8 @@ function createRoutes({ db, auth, storage, jobs, mailer, usage }) {
     if (!Number.isFinite(len) || len <= 0) throw new HttpError(411, 'length_required', '파일 크기를 알 수 없어요.');
     if (len > config.maxUploadBytes) throw new HttpError(413, 'too_large', '파일이 너무 커요. (최대 ' + Math.round(config.maxUploadBytes / 1048576) + 'MB)');
     if (jobs.activeCount(u.id) > 0) throw new HttpError(409, 'job_active', '진행 중인 분리 작업이 있어요. 끝난 뒤에 다시 시도해주세요.');
-    if (jobs.countSince(u.id, Date.now() - 86400000) >= config.maxJobsPerDay) throw new HttpError(429, 'daily_limit', '오늘 사용할 수 있는 분리 횟수(' + config.maxJobsPerDay + '회)를 모두 썼어요.');
+    const quota = u.jobs_per_day == null ? settings.get('maxJobsPerDay') : u.jobs_per_day; // an admin can set a personal limit
+    if (jobs.countSince(u.id, Date.now() - 86400000) >= quota) throw new HttpError(429, 'daily_limit', '오늘 사용할 수 있는 분리 횟수(' + quota + '회)를 모두 썼어요.');
 
     const { id: fileId, abs } = storage.newFilePath(u.id);
     await receiveUpload(ctx.req, abs, config.maxUploadBytes);
@@ -229,41 +233,14 @@ function createRoutes({ db, auth, storage, jobs, mailer, usage }) {
     return { status: 201, body: { ok: true, id: Number(info.lastInsertRowid) } };
   }, { json: true });
 
-  // ---- admin ----
-  add('GET', '/api/admin/stats', async (ctx) => {
-    needAdmin(ctx);
-    const t = storage.totals();
-    return { body: { users: qUsers.count.get().n, files: t.n, storageBytes: t.bytes, jobs: jobs.adminCounts(), newInquiries: qInq.countNew.get().n, tracks: tracks.stats(), newReports: tracks.newReports() } };
-  });
-  add('GET', '/api/admin/usage', async (ctx) => {
-    needAdmin(ctx);
-    const ym = /^\d{4}-\d{2}$/.test(new URL(ctx.req.url, 'http://x').searchParams.get('month') || '') ? new URL(ctx.req.url, 'http://x').searchParams.get('month') : usage.monthKey();
-    return { body: { usage: usage.month(ym), series: usage.series(30) } };
-  });
+  // ---- AI engineer ----
   add('POST', '/api/assistant', async (ctx) => {
     const u = needUser(ctx);
+    if (!settings.get('assistantOpen')) throw new HttpError(503, 'assistant_unavailable', 'AI 엔지니어를 잠시 쉬고 있어요. 기본 모드로 계속 쓸 수 있어요.');
     return { body: await assistant.ask(u, ctx.body, ctx.ip) };
   }, { json: true });
-  add('GET', '/api/admin/users', async (ctx) => { needAdmin(ctx); return { body: { users: qUsers.list.all().map((u) => ({ id: u.id, email: u.email, name: u.name, role: u.role, createdAt: u.created_at, lastLoginAt: u.last_login_at, emailVerified: !!u.email_verified_at, blocked: !!u.blocked_at })) } }; });
-  add('PATCH', '/api/admin/users/:id', async (ctx) => {
-    const me = needAdmin(ctx);
-    const target = qUsers.byId.get(Number(ctx.params.id));
-    if (!target) throw new HttpError(404, 'not_found', '찾을 수 없어요.');
-    if (typeof ctx.body.blocked !== 'boolean') throw new HttpError(400, 'bad_status', '상태 값이 올바르지 않아요.');
-    if (target.id === me.id || target.role === 'admin') throw new HttpError(400, 'protected', '관리자 계정은 정지할 수 없어요.');
-    auth.setBlocked(target.id, ctx.body.blocked); // blocking also signs the member out everywhere
-    storage.audit(target.id, ctx.body.blocked ? 'account_blocked' : 'account_unblocked', 'by admin #' + me.id, ctx.ip);
-    return { body: { ok: true } };
-  }, { json: true });
-  add('GET', '/api/admin/jobs', async (ctx) => { needAdmin(ctx); return { body: { jobs: jobs.adminList().map((j) => ({ id: j.id, email: j.email, status: j.status, progress: j.progress, error: j.error, engine: j.engine, retention: j.retention, createdAt: j.created_at, finishedAt: j.finished_at })) } }; });
-  add('GET', '/api/admin/inquiries', async (ctx) => { needAdmin(ctx); return { body: { inquiries: qInq.list.all().map((i) => ({ id: i.id, email: i.email, name: i.name, category: i.category, message: i.message, status: i.status, createdAt: i.created_at })) } }; });
-  add('PATCH', '/api/admin/inquiries/:id', async (ctx) => {
-    needAdmin(ctx);
-    const status = String(ctx.body.status || '');
-    if (!['new', 'read', 'done'].includes(status)) throw new HttpError(400, 'bad_status', '상태 값이 올바르지 않아요.');
-    qInq.setStatus.run(status, Number(ctx.params.id));
-    return { body: { ok: true } };
-  }, { json: true });
+
+  registerAdmin({ add, db, auth, storage, jobs, mailer, usage, tracks, settings, log, needAdmin, deleteAccount });
 
   return {
     match(method, pathname) {

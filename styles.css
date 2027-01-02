@@ -283,3 +283,70 @@ details.faq p { color: var(--text-dim); font-size: 14px; line-height: 1.7; margi
 .preview-banner { margin-bottom: 18px; }
 .preview-banner .btn { margin-left: 6px; }
 .btn-sm { white-space: nowrap; }
+
+/* ---- admin console ---- */
+.page.adm { max-width: 1240px; }
+.adm-layout { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 22px; align-items: start; }
+.adm-layout[hidden] { display: none; }
+.adm-nav { position: sticky; top: calc(var(--nav-height) + 16px); display: flex; flex-direction: column; gap: 2px; }
+.adm-nav button { font: 600 14.5px var(--font-body); text-align: left; white-space: nowrap; padding: 10px 12px; border: 0; border-radius: 9px; background: none; color: var(--text-dim); cursor: pointer; }
+.adm-nav button:hover { color: var(--text); background: var(--bg-raised); }
+.adm-nav button.active { color: var(--accent); background: var(--accent-soft); }
+.adm-acts { display: flex; gap: 8px; }
+.adm-acts .btn { white-space: nowrap; }
+.adm-layout .stat .faint { font-size: 12.5px; }
+.adm-layout td > .btn { white-space: nowrap; }
+.adm-h { font: 600 16px var(--font-display); margin: 22px 0 10px; }
+.adm-nav .badge[hidden] { display: none; }
+.adm-search { width: 250px; max-width: 100%; }
+.adm-chips { margin: 14px 0; }
+.adm-todo { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
+.adm-todo button { display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-app); color: var(--text-dim); font: 600 14px var(--font-body); cursor: pointer; }
+.adm-todo button:hover { border-color: var(--border-strong); }
+.adm-todo button.has { border-color: var(--warn); color: var(--text); }
+.adm-todo b { font: 700 24px var(--font-display); min-width: 22px; }
+.adm-todo button.has b { color: var(--warn); }
+.adm-todo small { display: block; font-weight: 400; font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+.adm-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 12px; }
+.adm-chart { margin: 0; padding: 14px 16px; border: 1px solid var(--border); border-radius: 13px; background: var(--bg-panel); min-width: 0; }
+.adm-chart figcaption { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.adm-bars { display: flex; gap: 2px; height: 96px; margin-top: 12px; border-bottom: 1px solid var(--border-strong); }
+.adm-bars span { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; outline: none; }
+.adm-bars i { width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; }
+.adm-bars span:hover, .adm-bars span:focus-visible { background: var(--bg-raised); }
+.adm-axis { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-dim); margin-top: 5px; }
+.adm-chart details { margin-top: 8px; font-size: 12.5px; color: var(--text-dim); }
+.adm-chart details .table-wrap { max-height: 220px; overflow: auto; }
+.adm-tip { position: fixed; z-index: 400; pointer-events: none; background: var(--bg-raised); border: 1px solid var(--border-strong); border-radius: 8px; padding: 5px 9px; font-size: 12.5px; white-space: nowrap; }
+.adm-sys { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 9px; font-size: 14px; }
+.adm-msg { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; margin: 12px 0; font-size: 14.5px; }
+.adm-reply { border-left: 3px solid var(--accent); padding: 2px 0 2px 14px; margin: 0 0 12px; }
+.adm-note { background: var(--bg-raised); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; }
+.adm-link { color: var(--accent); }
+.adm-set { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 0; border-top: 1px solid var(--border); cursor: pointer; }
+.adm-set small { display: block; color: var(--text-dim); font-size: 13px; margin-top: 3px; }
+.adm-set input[type=checkbox] { flex: 0 0 auto; width: 42px; height: 24px; appearance: none; border-radius: 99px; background: var(--border-strong); position: relative; cursor: pointer; transition: background 120ms; }
+.adm-set input[type=checkbox]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left 120ms; }
+.adm-set input[type=checkbox]:checked { background: var(--accent); }
+.adm-set input[type=checkbox]:checked::after { left: 21px; }
+.adm-set input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.adm-dlg { width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow: auto; background: var(--bg-panel); color: var(--text); border: 1px solid var(--border-strong); border-radius: 16px; padding: 22px; }
+.adm-dlg.wide { width: min(960px, calc(100vw - 24px)); }
+.adm-dlg::backdrop { background: rgba(5,6,10,.7); }
+.adm-dlg h2 { font: 600 19px var(--font-display); margin: 0 0 6px; overflow-wrap: anywhere; }
+.adm-dlg h3 { font: 600 15px var(--font-display); margin: 22px 0 8px; }
+.adm-dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: 14px; margin: 14px 0; }
+.adm-dl dt { color: var(--text-dim); } .adm-dl dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 960px) {
+  .adm-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .adm-charts { grid-template-columns: minmax(0, 1fr); }
+  .adm-search { width: 100%; }
+  .adm-layout td:first-child, .adm-dlg td:first-child { min-width: 96px; }
+  .adm-nav { position: static; flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
+}
+/* ---- site notices (admin > 공지) ---- */
+.site-notices { position: fixed; z-index: 60; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(360px, calc(100vw - 32px)); display: grid; gap: 8px; }
+.site-notices > div { background: var(--bg-raised); border: 1px solid var(--border-strong); border-radius: 12px; padding: 12px 40px 12px 14px; font-size: 13.5px; line-height: 1.55; position: relative; box-shadow: 0 12px 40px -12px #000; }
+.site-notices > div.warn { border-color: var(--warn); }
+.site-notices p { margin: 3px 0 0; color: var(--text-dim); white-space: pre-wrap; overflow-wrap: anywhere; }
+.site-notices button { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; border: 0; background: none; color: var(--text-dim); font-size: 18px; cursor: pointer; }

@@ -123,6 +123,15 @@ function openDb() {
       created_at INTEGER NOT NULL,
       UNIQUE (track_id, reporter)
     );
+    CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS notices (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', level TEXT NOT NULL DEFAULT 'info',
+      active INTEGER NOT NULL DEFAULT 1, ends_at INTEGER, created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS admin_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, admin_id INTEGER NOT NULL, admin_email TEXT NOT NULL,
+      action TEXT NOT NULL, target TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS usage_daily (
       day TEXT NOT NULL,
       metric TEXT NOT NULL,
@@ -149,6 +158,13 @@ function openDb() {
   const cols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
   if (!cols.includes('email_verified_at')) db.exec('ALTER TABLE users ADD COLUMN email_verified_at INTEGER');
   if (!cols.includes('blocked_at')) db.exec('ALTER TABLE users ADD COLUMN blocked_at INTEGER');
+  const addCols = (table, defs) => {
+    const have = db.prepare('PRAGMA table_info(' + table + ')').all().map((c) => c.name);
+    for (const [name, type] of Object.entries(defs)) if (!have.includes(name)) db.exec('ALTER TABLE ' + table + ' ADD COLUMN ' + name + ' ' + type);
+  };
+  addCols('users', { admin_note: 'TEXT', block_reason: 'TEXT', jobs_per_day: 'INTEGER' });
+  addCols('inquiries', { admin_note: 'TEXT', reply: 'TEXT', replied_at: 'INTEGER' });
+  addCols('tracks', { featured_at: 'INTEGER' });
   const pcols = db.prepare('PRAGMA table_info(track_plays)').all().map((c) => c.name);
   if (!pcols.includes('weight')) db.exec('ALTER TABLE track_plays ADD COLUMN weight REAL NOT NULL DEFAULT 1');
   if (!pcols.includes('ip_hash')) db.exec("ALTER TABLE track_plays ADD COLUMN ip_hash TEXT NOT NULL DEFAULT ''");

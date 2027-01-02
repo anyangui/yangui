@@ -26,7 +26,7 @@ const IP_DAILY_CAP = 150;           // counted plays from one network address pe
 // Admin "suspicious pattern" thresholds (last 24 h, per track)
 const SUSPECT_MIN_VIEWERS = 15, SUSPECT_LOW_SHARE = 0.6, SUSPECT_IP_RATIO = 0.4;
 
-function createTracks({ db, storage, helpers, add, usage, mailer }) {
+function createTracks({ db, storage, helpers, add, usage, mailer, settings, log }) {
   const { receiveUpload, probeDuration, needUser, needAdmin, sanitizeName } = helpers;
   const dir = path.join(config.dataDir, 'tracks');
   fs.mkdirSync(dir, { recursive: true });
@@ -76,6 +76,7 @@ function createTracks({ db, storage, helpers, add, usage, mailer }) {
   const qChart = ranked('AND (@genre = \'\' OR t.genre = @genre) AND (@country = \'\' OR t.country = @country) AND (@q = \'\' OR t.title LIKE @like OR t.artist LIKE @like)', '(pc + ' + LIKE_WEIGHT + ' * lc) DESC, t.created_at DESC');
   // fair exposure for new uploads: only the last 72 h, least-heard first, ties broken at random (not by who uploaded first)
   const qDiscover = ranked('AND t.created_at > @recent '+'AND (@genre = \'\' OR t.genre = @genre) AND (@country = \'\' OR t.country = @country) AND (@q = \'\' OR t.title LIKE @like OR t.artist LIKE @like)', 'plays_all ASC, RANDOM()');
+  const qFeatured = ranked('AND t.featured_at IS NOT NULL AND (@genre = \'\' OR t.genre = @genre) AND (@country = \'\' OR t.country = @country) AND (@q = \'\' OR t.title LIKE @like OR t.artist LIKE @like)', 't.featured_at DESC');
   const qNew = ranked('AND (@genre = \'\' OR t.genre = @genre) AND (@country = \'\' OR t.country = @country) AND (@q = \'\' OR t.title LIKE @like OR t.artist LIKE @like)', 't.created_at DESC');
   const qMine = db.prepare(`
     SELECT t.*, u.name AS owner_name,
@@ -127,6 +128,7 @@ function createTracks({ db, storage, helpers, add, usage, mailer }) {
   // ---- publishing ----
   add('POST', '/api/tracks', async (ctx) => {
     const u = needUser(ctx);
+    if (!settings.get('chartUploadOpen')) throw new HttpError(503, 'chart_closed', '지금은 차트에 새 곡을 받지 않고 있어요.');
     if (config.requireVerifiedEmail && !u.email_verified_at) throw new HttpError(403, 'email_unverified', '이메일 인증을 먼저 완료해주세요.');
     let meta;
     try { meta = JSON.parse(decodeURIComponent(String(ctx.req.headers['x-meta'] || ''))); } catch (e) { meta = null; }
@@ -147,7 +149,7 @@ function createTracks({ db, storage, helpers, add, usage, mailer }) {
     if (!Number.isFinite(len) || len <= 0) throw new HttpError(411, 'length_required', '파일 크기를 알 수 없어요.');
     if (len > config.maxTrackBytes) throw new HttpError(413, 'too_large', '파일이 너무 커요. (최대 ' + Math.round(config.maxTrackBytes / 1048576) + 'MB)');
     if (q.countUser.get(u.id).n >= config.maxTracksPerUser) throw new HttpError(409, 'track_limit', '등록할 수 있는 곡 수(' + config.maxTracksPerUser + '곡)를 다 채웠어요. 안 쓰는 곡을 삭제해주세요.');
-    if (q.countSince.get(u.id, Date.now() - 86400000).n >= config.maxTrackUploadsPerDay) throw new HttpError(429, 'daily_limit', '하루에 등록할 수 있는 곡 수(' + config.maxTrackUploadsPerDay + '곡)를 넘었어요.');
+    if (q.countSince.get(u.id, Date.now() - 86400000).n >= settings.get('maxTrackUploadsPerDay')) throw new HttpError(429, 'daily_limit', '하루에 등록할 수 있는 곡 수(' + settings.get('maxTrackUploadsPerDay') + '곡)를 넘었어요.');
     rateLimit('track-up:' + u.id, 10, 3600 * 1000);
 
     const id = newId(10);
@@ -180,7 +182,7 @@ function createTracks({ db, storage, helpers, add, usage, mailer }) {
   add('GET', '/api/tracks', async (ctx) => {
     const url = new URL(ctx.req.url, 'http://x');
     const sortParam = url.searchParams.get('sort');
-    const sort = sortParam === 'new' ? 'new' : sortParam === 'discover' ? 'discover' : 'chart';
+    const sort = sortParam === 'new' ? 'new' : sortParam === 'discover' || sortParam === 'featured' ? sortParam : 'chart';
     const country = COUNTRIES.includes(url.searchParams.get('country')) ? url.searchParams.get('country') : '';
     const period = PERIODS[url.searchParams.get('period')] !== undefined ? url.searchParams.get('period') : 'week';
     const genre = GENRES.includes(url.searchParams.get('genre')) ? url.searchParams.get('genre') : '';
@@ -190,7 +192,7 @@ function createTracks({ db, storage, helpers, add, usage, mailer }) {
     const since = PERIODS[period] ? Date.now() - PERIODS[period] : 0;
     const params = { since, genre, country, q: text, like: '%' + text + '%', limit, offset };
     const rows = sort === 'discover' ? qDiscover.all({ ...params, since: 0, recent: Date.now() - DISCOVER_WINDOW_MS })
-      : (sort === 'new' ? qNew : qChart).all(params);
+      : (sort === 'new' ? qNew : sort === 'featured' ? qFeatured : qChart).all(params);
     const liked = ctx.user ? new Set(q.likedBy.all(ctx.user.id).map((r) => r.track_id)) : null;
     return { body: { sort, period, tracks: rows.map((t) => dto(t, ctx, liked, { score: t.pc + LIKE_WEIGHT * t.lc })) } };
   });
@@ -278,27 +280,66 @@ function createTracks({ db, storage, helpers, add, usage, mailer }) {
     return { status: 201, body: { ok: true } };
   }, { json: true });
 
+  function suspicious() {
+    const rows = q.suspects.all(Date.now() - 86400000).map((r) => ({ trackId: r.track_id, title: r.title, artist: r.artist, status: r.status, viewers: r.viewers, lowTrustShare: Math.round(r.low / r.viewers * 100) / 100, distinctAddresses: r.ips, addressRatio: Math.round(r.ips / r.viewers * 100) / 100 }));
+    return rows.filter((r) => r.lowTrustShare >= SUSPECT_LOW_SHARE || r.addressRatio <= SUSPECT_IP_RATIO);
+  }
+  const adminTracks = (where) => db.prepare(`SELECT t.*, u.email AS owner_email,
+      (SELECT COUNT(DISTINCT CASE WHEN weight > 0 THEN viewer END) FROM track_plays p WHERE p.track_id = t.id) AS plays_all,
+      (SELECT COUNT(*) FROM track_likes l WHERE l.track_id = t.id) AS likes_all,
+      (SELECT COUNT(*) FROM track_reports r WHERE r.track_id = t.id) AS reports_all
+    FROM tracks t JOIN users u ON u.id = t.user_id WHERE ${where}`);
+  const ADMIN_MATCH = "(@status = '' OR (@status = 'featured' AND t.featured_at IS NOT NULL) OR t.status = @status) AND (@q = '' OR t.title LIKE @like OR t.artist LIKE @like OR u.email LIKE @like)";
+  const qAdminList = adminTracks(ADMIN_MATCH + ' ORDER BY t.created_at DESC LIMIT @limit OFFSET @offset');
+  const qAdminCount = db.prepare('SELECT COUNT(*) AS n FROM tracks t JOIN users u ON u.id = t.user_id WHERE ' + ADMIN_MATCH);
+  const qAdminUser = adminTracks('t.user_id = ? ORDER BY t.created_at DESC LIMIT 50');
+  const adminDto = (t) => ({ id: t.id, title: t.title, artist: t.artist, genre: t.genre, country: t.country, vocal: t.vocal, lyrics: t.lyrics, composition: t.composition, tool: t.tool, plan: t.plan, status: t.status, featured: !!t.featured_at, duration: t.duration, size: t.size, createdAt: t.created_at, ownerId: t.user_id, ownerEmail: t.owner_email, plays: t.plays_all, likes: t.likes_all, reports: t.reports_all });
+  const setFeatured = db.prepare('UPDATE tracks SET featured_at = ? WHERE id = ?');
+  const ownerMail = db.prepare('SELECT email, name FROM users WHERE id = ?');
+
   // ---- admin moderation ----
+  add('GET', '/api/admin/tracks', async (ctx) => {
+    needAdmin(ctx);
+    const p = new URL(ctx.req.url, 'http://x').searchParams;
+    const text = clampText(p.get('q'), 60).replace(/[%_\\]/g, ' ').trim();
+    const match = { status: ['published', 'hidden', 'featured'].includes(p.get('status')) ? p.get('status') : '', q: text, like: '%' + text + '%' };
+    const limit = Math.min(200, Math.max(1, Number(p.get('limit')) || 50)), offset = Math.max(0, Math.floor(Number(p.get('offset'))) || 0);
+    return { body: { tracks: qAdminList.all({ ...match, limit, offset }).map(adminDto), total: qAdminCount.get(match).n } };
+  });
   add('GET', '/api/admin/reports', async (ctx) => {
     needAdmin(ctx);
     return { body: { reports: q.reportsAll.all().map((r) => ({ id: r.id, trackId: r.track_id, title: r.title, artist: r.artist, trackStatus: r.track_status, reason: r.reason, message: r.message, status: r.status, createdAt: r.created_at })) } };
   });
   add('GET', '/api/admin/suspicious', async (ctx) => {
     needAdmin(ctx);
-    const rows = q.suspects.all(Date.now() - 86400000).map((r) => ({ trackId: r.track_id, title: r.title, artist: r.artist, status: r.status, viewers: r.viewers, lowTrustShare: Math.round(r.low / r.viewers * 100) / 100, distinctAddresses: r.ips, addressRatio: Math.round(r.ips / r.viewers * 100) / 100 }));
-    const flagged = rows.filter((r) => r.lowTrustShare >= SUSPECT_LOW_SHARE || r.addressRatio <= SUSPECT_IP_RATIO);
+    const flagged = suspicious();
     return { body: { windowHours: 24, thresholds: { minViewers: SUSPECT_MIN_VIEWERS, lowTrustShare: SUSPECT_LOW_SHARE, addressRatio: SUSPECT_IP_RATIO }, tracks: flagged } };
   });
   add('PATCH', '/api/admin/tracks/:id', async (ctx) => {
-    needAdmin(ctx);
+    const me = needAdmin(ctx), b = ctx.body;
     const row = q.byId.get(ctx.params.id);
     if (!row) throw new HttpError(404, 'not_found', '찾을 수 없어요.');
-    const status = String(ctx.body.status || '');
+    if (b.featured !== undefined) {
+      if (typeof b.featured !== 'boolean') throw new HttpError(400, 'bad_status', '상태 값이 올바르지 않아요.');
+      if (b.featured && row.status !== 'published') throw new HttpError(400, 'bad_status', '공개 중인 곡만 추천할 수 있어요.');
+      setFeatured.run(b.featured ? Date.now() : null, row.id);
+      log.add(me, b.featured ? 'track_featured' : 'track_unfeatured', row.title, row.id);
+      return { body: { ok: true } };
+    }
+    const status = String(b.status || '');
     if (!['published', 'hidden', 'removed'].includes(status)) throw new HttpError(400, 'bad_status', '상태 값이 올바르지 않아요.');
+    const reason = clampText(b.reason, 300), owner = ownerMail.get(row.user_id);
     if (status === 'removed') removeTrack(row, 'track_removed_by_admin', ctx.ip);
-    else q.setStatus.run(status, row.id);
+    else { q.setStatus.run(status, row.id); if (status === 'hidden') setFeatured.run(null, row.id); }
     q.reportsDone.run(row.id);
-    return { body: { ok: true } };
+    log.add(me, 'track_' + status, row.title, row.id + (reason ? ' / ' + reason : ''));
+    let notified = false;
+    if (b.notify === true && status !== 'published' && owner && mailer && mailer.available()) {
+      notified = await mailer.send({ to: owner.email, subject: '[MixDeck AI] 올리신 곡이 ' + (status === 'hidden' ? '비공개로 바뀌었어요' : '삭제됐어요'), text:
+        (owner.name || '회원') + '님, 안녕하세요.\n\n차트에 올리신 곡 "' + row.title + '"이(가) 운영자 확인 후 ' + (status === 'hidden' ? '비공개로 전환됐어요.' : '삭제됐어요.') + (reason ? '\n사유: ' + reason : '') +
+        '\n\n이의가 있으시면 사이트의 문의하기로 알려주세요.\n— MixDeck AI' }).then(() => true, (e) => { console.error('owner mail failed:', e.message); return false; });
+    }
+    return { body: { ok: true, notified } };
   }, { json: true });
 
   return {
@@ -308,6 +349,8 @@ function createTracks({ db, storage, helpers, add, usage, mailer }) {
       return rows.length;
     },
     forgetAddresses: () => db.prepare("UPDATE track_plays SET ip_hash = '' WHERE ip_hash != '' AND created_at < ?").run(Date.now() - 48 * 3600 * 1000).changes,
+    suspicious,
+    adminForUser: (userId) => qAdminUser.all(userId).map(adminDto),
     newReports: () => db.prepare("SELECT COUNT(DISTINCT track_id) AS n FROM track_reports WHERE status = 'new'").get().n,
     // minimal public facts for the share page (no file path, no owner)
     publicInfo(id) {

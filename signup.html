@@ -57,6 +57,7 @@
   var nav = await MD.mountNav();
   var box = document.getElementById('box'), form = document.getElementById('form');
   if (!nav.health) { MD.noServerNotice(box); return; }
+  if (nav.health.signupOpen === false && !nav.user) { box.innerHTML = '<div class="notice warn"><b>지금은 새 회원가입을 받지 않고 있어요.</b> 이미 계정이 있다면 <a href="login.html">로그인</a>할 수 있어요.</div>'; return; }
   if (nav.user) { location.replace(next); return; }
   form.hidden = false;
   form.addEventListener('submit', async function (e) {

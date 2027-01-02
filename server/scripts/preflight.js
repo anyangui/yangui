@@ -77,7 +77,7 @@ function run(env) {
     }
 
     // legal placeholders and pages
-    const need = ['index.html', 'studio.html', 'login.html', 'signup.html', 'account.html', 'forgot.html', 'reset.html', 'verify.html', 'contact.html', 'privacy.html', 'terms.html', 'chart.html', 'publish.html', 'embed.html', 'admin.html', 'styles.css', 'md-client.js', 'md-preview.js', 'md-dsp.js'];
+    const need = ['index.html', 'studio.html', 'login.html', 'signup.html', 'account.html', 'forgot.html', 'reset.html', 'verify.html', 'contact.html', 'privacy.html', 'terms.html', 'chart.html', 'publish.html', 'embed.html', 'admin.html', 'styles.css', 'md-client.js', 'md-preview.js', 'md-dsp.js', 'admin.js'];
     const missing = need.filter((f) => !fs.existsSync(path.join(config.siteDir, f)));
     missing.length ? fail('사이트 파일', '없는 파일: ' + missing.join(', ')) : pass('사이트 파일', need.length + '개 확인');
     for (const f of ['privacy.html', 'terms.html']) {

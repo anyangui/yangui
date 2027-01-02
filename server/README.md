@@ -39,7 +39,15 @@ Files live unencrypted under `DATA_DIR/files/<userId>/<fileId>`. If you need enc
 `POST /api/jobs` (raw body = audio file; headers `X-Filename` (URL-encoded), `X-Retention`) · `GET /api/jobs[/:id]` · `POST /api/jobs/:id/ack` · `DELETE /api/jobs/:id` ·
 `POST /api/auth/verify|resend-verification|forgot|reset` ·
 `GET /api/tracks` (`sort=chart|new`, `period=week|month|all`, `genre`, `q`) · `POST /api/tracks` (raw audio body; headers `X-Filename`, `X-Meta` = URL-encoded JSON) · `GET /api/tracks/:id[/stream]` (Range) · `POST /api/tracks/:id/play-start|play|like|report` · `DELETE /api/tracks/:id[/like]` · `GET /api/me/tracks` ·
-`POST /api/inquiries` · `GET /api/admin/stats|users|jobs|inquiries` · `PATCH /api/admin/inquiries/:id` · `GET /api/admin/reports` · `PATCH /api/admin/tracks/:id`
+`POST /api/inquiries`
+
+Admin (`src/admin.js`, admin role required, every change is written to `admin_log`):
+- `GET /api/admin/overview` (to-do counts, 7/30-day figures, system state) · `GET usage` · `GET reports` · `GET log`
+- `GET users?q=&filter=blocked|unverified|admin|new7` · `GET users/:id` (the viewing itself is logged) · `PATCH users/:id` (`blocked`+`reason`, `note`, `jobsPerDay`, `role`) · `POST users/:id/logout` · `POST users/:id/mail` (`verify`/`reset`) · `DELETE users/:id`. Role changes and deletion need the admin's own password; yourself, other admins and `ADMIN_EMAILS` accounts are protected.
+- `GET tracks?q=&status=published|hidden|featured` · `PATCH tracks/:id` (`featured`, or `status` + `reason` + `notify`)
+- `GET/PATCH/DELETE inquiries/:id` · `POST inquiries/:id/reply` (sends mail; 503 when mail is not configured) · `GET/DELETE jobs`
+- `GET/POST/PATCH/DELETE notices` (live ones are served in `/api/health` and shown on every page)
+- `GET/PATCH settings`: signup, separation, chart upload and assistant switches plus daily limits. Stored in the database and applied at once; a stored value overrides the matching environment variable.
 
 ## Security notes
 

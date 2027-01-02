@@ -125,7 +125,8 @@ function sanitizeActions(raw, state) {
   return [...seen.values()].slice(0, MAX_ACTIONS);
 }
 
-function createAssistant({ db, usage }) {
+function createAssistant({ db, usage, settings }) {
+  const perDay = () => (settings ? settings.get('assistantPerDay') : config.assistantPerDay);
   const q = {
     count: db.prepare('SELECT n FROM assistant_daily WHERE user_id = ? AND day = ?'),
     bump: db.prepare('INSERT INTO assistant_daily (user_id, day, n) VALUES (?,?,1) ON CONFLICT(user_id, day) DO UPDATE SET n = n + 1'),
@@ -134,7 +135,7 @@ function createAssistant({ db, usage }) {
   let fallbackSupported = config.assistantRefusalFallback;
   const getClient = () => client || (client = new Anthropic({ timeout: 60000, maxRetries: 1, ...(config.anthropicBaseUrl ? { baseURL: config.anthropicBaseUrl } : {}) }));
 
-  const status = () => ({ available: config.anthropicConfigured, model: config.assistantModel, perDay: config.assistantPerDay });
+  const status = () => ({ available: config.anthropicConfigured, model: config.assistantModel, perDay: perDay() });
 
   async function callModel(params) {
     const c = getClient();
@@ -159,7 +160,7 @@ function createAssistant({ db, usage }) {
     rateLimit('assistant:ip:' + ip, 60, 3600 * 1000);
     const day = usage.dayKey();
     const used = (q.count.get(user.id, day) || { n: 0 }).n;
-    if (used >= config.assistantPerDay) throw new HttpError(429, 'daily_limit', '오늘 쓸 수 있는 AI 엔지니어 대화(' + config.assistantPerDay + '회)를 모두 썼어요. 기본 모드는 계속 쓸 수 있어요.');
+    if (used >= perDay()) throw new HttpError(429, 'daily_limit', '오늘 쓸 수 있는 AI 엔지니어 대화(' + perDay() + '회)를 모두 썼어요. 기본 모드는 계속 쓸 수 있어요.');
     q.bump.run(user.id, day);
 
     const messages = [...sanitizeHistory(history), { role: 'user', content: '<mixer_state>' + JSON.stringify(st) + '</mixer_state>\n\n' + msg }];

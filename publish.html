@@ -73,6 +73,7 @@
   if (nav.health.requireVerifiedEmail && !nav.user.emailVerified) {
     box.innerHTML = '<div class="notice warn"><b>이메일 인증이 필요해요.</b> <a href="account.html">내 계정</a>에서 인증 메일을 받아 인증을 마치면 곡을 올릴 수 있어요.</div>';
   }
+  if (nav.health.chartUploadOpen === false) { box.insertAdjacentHTML('beforeend', '<div class="notice warn" style="margin-bottom:14px"><b>지금은 차트에 새 곡을 받지 않고 있어요.</b> 이미 올린 곡은 아래에서 관리할 수 있어요.</div>'); document.getElementById('submit').disabled = true; }
   app.hidden = false;
   document.getElementById('maxMb').textContent = nav.health.limits.maxTrackMB || 60;
   var g = document.getElementById('genre'); g.innerHTML = '<option value="">선택해주세요</option>';
