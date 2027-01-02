@@ -121,6 +121,9 @@ src/
 | B-10 회원정보 · B-11 완료 | `signup-4-form.html` · `signup-5-done.html` | 위와 같음 |
 | D-2 일반 문자, S-6 · S-8 · S-21 · S-25 | `send.html` | `src/styles/pages/send.css`, `src/scripts/send.js` |
 | D-3 광고 문자 (창은 D-2와 같음) | `send-ad.html` | 위와 같음 |
+| E-1 주소록 관리 | `address.html` | `src/styles/pages/address.css`, `src/scripts/address.js` |
+| E-2 주소록 등록 (개별 · 엑셀 · 가져오기) | `address-add.html` | 위와 같음 |
+| E-4 주소록 등록대행 | `address-help.html` | 위와 같음 |
 
 로그인·찾기·회원가입은 `auth.css`와 `auth.js`를 함께 쓴다. `auth.css`는 `layout.css` 다음에, `auth.js`는 `layout.js` 다음에 넣는다.
 
@@ -165,3 +168,14 @@ src/
 - `display.css`: 가운데로 모인 창 `.modal--center`와 오른쪽 위 닫기 `.modal-x`(회원가입에서 옮겨 옴). 화면 제목은 태블릿 34/42, 모바일 26/34.
 - `forms.css`: 아이콘이 앞에 있는 입력 칸 `.field-wrap--icon`. `base.css`: `hidden`을 붙이면 항상 숨는다.
 - `date-picker.js`: 시간을 다른 칸에 나눠 넣기 `data-date-time`, 지금부터 몇 분 뒤부터 고를지 `data-min-minutes`, 날짜 모양의 `w`(요일). `modal.js`: `data-modal-auto`를 붙인 창은 열린 채로 시작한다.
+
+### 주소록
+- 불러오는 순서: `layout.js` → `modal.js` → (등록 화면만) `file-upload.js` → `address.js`. 세 화면이 `address.css`와 `address.js`를 함께 쓴다.
+- **상태마다 바로 열어 보기**(미리보기용): `address.html` 뒤에 `#add` 새 주소 추가 · `#edit` 수정 · `#picked` 연락처 선택 · `#group` 그룹 추가 · `#none` 결과 없음 · `#delete` 삭제 확인 / `address-add.html`에 `#excel` `#import` `#added` / `address-help.html`에 `#done`.
+- **서버에 붙일 때 `.addr`의 `data-preview`를 지운다.** 그러면 화면은 목록을 스스로 바꾸지 않고 이벤트만 알린다. 등록대행의 「등록」은 검사를 통과하면 기존 폼 그대로 서버로 가고, 접수된 뒤 서버가 `id="help-done"` 창에 `data-modal-auto`를 붙여 돌려준다.
+- 이벤트(`.addr`에서 받음): `address:send` `address:save` `address:delete` `address:move` `address:copy` `address:block` `address:dedupe` `address:group` `address:export` `address:tool` `address:upload` `address:sample` `address:import` `address:request`. 안에 들어 있는 값은 `address.js` 맨 위 설명 참고.
+- 연락처 줄: 서버가 `<tr data-group="그룹" data-memo="메모">`로 채운다. 이름에 마우스를 올리면 메모, 번호에 올리면 그룹이 보인다(`title`). 고치거나 지울 수 없는 080 수신거부 번호는 `data-locked`를 붙이면 두 버튼이 잠긴다.
+- 목록은 화면 폭이 아니라 **목록 칸의 폭**에 맞춰 표(520px 이상)와 카드 모양으로 바뀐다(`container-type`). 10건이 넘으면 목록 아래에 `nav.pagination`을 넣는다.
+- 검색·그룹·중복번호 제거·내보내기는 지금 화면에 있는 줄만 대상으로 한다. 실제 연락처는 수천 건이므로 운영에서는 서버가 처리해야 한다.
+- **화면의 검사는 안내일 뿐이다.** 번호 형식, 중복, 수신거부, 파일 형식과 크기, 동의 여부는 서버가 다시 검사한다.
+- 운영 전 확인할 것은 FIGMA_PAGES 138의 「확인 필요」.
